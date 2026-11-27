@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../lib/supabase-admin";
 import { sendShowBlast } from "../../../lib/sendgrid";
 import { namesByEmail } from "../../lib/rsvp";
+import { suppressedEmails } from "../../lib/suppressions";
 import { isAdminAuthorized } from "../shared/admin-auth";
 
 const SELF_EMAIL = "psd@lyrist.app";
@@ -26,12 +27,15 @@ export async function POST(request: Request) {
     return NextResponse.json(result);
   }
 
-  const { data: rows, error } = await supabaseAdmin
+  const { data: allRows, error } = await supabaseAdmin
     .from("rsvps")
     .select("email")
     .eq("show_slug", slug);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  const suppressed = await suppressedEmails();
+  const rows = (allRows || []).filter((r) => !suppressed.has(r.email.toLowerCase()));
 
   if (!rows || rows.length === 0) {
     return NextResponse.json({ error: "No RSVPs found for this show" }, { status: 404 });

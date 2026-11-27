@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "../../lib/supabase-admin";
 import { sendGoLiveEmailBatch } from "../../lib/sendgrid";
+import { suppressedEmails } from "./suppressions";
 
 export async function notifySubscribers(): Promise<{ sent: number; failed: number }> {
   const { data: subscribers, error } = await supabaseAdmin
@@ -12,7 +13,10 @@ export async function notifySubscribers(): Promise<{ sent: number; failed: numbe
     throw new Error("Failed to fetch subscribers");
   }
 
-  const recipients = (subscribers || []).map((row) => ({
+  const suppressed = await suppressedEmails();
+  const recipients = (subscribers || [])
+    .filter((row) => !suppressed.has(row.email.toLowerCase()))
+    .map((row) => ({
     to: row.email,
     firstName: row.name?.split(" ")[0] || "there",
   }));

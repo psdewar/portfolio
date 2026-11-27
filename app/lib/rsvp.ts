@@ -1,5 +1,6 @@
 import { supabaseAdmin, selectAll } from "../../lib/supabase-admin";
 import { upsertIdentity } from "./identity";
+import { suppressedEmails } from "./suppressions";
 import type { Utm } from "./utm";
 
 export async function upsertRsvp({
@@ -20,14 +21,16 @@ export async function upsertRsvp({
   const guestCount = Math.max(1, Math.min(10, guests || 1));
   const emailLower = email.trim().toLowerCase();
 
-  await upsertIdentity({
-    email: emailLower,
-    name,
-    phone,
-    overwrite: true,
-    captureEvent: false,
-    source: "rsvp",
-  });
+  if (!(await suppressedEmails()).has(emailLower)) {
+    await upsertIdentity({
+      email: emailLower,
+      name,
+      phone,
+      overwrite: true,
+      captureEvent: false,
+      source: "rsvp",
+    });
+  }
 
   const row = { show_slug: slug, email: emailLower, guests: guestCount };
   const upsert = (r: object) =>
@@ -76,14 +79,16 @@ export async function markAttended({
     : await supabaseAdmin.rpc("attend", { p_slug: slug, p_email: emailLower });
   if (error) throw new Error(error.message);
 
-  await upsertIdentity({
-    email: emailLower,
-    name,
-    phone,
-    overwrite: false,
-    captureEvent: false,
-    source: "checkin",
-  });
+  if (!(await suppressedEmails()).has(emailLower)) {
+    await upsertIdentity({
+      email: emailLower,
+      name,
+      phone,
+      overwrite: false,
+      captureEvent: false,
+      source: "checkin",
+    });
+  }
 
   const { checkinId, steps } = await attendanceView(slug, emailLower, carryFromId);
 

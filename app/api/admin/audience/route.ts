@@ -3,6 +3,7 @@ import { supabaseAdmin, selectAll } from "../../../../lib/supabase-admin";
 import { isAdminAuthorized } from "../../shared/admin-auth";
 import { isEmailValid } from "../../../lib/email";
 import { namesByEmail } from "../../../lib/rsvp";
+import { suppressedEmails } from "../../../lib/suppressions";
 
 export async function GET(request: Request) {
   if (!(await isAdminAuthorized(request))) {
@@ -12,14 +13,16 @@ export async function GET(request: Request) {
   type Row = { show_slug: string; email: string };
   let attRows: Row[];
   let rsvpRows: Row[];
+  let suppressed: Set<string>;
   try {
-    [attRows, rsvpRows] = await Promise.all([
+    [attRows, rsvpRows, suppressed] = await Promise.all([
       selectAll<Row>((from, to) =>
         supabaseAdmin.from("attendances").select("show_slug, email").not("email", "is", null).order("id").range(from, to),
       ),
       selectAll<Row>((from, to) =>
         supabaseAdmin.from("rsvps").select("show_slug, email").order("id").range(from, to),
       ),
+      suppressedEmails(),
     ]);
   } catch (e) {
     return NextResponse.json({ error: (e as Error).message }, { status: 500 });
@@ -37,7 +40,7 @@ export async function GET(request: Request) {
   const seenPerSlug = new Map<string, Set<string>>();
 
   function add(slug: string, email: string) {
-    if (!slug || !email) return;
+    if (!slug || !email || suppressed.has(email.toLowerCase())) return;
     if (!grouped[slug]) {
       grouped[slug] = [];
       seenPerSlug.set(slug, new Set());

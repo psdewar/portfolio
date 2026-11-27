@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { supabaseAdmin, selectAll } from "../../../../lib/supabase-admin";
 import { sendShowBlast } from "../../../../lib/sendgrid";
 import { namesByEmail } from "../../../lib/rsvp";
+import { suppressedEmails } from "../../../lib/suppressions";
 import { checkRateLimit, getClientIP } from "../../shared/rate-limit";
 import { isAdminAuthorized } from "../../shared/admin-auth";
 import {
@@ -15,18 +16,19 @@ const TEST_FALLBACK = "psd@lyrist.app";
 async function fetchRecipientsForSlugs(
   slugs: string[],
 ): Promise<Array<{ email: string; name: string }>> {
-  const [attRows, rsvpRows] = await Promise.all([
+  const [attRows, rsvpRows, suppressed] = await Promise.all([
     selectAll<{ email: string }>((from, to) =>
       supabaseAdmin.from("attendances").select("email").not("email", "is", null).in("show_slug", slugs).order("id").range(from, to),
     ),
     selectAll<{ email: string }>((from, to) =>
       supabaseAdmin.from("rsvps").select("email").in("show_slug", slugs).order("id").range(from, to),
     ),
+    suppressedEmails(),
   ]);
 
   const emails = new Set<string>();
-  for (const row of attRows) emails.add(row.email);
-  for (const row of rsvpRows) emails.add(row.email);
+  for (const row of attRows) if (!suppressed.has(row.email.toLowerCase())) emails.add(row.email);
+  for (const row of rsvpRows) if (!suppressed.has(row.email.toLowerCase())) emails.add(row.email);
   if (emails.size === 0) return [];
 
   const names = await namesByEmail([...emails]);
