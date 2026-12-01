@@ -1,6 +1,8 @@
 "use server";
 
 import sendgrid from "@sendgrid/mail";
+import { headers } from "next/headers";
+import { checkRateLimit, getClientIP } from "../api/shared/rate-limit";
 import { isEmailValid } from "../lib/email";
 import { PLACE_KINDS } from "./kinds";
 
@@ -40,6 +42,10 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
   const audience = Number(f.audience);
   if (!Number.isInteger(audience) || audience < 1)
     return { ok: false, error: "Enter the expected audience as a whole number, like 120." };
+
+  const ip = getClientIP(new Request("http://localhost", { headers: await headers() }));
+  if (!checkRateLimit(ip, "booking").allowed)
+    return { ok: false, error: "Too many requests. Try again in a few minutes." };
 
   const { SENDGRID_API_KEY, SENDER, RECIPIENT, ENABLE_SENDGRID_SANDBOX } = process.env;
   if (!SENDGRID_API_KEY || !SENDER || !RECIPIENT) {
