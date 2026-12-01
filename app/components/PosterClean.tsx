@@ -92,7 +92,7 @@ export default function PosterClean({
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
-        <div className="pc-cols">
+        <div className={fit.stacked ? "pc-cols pc-stacked" : "pc-cols"}>
           <div className="pc-left">
             {showVenue && (
               <p className="pc-venue" style={cellStyle(fit.venue)}>
