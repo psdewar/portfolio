@@ -10,7 +10,7 @@ export const POSTER_CLEAN_CSS = `
 .pc-lockup { display: block; height: 3.6cqw; width: auto; margin-left: -0.027cqw; }
 .pc-lockup text { font-family: var(--font-fira-sans), "Fira Sans", sans-serif; }
 .pc-title { margin: 2.62cqw 0 0 -0.0535em; font-weight: 800; font-size: 8.25cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
-.pc-sub { margin: 2.35cqw 0 0 -0.073em; max-width: 42cqw; font-weight: 500; font-size: 3cqw; line-height: 1.35; color: var(--slate); }
+.pc-sub { margin: 2.35cqw 0 0 -0.073em; white-space: nowrap; font-weight: 500; font-size: 2.8cqw; line-height: 1.35; color: var(--slate); }
 .pc-photo { position: absolute; left: 0; top: -20.5cqw; width: 100cqw; height: auto; display: block; }
 .pc-band { position: relative; z-index: 2; display: flow-root; margin-top: auto; padding: 2.3cqw 5.5cqw 1.9cqw; background: var(--ink); color: var(--band-text); }
 .pc-date, .pc-doors, .pc-tags { float: right; clear: right; margin-left: 4cqw; text-align: right; white-space: nowrap; }

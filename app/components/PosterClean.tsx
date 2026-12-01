@@ -33,8 +33,8 @@ function Field({ value, placeholder, invite }: { value: string; placeholder: str
   return null;
 }
 
-const [subPhrase, subDescriptor] = FTGU_SUBTITLE.split(", ");
-const [subLead, subName] = subDescriptor.split(" by ");
+const [subHead, subTail] = FTGU_SUBTITLE.split(" That ");
+const [subMid, subName] = subTail.split(" by ");
 
 export default function PosterClean({
   city,
@@ -83,9 +83,11 @@ export default function PosterClean({
         </svg>
         <h1 className="pc-title">FROM THE GROUND UP</h1>
         <p className="pc-sub">
-          {subPhrase}, {subLead}
+          {subHead}
           <br />
-          by {subName}
+          That {subMid} by
+          <br />
+          {subName}
         </p>
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
