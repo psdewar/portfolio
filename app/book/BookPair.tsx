@@ -1,6 +1,6 @@
 "use client";
 
-import Poster from "../components/Poster";
+import PosterClean from "../components/PosterClean";
 import { PAY_WHAT_YOU_CAN_TAG } from "../lib/poster-defaults";
 import { usePreview } from "./PosterPreview";
 import RequestForm from "./RequestForm";
@@ -8,19 +8,16 @@ import RequestForm from "./RequestForm";
 // The poster previews the venue, city, date and doors as the visitor fills them in.
 export function PreviewPoster() {
   const { organization, location, date, doorTime } = usePreview();
-  const city = (location.city ?? "").trim();
-  const region = (location.region ?? "").trim();
   return (
-    <Poster
-      preview
+    <PosterClean
       invite
       showQr
-      venue={(location.venue ?? "").trim() || organization.trim() || "Your venue"}
+      venue={(location.venue ?? "").trim() || organization.trim()}
       address={location.address}
       date={date || undefined}
       doorTime={doorTime || undefined}
-      city={city || (region ? "" : "Your city")}
-      region={region}
+      city={location.city ?? ""}
+      region={location.region ?? ""}
       tags={PAY_WHAT_YOU_CAN_TAG}
     />
   );
