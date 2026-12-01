@@ -80,17 +80,14 @@ export default function PosterClean({
         </h1>
         <p className="pc-sub">{FTGU_SUBTITLE}</p>
       </div>
-      <div className="pc-stage">
-        <img className="pc-photo" src={photoSrc} alt="" />
-      </div>
+      <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
+        {date && (
+          <p className="pc-when">
+            <b>{formatEventDate(date)}</b>, {getDoorLabel({ doorLabel, doorTime })}
+          </p>
+        )}
         <div className="pc-info">
-          {date && (
-            <>
-              <p className="pc-date">{formatEventDate(date)}</p>
-              <p className="pc-doors">{getDoorLabel({ doorLabel, doorTime })}</p>
-            </>
-          )}
           {showCity && (
             <p className="pc-city">
               <Field value={cityLine} placeholder="Your city" invite={invite} />

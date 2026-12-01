@@ -11,17 +11,12 @@ export const POSTER_CLEAN_CSS = `
 .pc-lockup text { font-family: var(--font-fira-sans), "Fira Sans", sans-serif; }
 .pc-title { margin-top: 3cqw; font-weight: 800; font-size: 15.35cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
 .pc-title span { display: block; }
-.pc-sub { margin-top: 2.6cqw; max-width: 42cqw; font-weight: 500; font-size: 3.1cqw; line-height: 1.35; color: var(--slate); }
-.pc-stage { position: relative; flex: 1 1 0; min-height: 0; }
-.pc-photo { position: absolute; right: 0; top: 14cqw; bottom: 0; width: 50cqw; height: calc(100% - 14cqw); object-fit: cover; object-position: top; display: block;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9cqw), linear-gradient(to right, transparent 0, #000 9cqw);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to bottom, transparent 0, #000 9cqw), linear-gradient(to right, transparent 0, #000 9cqw);
-  mask-composite: intersect; }
-.pc-band { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 4cqw; padding: 3.8cqw 5.5cqw; background: var(--ink); color: var(--band-text); }
+.pc-sub { margin-top: 2cqw; max-width: 64cqw; text-wrap: balance; font-weight: 500; font-size: 2.5cqw; line-height: 1.3; color: var(--slate); }
+.pc-photo { position: absolute; left: 0; top: -1.6cqw; width: 100cqw; height: auto; display: block; }
+.pc-band { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 4cqw; margin-top: auto; padding: 3.8cqw 5.5cqw; background: var(--ink); color: var(--band-text); }
+.pc-when { grid-column: 1 / -1; font-size: 3cqw; line-height: 1.2; font-weight: 500; color: var(--band-muted); white-space: nowrap; }
+.pc-when b { font-weight: 700; font-size: 3.4cqw; color: var(--band-text); }
 .pc-info { flex: 1 1 0; min-width: 0; }
-.pc-date { font-weight: 700; font-size: 3.4cqw; line-height: 1.25; }
-.pc-doors { font-weight: 500; font-size: 3cqw; line-height: 1.25; color: var(--band-muted); }
 .pc-city { margin-top: 2cqw; font-weight: 800; font-size: 6cqw; line-height: 1; }
 .pc-venue { margin-top: 1.2cqw; font-weight: 500; font-size: 3.2cqw; line-height: 1.25; }
 .pc-address { margin-top: 0.6cqw; font-weight: 500; font-size: 3cqw; line-height: 1.25; color: var(--band-muted); }
