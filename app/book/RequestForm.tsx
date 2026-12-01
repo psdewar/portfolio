@@ -172,7 +172,8 @@ export default function RequestForm() {
             />
             {o.value === "honorarium" ? (
               <span>
-                We pay you an <HonorariumTip />
+                {o.label.replace(/honorarium$/i, "")}
+                <HonorariumTip />
               </span>
             ) : (
               o.label

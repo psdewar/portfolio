@@ -46,7 +46,7 @@ export function MobilePoster({ children }: { children: ReactNode }) {
     return () => io.disconnect();
   }, []);
   return (
-    <div ref={ref} className="relative w-full sm:max-w-[360px]" style={{ aspectRatio: `${W} / ${H}` }}>
+    <div ref={ref} className="relative -mx-5 -mt-10 w-[calc(100%+2.5rem)] sm:-mx-10 sm:w-[calc(100%+5rem)]" style={{ aspectRatio: `${W} / ${H}` }}>
       {near && children}
     </div>
   );

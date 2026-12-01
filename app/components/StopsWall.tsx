@@ -35,7 +35,7 @@ export default async function StopsWall() {
   });
   return (
     <section>
-      <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">
+      <h3 className="mb-2 text-xl font-semibold text-gray-900 dark:text-white">
         Tour stops
         <span className="text-neutral-500 dark:text-neutral-400"> · {shows} concerts, {cities.length} cities</span>
       </h3>

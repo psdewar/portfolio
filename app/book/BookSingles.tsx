@@ -14,7 +14,7 @@ export default function BookSingles() {
   const { loadTrack, currentTrack, isPlaying, pause } = useAudio();
   return (
     <section className="min-w-0 lg:self-end">
-      <h3 className="mb-2 text-lg font-semibold text-gray-900 dark:text-white">Latest singles</h3>
+      <h3 className="mb-2 text-xl font-semibold text-gray-900 dark:text-white">Latest singles</h3>
       <ul className="m-0 grid list-none grid-cols-3 gap-[var(--grid-gap,12px)] p-0">
         {LATEST.map((t) => {
           const hosted = (t.source ?? "hosted") === "hosted";

@@ -14,7 +14,7 @@ export const SUBMIT_LABEL = "Send request";
 export const PAYMENT_OPTIONS = [
   {
     value: "honorarium",
-    label: "We pay you an honorarium",
+    label: "Artist honorarium",
     email: "Honorarium",
   },
   { value: "audience", label: "Ticket sales" },
