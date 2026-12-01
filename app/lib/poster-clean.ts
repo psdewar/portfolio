@@ -14,7 +14,6 @@ const PC_WRAP_MIN_RAW = 0.55;
 const PC_QR_W = 22;
 const PC_QR_PAD_X = 0.9;
 const PC_QR_MODULE = (PC_QR_W - 2 * PC_QR_PAD_X) / 66;
-const PC_QR_CAPTION = "peytspencer.com/rsvp";
 
 const floor3 = (n: number) => Math.floor(n * 1000) / 1000;
 
@@ -42,9 +41,7 @@ export function fitBand(venue: string, doors: string, address: string, tag: stri
   return { venue: shrink(rv), address: shrink(ra) };
 }
 
-export const PC_QR_CAPTION_SIZE = floor3(
-  Math.min(PC_TEXT, (PC_QR_W - 2 * PC_QR_PAD_X) / (PC_QR_CAPTION.length * PC_ADV)),
-);
+export const PC_QR_CAPTION_SIZE = 1.568;
 
 export const POSTER_CLEAN_CSS = `
 .pc { --pc-text: ${PC_TEXT}cqw; --wall: #C4C4C5; --ink: #0F1E33; --slate: #3F4E60; --band-text: #F2F4F7; --band-muted: #A8BED6; --accent: #7FA6D3;
@@ -68,9 +65,9 @@ export const POSTER_CLEAN_CSS = `
 .pc-address { margin-left: -0.0428em; font-weight: 500; font-size: var(--pc-text); line-height: calc(var(--pc-text) * 1.6); color: var(--band-muted); }
 .pc-wrap { white-space: normal; }
 .pc-venue, .pc-address { text-wrap: balance; }
-.pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: ${PC_QR_W}cqw; padding: 0.98cqw ${PC_QR_PAD_X}cqw ${(4 * PC_QR_MODULE + 0.47).toFixed(2)}cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
+.pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: ${PC_QR_W}cqw; padding: 0.98cqw ${PC_QR_PAD_X}cqw ${(4 * PC_QR_MODULE + 0.72).toFixed(2)}cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
 .pc-qr-img { display: block; width: 100%; aspect-ratio: 1; }
-.pc-qr-tag { margin-top: ${(PC_QR_PAD_X - 0.3).toFixed(2)}cqw; text-align: center; font-weight: 700; font-size: ${PC_QR_CAPTION_SIZE}cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
+.pc-qr-tag { margin-top: ${(PC_QR_PAD_X - 0.44).toFixed(2)}cqw; text-align: center; font-weight: 700; font-size: ${PC_QR_CAPTION_SIZE}cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
 .pc-qr-tag + .pc-qr-cap { margin-top: 0; }
 .pc-qr-cap { margin-top: -${(3 * PC_QR_MODULE).toFixed(2)}cqw; text-align: center; font-weight: 500; font-size: ${PC_QR_CAPTION_SIZE}cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
 .pc-chip { display: inline-block; line-height: 1; padding: 0 1.2cqw; border-radius: 0.8cqw; background: rgba(255,255,255,0.10); border: 0.15cqw dashed rgba(255,255,255,0.45); color: inherit; }
