@@ -14,7 +14,19 @@ import {
   type Contact,
 } from "../components/booking/fields";
 
-export default function RequestForm({ itemLimit }: { itemLimit: number }) {
+export default function RequestForm({
+  itemLimit,
+  onPreview,
+}: {
+  itemLimit: number;
+  onPreview?: (organization: string, location: string) => void;
+}) {
+  const [preview, setPreview] = useState({ organization: "", location: "" });
+  const updatePreview = (key: "organization" | "location", value: string) => {
+    const next = { ...preview, [key]: value };
+    setPreview(next);
+    onPreview?.(next.organization, next.location);
+  };
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
@@ -63,10 +75,22 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <ContactFields value={contact} onChange={setContact} />
       <Field label="Organization">
-        <input name="organization" autoComplete="organization" required className={FIELD} />
+        <input
+          name="organization"
+          autoComplete="organization"
+          required
+          onChange={(e) => updatePreview("organization", e.target.value)}
+          className={FIELD}
+        />
       </Field>
       <Field label="City and state">
-        <input name="location" autoComplete="address-level2" required className={FIELD} />
+        <input
+          name="location"
+          autoComplete="address-level2"
+          required
+          onChange={(e) => updatePreview("location", e.target.value)}
+          className={FIELD}
+        />
       </Field>
       <div>
         <Field label="Dates you're considering">

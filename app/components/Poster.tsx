@@ -62,6 +62,8 @@ interface PosterProps {
   hideDetails?: boolean;
   // Press-kit invite: no date to announce, so the poster asks for one instead.
   invite?: boolean;
+  // Live preview with no date yet: draws the details block with the invite headline in the date slot.
+  preview?: boolean;
   format?: PosterFormat;
   scale?: number;
   // Pamphlet mode — when provided, renders a multi-show list instead of single-date details.
@@ -98,6 +100,7 @@ function Poster({
   rsvpLabel = "",
   hideDetails = false,
   invite = false,
+  preview = false,
   format = "pdf",
   scale = 1,
   shows,
@@ -151,7 +154,7 @@ function Poster({
 
   const loc = getPosterLocation({ venueLabel, venue, address, city, region, hideHost }, posterLine);
   const hasLocation = !!(loc.label || loc.prefix || loc.cityRegion);
-  const dateText = date ? formatEventDate(date) : "";
+  const dateText = date ? formatEventDate(date) : preview ? INVITE_HEADLINE : "";
   // Long weekday + month combos ("Saturday, September 12, 2026") wrap at full size.
   const longDate = dateText.length >= 25;
 
@@ -721,7 +724,7 @@ function Poster({
                 {debug && <div className="pamphlet-debug-line pamphlet-debug-bottom" />}
               </div>
             </div>
-          ) : date ? (
+          ) : date || preview ? (
             <div className="details">
               <div
                 className="bottom-row"

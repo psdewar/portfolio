@@ -59,7 +59,7 @@ function CheckRow({
       aria-checked={isChecked}
       onClick={() => onToggle(item)}
       disabled={readOnly}
-      className={`w-full flex items-start gap-2 ${compact ? "py-1" : "py-1.5 lg:py-1"} text-left ${compact ? "text-sm" : "text-base"} text-neutral-700 dark:text-neutral-300${readOnly ? " opacity-75 cursor-default" : ""}`}
+      className={`w-full flex items-start gap-2 ${compact ? "py-1" : "min-h-11 items-center py-1.5 lg:min-h-0 lg:items-start lg:py-1"} text-left ${compact ? "text-sm" : "text-base"} text-neutral-700 dark:text-neutral-300${readOnly ? " opacity-75 cursor-default" : ""}`}
     >
       {isChecked ? (
         <CheckSquareIcon
@@ -114,9 +114,9 @@ export default function ContributionChecklist({
           <button
             type="button"
             onClick={() => setExpanded(true)}
-            className={`flex items-start gap-2 ${compact ? "pt-1.5 pb-1" : "pt-2.5 pb-1.5 lg:pt-2 lg:pb-1"} text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white`}
+            className={`flex items-center gap-2 ${compact ? "pt-1.5 pb-1" : "min-h-11 lg:min-h-0 lg:pt-2 lg:pb-1"} text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white`}
           >
-            <CaretDownIcon size={size} className="mt-0.5 shrink-0" />
+            <CaretDownIcon size={size} className="shrink-0" />
             Show {hidden} more
           </button>
         )}
