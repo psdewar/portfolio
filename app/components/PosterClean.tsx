@@ -83,29 +83,31 @@ export default function PosterClean({
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
-        <div className="pc-info">
-          {showCity && (
-            <p className="pc-city">
-              <Field value={cityLine} placeholder="Your city" invite={invite} />
-            </p>
-          )}
-          {showVenue && (
-            <p className="pc-venue">
-              <Field value={venueLine} placeholder="Your venue" invite={invite} />
-            </p>
-          )}
-          {showAddress && (
-            <p className="pc-address">
-              <Field value={addressLine} placeholder="Street address" invite={invite} />
-            </p>
-          )}
-        </div>
-        {(date || tagLine) && (
+        {showCity && (
+          <p className="pc-city">
+            <Field value={cityLine} placeholder="Your city" invite={invite} />
+          </p>
+        )}
+        {date && (
           <div className="pc-when">
-            {date && <p className="pc-date">{formatEventDate(date)}</p>}
-            {date && <p className="pc-doors">{getDoorLabel({ doorLabel, doorTime })}</p>}
-            {tagLine && <p className="pc-tags">{tagLine}</p>}
+            <p className="pc-date">{formatEventDate(date)}</p>
+            <p className="pc-doors">{getDoorLabel({ doorLabel, doorTime })}</p>
           </div>
+        )}
+        {showVenue && (
+          <p className="pc-venue">
+            <Field value={venueLine} placeholder="Your venue" invite={invite} />
+          </p>
+        )}
+        {showAddress && (
+          <p className="pc-address">
+            <Field value={addressLine} placeholder="Street address" invite={invite} />
+          </p>
+        )}
+        {tagLine && (
+          <p className="pc-tags" style={{ gridRow: showAddress ? 3 : showVenue ? 2 : 1 }}>
+            {tagLine}
+          </p>
         )}
         {withQr && (
           <div className="pc-qr">
