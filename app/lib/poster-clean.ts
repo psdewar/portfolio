@@ -13,8 +13,8 @@ export const POSTER_CLEAN_CSS = `
 .pc-sub { margin-top: 3cqw; max-width: 40.5cqw; font-weight: 500; font-size: 3cqw; line-height: 1.35; color: var(--slate); }
 .pc-photo { position: absolute; left: 0; top: -20.5cqw; width: 100cqw; height: auto; display: block; }
 .pc-band { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 2cqw; margin-top: auto; padding: 2.3cqw 5.5cqw; background: var(--ink); color: var(--band-text); }
-.pc-info { flex: 1 1 0; min-width: 0; }
-.pc-city { font-weight: 800; font-size: 5cqw; line-height: 1; }
+.pc-info { flex: 1 1 0; }
+.pc-city { font-weight: 800; font-size: 5cqw; line-height: 1; white-space: nowrap; }
 .pc-venue { margin-top: 0.9cqw; font-weight: 500; font-size: 2.7cqw; line-height: 1.2; }
 .pc-address { margin-top: 0.3cqw; font-weight: 500; font-size: 2.6cqw; line-height: 1.2; color: var(--band-muted); }
 .pc-when { flex: 0 0 auto; text-align: right; white-space: nowrap; }
