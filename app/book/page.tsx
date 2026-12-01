@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import BookLayout, { BRING } from "./BookLayout";
-import RequestForm from "./RequestForm";
+import BookPair from "./BookPair";
 
 export const metadata: Metadata = {
   title: { absolute: "Book Peyt Spencer" },
@@ -17,14 +17,7 @@ export default function BookPage() {
       cta="Book a show"
       scrollLabel="Book a show"
       bio
-      form={
-        <div
-          id="confirm-form"
-          className="mx-auto max-w-[640px] scroll-mt-6 rounded-lg bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900"
-        >
-          <RequestForm itemLimit={BRING.length} />
-        </div>
-      }
+      pair={<BookPair itemLimit={BRING.length} />}
     />
   );
 }
