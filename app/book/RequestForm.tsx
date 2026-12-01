@@ -3,26 +3,20 @@
 import { useState, type FormEvent } from "react";
 import { requestBooking } from "./actions";
 import { PLACE_KINDS } from "./kinds";
-
-const FIELD =
-  "block w-full rounded-[var(--btn-r)] border border-gray-300 px-3 py-2 bg-white text-gray-900 " +
-  "placeholder:text-gray-400 focus:border-blue-600 focus:ring-blue-600 " +
-  "dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:focus:border-blue-400 " +
-  "dark:focus:ring-blue-400";
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-      <span className="mb-1 block">{label}</span>
-      {children}
-    </label>
-  );
-}
+import {
+  ContactFields,
+  Field,
+  FIELD,
+  FormError,
+  SubmitButton,
+  type Contact,
+} from "../components/booking/fields";
 
 export default function RequestForm() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,8 +25,7 @@ export default function RequestForm() {
     setError("");
     try {
       const res = await requestBooking({
-        name: d.name,
-        email: d.email,
+        ...contact,
         organization: d.organization,
         kind: d.kind,
         location: d.location,
@@ -53,19 +46,14 @@ export default function RequestForm() {
   if (sent) {
     return (
       <p role="status" className="text-xl font-semibold text-gray-900 dark:text-white">
-        Request sent. I&apos;ll reply by email.
+        Request sent. I&apos;ll call you soon.
       </p>
     );
   }
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
-      <Field label="Name">
-        <input name="name" autoComplete="name" required className={FIELD} />
-      </Field>
-      <Field label="Email">
-        <input name="email" type="email" autoComplete="email" required className={FIELD} />
-      </Field>
+      <ContactFields value={contact} onChange={setContact} />
       <Field label="Organization">
         <input name="organization" autoComplete="organization" required className={FIELD} />
       </Field>
@@ -102,18 +90,13 @@ export default function RequestForm() {
         </label>
       </div>
       <div className="sm:col-span-2">
-        <button
-          type="submit"
-          disabled={pending}
-          className="min-h-11 rounded-[var(--btn-r)] bg-blue-600 px-6 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-        >
+        <SubmitButton type="submit" disabled={pending}>
           {pending ? "Sending" : "Request a date"}
-        </button>
-        {error && (
-          <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
-            {error}
-          </p>
-        )}
+        </SubmitButton>
+        <p className="mt-3 text-gray-600 dark:text-gray-300">
+          I&apos;ll call you to talk through dates and fees.
+        </p>
+        {error && <FormError>{error}</FormError>}
       </div>
     </form>
   );

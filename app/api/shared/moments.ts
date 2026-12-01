@@ -1144,6 +1144,8 @@ export type GalleryItem = {
   leg?: string;
   w?: number;
   h?: number;
+  /** Direct video URL for items that live outside the moments bucket. */
+  video?: string;
 };
 
 export async function getFeaturedGalleryItemsForShow(show: {

@@ -10,6 +10,7 @@ import { PLACE_KINDS } from "./kinds";
 export interface BookingRequest {
   name: string;
   email: string;
+  phone: string;
   organization: string;
   kind: string;
   location: string;
@@ -34,6 +35,8 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
   if (!f.name) return { ok: false, error: "Enter your name." };
   if (!isEmailValid(f.email))
     return { ok: false, error: "Enter a valid email address, like name@school.org." };
+  if (f.phone.replace(/\D/g, "").length < 7)
+    return { ok: false, error: "Enter a phone number where I can reach you." };
   if (!f.organization) return { ok: false, error: "Enter your organization." };
   if (!(PLACE_KINDS as readonly string[]).includes(f.kind))
     return { ok: false, error: "Choose the kind of place from the list." };
@@ -56,6 +59,7 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
   const rows: [string, string][] = [
     ["Name", f.name],
     ["Email", f.email],
+    ["Phone", f.phone],
     ["Organization", f.organization],
     ["Kind of place", f.kind],
     ["City and state", f.location],
