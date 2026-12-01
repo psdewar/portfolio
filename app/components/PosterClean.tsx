@@ -34,7 +34,7 @@ function Field({ value, placeholder, invite }: { value: string; placeholder: str
   return null;
 }
 
-const subLines = FTGU_SUBTITLE.match(/^(My Path of Growth and the Principles) (That Connect Us, an all-ages rap concert) (by software engineer Peyt Spencer)$/)!.slice(1);
+const subLines = FTGU_SUBTITLE.match(/^(My Path of Growth and the Principles That Connect Us,) (an all-ages rap concert by software engineer Peyt Spencer)$/)!.slice(1);
 
 export default function PosterClean({
   city,
