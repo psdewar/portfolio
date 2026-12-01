@@ -50,47 +50,60 @@ export default async function BookLayout({
       className="flex flex-col gap-10"
       style={{ fontFamily: "var(--font-parkinsans), var(--font-instrument), sans-serif" }}
     >
-      <section className="grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-stretch lg:gap-12">
-        <div className="relative -mx-5 h-[40svh] min-h-[240px] overflow-hidden sm:mx-0 sm:rounded-lg lg:h-auto lg:min-h-[420px]">
-          <Image
-            src="/images/home/new-era-1.jpg"
-            alt="Peyt Spencer seated on a couch"
-            fill
-            priority
-            sizes="(min-width: 1024px) 40vw, 100vw"
-            className="object-cover object-[50%_60%]"
-          />
-        </div>
-        <div className="flex flex-col items-start justify-center">
-          <div className="leading-[0.88]">
-            <div className="text-[clamp(1.4rem,3.4vw,2.6rem)] font-bold uppercase tracking-[0.06em] text-blue-600 dark:text-blue-400">
-              From The
+      {/* Same container math as VideoRow, so the photo and text column share its edges. */}
+      <div style={{ containerType: "inline-size" }}>
+        <section
+          className="grid gap-10 lg:grid-cols-[calc(var(--row-h)*16/9)_minmax(0,1fr)] lg:items-start lg:gap-3"
+          style={
+            {
+              "--row-h": "calc((100cqw - 36px) / 3.465)",
+              "--title": "min(calc((100cqw - var(--row-h) * 16 / 9 - 12px) / 4.4), calc((var(--row-h) - 124px) / 1.76))",
+            } as React.CSSProperties
+          }
+        >
+          <div className="relative h-[40svh] min-h-[240px] overflow-hidden rounded-lg lg:h-[var(--row-h)] lg:min-h-0">
+            <Image
+              src="/images/home/new-era-1.jpg"
+              alt="Peyt Spencer seated on a couch"
+              fill
+              priority
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="object-cover object-[50%_85%]"
+            />
+          </div>
+          <div className="flex flex-col items-start lg:h-[var(--row-h)] lg:justify-between">
+            <div>
+              <div className="leading-[0.88]">
+                <div className="-mt-[0.06em] text-[clamp(1.4rem,3.4vw,2.6rem)] font-bold uppercase tracking-[0.06em] text-blue-600 dark:text-blue-400">
+                  From The
+                </div>
+                <div className="mt-1 text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[length:var(--title)]">
+                  Ground
+                </div>
+                <div className="flex items-baseline gap-[0.1em] whitespace-nowrap text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[length:var(--title)]">
+                  Up
+                  {/* Flex baseline is the first line, so lift one line to seat the second on UP's baseline. */}
+                  <span className="-mb-[0.95em] block -translate-y-[0.95em] text-[0.42em] leading-[0.95] tracking-[0.02em] text-blue-600 dark:text-blue-400">
+                    Concert
+                    <br />
+                    Series
+                  </span>
+                </div>
+              </div>
+              <p className="text-lg text-neutral-600 dark:text-neutral-300">by Peyt Spencer</p>
             </div>
-            <div className="mt-1 text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[clamp(4rem,8vw,9rem)]">
-              Ground
-            </div>
-            <div className="flex items-baseline gap-[0.1em] whitespace-nowrap text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[clamp(4rem,8vw,9rem)]">
-              Up
-              {/* Flex baseline is the first line, so lift one line to seat the second on UP's baseline. */}
-              <span className="-mb-[0.95em] block -translate-y-[0.95em] text-[0.42em] leading-[0.95] tracking-[0.02em] text-blue-600 dark:text-blue-400">
-                Concert
-                <br />
-                Series
-              </span>
+            <div className="relative mt-6 flex items-center gap-1 lg:mt-0">
+              <a
+                href="#confirm-form"
+                className="inline-flex min-h-11 items-center rounded-[var(--btn-r)] bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700"
+              >
+                Book me for an hour
+              </a>
+              <HourInfo />
             </div>
           </div>
-          <p className="text-lg text-neutral-600 dark:text-neutral-300">by Peyt Spencer</p>
-          <div className="relative mt-6 flex items-center gap-1">
-            <a
-              href="#confirm-form"
-              className="inline-flex min-h-11 items-center rounded-[var(--btn-r)] bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700"
-            >
-              Book me for an hour
-            </a>
-            <HourInfo />
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <VideoRow clips={clips} />
 
