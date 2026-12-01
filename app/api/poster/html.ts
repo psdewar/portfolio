@@ -6,6 +6,9 @@ import { DEFAULT_TAGLINE, INVITE_HEADLINE } from "../../lib/poster-defaults";
 import { normalizeVenueImg, allowedVenueImgUrl } from "../../lib/venue-img";
 import { qrDataUrl } from "../../lib/qr";
 import { LOCKUP_CSS, lockupHtml } from "../../lib/lockup";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import PosterClean from "../../components/PosterClean";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { s3, s3Bucket } from "../shared/s3";
 
@@ -131,6 +134,45 @@ export type PosterOptions = {
   hideDetails?: boolean;
 };
 
+type PosterShow = Parameters<typeof posterHtml>[0];
+
+function cleanPosterHtml(show: PosterShow, opts: PosterOptions): string {
+  const { W } = POSTER_DIMS.pdf;
+  const body = renderToStaticMarkup(
+    createElement(PosterClean, {
+      city: show.city ?? undefined,
+      region: show.region ?? undefined,
+      venue: show.venue ?? undefined,
+      venueLabel: show.venueLabel ?? undefined,
+      posterLine: opts.posterLine ?? undefined,
+      address: show.address ?? undefined,
+      hideHost: !!show.hideHost,
+      date: show.date,
+      doorTime: show.doorTime,
+      doorLabel: opts.doorsOpenOverride || show.doorLabel || undefined,
+      tags: opts.tags,
+      invite: opts.invite,
+      slug: show.slug,
+      showQr: true,
+      photoSrc: opts.bgImgSrc || inlineAsset("images/home/new-era-1.jpg", "image/jpeg"),
+      qrSrc: qrDataUrl(show.slug ? `/rsvp/${show.slug}` : "/rsvp"),
+    }),
+  );
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  ${fontHead()}
+  <style>
+    :root { --font-parkinsans: "Parkinsans"; --font-fira-sans: "Fira Sans"; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { width: ${W}px; }
+  </style>
+</head>
+<body>${body}</body>
+</html>`;
+}
+
 export function posterHtml(
   // A press-kit invite is a location-less draft: the host supplies date, venue,
   // and city at confirmation, so every detail field can still be empty here.
@@ -195,6 +237,7 @@ export function posterHtml(
 </body>
 </html>`;
   }
+  if (format === "pdf") return cleanPosterHtml(show, opts);
   const isWideBanner = format === "fb" || format === "fbe";
   // Venue logo replaces the tagline suffix when both are present (matches the pamphlet).
   const showVenueImg = !!venueImgSrc && !isWideBanner && format !== "eb";
@@ -286,7 +329,7 @@ export function posterHtml(
     .qr-section { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 8px; }
     .qr-code { width: calc(92px + var(--loc-extra, 0) * ${14 * scale * 1.4}px); height: calc(92px + var(--loc-extra, 0) * ${14 * scale * 1.4}px); }
     .qr-label { font-family: "Space Mono", monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: #f0ede6; text-align: center; line-height: 1; }
-    ${format === "pdf" || isPrint || format === "ig" || format === "yt" ? detailCss(W / 480) : ""}
+    ${isPrint || format === "ig" || format === "yt" ? detailCss(W / 480) : ""}
     ${format === "ig" ? ".title-big { font-size: 66px; }" : ""}
     ${format === "yt" ? ".title-from { font-size: 19.5px; } .title-big { font-size: 54px; }" : ""}
     ${format === "eb" ? `.poster-bg { object-position: center 37.5%; } ${HIDE_DETAILS_CSS} .content { padding: 36px 42px; } .lockup { --lockup-h: 33px; } .presents { font-size: 15px; margin-bottom: 12px; margin-top: 12px; } .title-from { font-size: 39px; } .title-big { font-size: 108px; } .title-accent { width: 96px; height: 4.5px; margin: 9px 0 10.5px; } .the-concert { font-size: 15px; } .theme-topright { font-size: 15px; top: 36px; right: 42px; }` : ""}
