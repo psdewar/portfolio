@@ -3,19 +3,30 @@
 import { useState, type FormEvent } from "react";
 import { requestBooking } from "./actions";
 import { PLACE_KINDS } from "./kinds";
+import ContributionChecklist from "../components/ContributionChecklist";
 import {
   ContactFields,
   Field,
   FIELD,
   FormError,
+  LABEL,
   SubmitButton,
   type Contact,
 } from "../components/booking/fields";
 
-export default function RequestForm() {
+const H2 = "mb-4 text-2xl font-bold text-gray-900 dark:text-white";
+
+export default function RequestForm({ itemLimit }: { itemLimit: number }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const toggle = (item: string) =>
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(item)) next.add(item);
+      return next;
+    });
   const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -33,6 +44,7 @@ export default function RequestForm() {
         audience: d.audience,
         notes: d.notes,
         website: d.website,
+        items: [...checked],
       });
       if (res.ok) setSent(true);
       else setError(res.error);
@@ -45,14 +57,19 @@ export default function RequestForm() {
 
   if (sent) {
     return (
-      <p role="status" className="text-xl font-semibold text-gray-900 dark:text-white">
-        Request sent. I&apos;ll call you soon.
-      </p>
+      <section id="request" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20 pt-6 sm:px-10">
+        <p role="status" className="text-xl font-semibold text-gray-900 dark:text-white">
+          Got it. I&apos;ll call you to talk through dates and fees.
+        </p>
+      </section>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} noValidate>
+      <section id="request" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20 pt-6 sm:px-10">
+        <h2 className={H2}>Book a show</h2>
+        <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
       <ContactFields value={contact} onChange={setContact} />
       <Field label="Organization">
         <input name="organization" autoComplete="organization" required className={FIELD} />
@@ -90,14 +107,20 @@ export default function RequestForm() {
         </label>
       </div>
       <div className="sm:col-span-2">
+        <div className={`mb-1 ${LABEL}`}>What you can help with (optional)</div>
+        <ContributionChecklist checked={checked} onToggle={toggle} limit={itemLimit} />
+      </div>
+      <div className="sm:col-span-2">
         <SubmitButton type="submit" disabled={pending}>
-          {pending ? "Sending" : "Request a date"}
+          {pending ? "Sending" : "Book a show"}
         </SubmitButton>
         <p className="mt-3 text-gray-600 dark:text-gray-300">
           I&apos;ll call you to talk through dates and fees.
         </p>
         {error && <FormError>{error}</FormError>}
       </div>
+        </div>
+      </section>
     </form>
   );
 }

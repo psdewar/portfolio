@@ -17,6 +17,7 @@ type Props = {
   special?: boolean;
   readOnly?: boolean;
   compact?: boolean;
+  limit?: number;
   className?: string;
 };
 
@@ -80,13 +81,46 @@ export default function ContributionChecklist({
   special = false,
   readOnly = false,
   compact = false,
+  limit,
   className = "",
 }: Props) {
   const size = compact ? 16 : 20;
+  const [expanded, setExpanded] = useState(false);
   const rowPadding = compact ? "py-1" : "py-1.5 lg:py-1";
   const [coverOpen] = useState(() =>
     [...COVER_ITEMS, ...(special ? SPECIAL_ITEMS : [])].some((item) => checked.has(item)),
   );
+
+  if (limit !== undefined) {
+    const all = [...CORE_ITEMS, ...COVER_ITEMS];
+    const shown = expanded ? all : all.slice(0, limit);
+    const hidden = all.length - shown.length;
+    return (
+      <div className={className}>
+        {shown.map((item) => (
+          <CheckRow
+            key={item}
+            item={item}
+            isChecked={checked.has(item)}
+            onToggle={onToggle}
+            size={size}
+            compact={compact}
+            readOnly={readOnly}
+          />
+        ))}
+        {hidden > 0 && (
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            className={`flex items-start gap-2 ${compact ? "pt-1.5 pb-1" : "pt-2.5 pb-1.5 lg:pt-2 lg:pb-1"} text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white`}
+          >
+            <CaretDownIcon size={size} className="mt-0.5 shrink-0" />
+            Show {hidden} more
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className={className}>

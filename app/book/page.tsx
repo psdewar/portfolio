@@ -18,25 +18,14 @@ export const metadata: Metadata = {
 
 export const revalidate = 300;
 
-const HOSTING: [string, string[]][] = [
-  [
-    "I bring",
-    [
-      "My own sound system, or I plug into yours",
-      "30-minute setup",
-      "W-9 and performance agreement",
-      "Time after the show for photos",
-    ],
-  ],
-  [
-    "You provide",
-    [
-      "A room for about 100",
-      "A power outlet near the stage",
-      "A staff member in the room for student shows",
-    ],
-  ],
+const BRING = [
+  "My own sound system, or I plug into yours",
+  "30-minute setup",
+  "W-9 and performance agreement",
+  "Time after the show for photos",
 ];
+
+const NEED = "I need a power outlet near the stage, and a staff member in the room for student shows.";
 
 const parkinsans = { fontFamily: "var(--font-parkinsans), sans-serif" };
 
@@ -98,7 +87,7 @@ export default async function BookPage() {
               href="#request"
               className="inline-flex min-h-11 items-center rounded-[var(--btn-r)] bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700"
             >
-              Request a date
+              Book a show
             </a>
           </div>
         </div>
@@ -120,7 +109,7 @@ export default async function BookPage() {
       {showCities && (
         <section className="mx-auto max-w-6xl px-5 py-8 sm:px-10" aria-labelledby="cities">
           <h2 id="cities" className="mb-4 text-2xl font-bold">
-            Where I&apos;ve played
+            Stops
           </h2>
           <CityWall cities={wall} />
         </section>
@@ -147,30 +136,21 @@ export default async function BookPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-5 py-8 sm:px-10" aria-labelledby="easy">
-        <h2 id="easy" className={H2}>
-          Easy to host
+      <section className="mx-auto max-w-6xl px-5 py-8 sm:px-10" aria-labelledby="bring">
+        <h2 id="bring" className={H2}>
+          I bring
         </h2>
-        <div className="grid gap-8 text-lg text-gray-700 sm:grid-cols-2 dark:text-gray-300">
-          {HOSTING.map(([title, list]) => (
-            <div key={title}>
-              <h3 className="mb-2 font-semibold text-gray-900 dark:text-white">{title}</h3>
-              <ul className="space-y-1.5">
-                {list.map((n) => (
-                  <li key={n}>{n}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
+        <div className="max-w-xl text-lg text-gray-700 dark:text-gray-300">
+          <ul className="space-y-1.5">
+            {BRING.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+          <p className="mt-3">{NEED}</p>
         </div>
       </section>
 
-      <section id="request" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20 pt-6 sm:px-10">
-        <h2 className={H2}>Request a date</h2>
-        <div className="max-w-3xl">
-          <RequestForm />
-        </div>
-      </section>
+      <RequestForm itemLimit={BRING.length} />
     </div>
   );
 }

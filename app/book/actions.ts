@@ -4,6 +4,7 @@ import sendgrid from "@sendgrid/mail";
 import { headers } from "next/headers";
 import { checkRateLimit, getClientIP } from "../api/shared/rate-limit";
 import { isEmailValid } from "../lib/email";
+import { SUPPORT_ITEMS } from "../lib/sponsor";
 import { PLACE_KINDS } from "./kinds";
 
 
@@ -18,6 +19,7 @@ export interface BookingRequest {
   audience: string;
   notes: string;
   website: string;
+  items: string[];
 }
 
 export type BookingResult = { ok: true } | { ok: false; error: string };
@@ -29,8 +31,11 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
   if (input.website) return { ok: true };
 
   const f = Object.fromEntries(
-    Object.entries(input).map(([k, v]) => [k, String(v ?? "").trim().slice(0, 2000)]),
+    Object.entries(input)
+      .filter(([k]) => k !== "items")
+      .map(([k, v]) => [k, String(v ?? "").trim().slice(0, 2000)]),
   ) as unknown as BookingRequest;
+  const items = SUPPORT_ITEMS.filter((item) => Array.isArray(input.items) && input.items.includes(item));
 
   if (!f.name) return { ok: false, error: "Enter your name." };
   if (!isEmailValid(f.email))
@@ -65,6 +70,7 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
     ["City and state", f.location],
     ["Dates", f.dates],
     ["Expected audience", String(audience)],
+    ["Can contribute", items.join(", ") || "None checked"],
     ["Anything else", f.notes || "None"],
   ];
 
