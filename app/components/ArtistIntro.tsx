@@ -1,7 +1,7 @@
 import SingleCard from "../host/[slug]/SingleCard";
 import StoryReadMore from "./StoryReadMore";
-import TourStops from "./TourStops";
-import { getShows, getTourCounts, listableShows } from "../lib/shows";
+import StopsWall from "./StopsWall";
+import { getTourCounts } from "../lib/shows";
 import EnergyVideos from "./EnergyVideos";
 import { ENERGY_VIDEO_IDS, type VideoId } from "../lib/videos.config";
 import { storyParagraphs } from "../data/story";
@@ -13,7 +13,6 @@ export default async function ArtistIntro({
   tourStops?: boolean;
   skipVideoIds?: VideoId[];
 }) {
-  const tourShows = listableShows(await getShows());
   const paragraphs = storyParagraphs(await getTourCounts());
 
   return (
@@ -36,11 +35,7 @@ export default async function ArtistIntro({
         </div>
       </section>
 
-      {tourStops && tourShows.length > 0 && (
-        <section className="max-w-md">
-          <TourStops shows={tourShows} variant="label" />
-        </section>
-      )}
+      {tourStops && <StopsWall />}
     </>
   );
 }

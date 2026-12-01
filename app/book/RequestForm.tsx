@@ -14,8 +14,6 @@ import {
   type Contact,
 } from "../components/booking/fields";
 
-const H2 = "mb-4 text-2xl font-bold text-gray-900 dark:text-white";
-
 export default function RequestForm({ itemLimit }: { itemLimit: number }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -57,19 +55,14 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
 
   if (sent) {
     return (
-      <section id="request" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20 pt-6 sm:px-10">
-        <p role="status" className="text-xl font-semibold text-gray-900 dark:text-white">
-          Got it. I&apos;ll call you to talk through dates and fees.
-        </p>
-      </section>
+      <p role="status" className="text-xl font-semibold text-gray-900 dark:text-white">
+        Got it. I&apos;ll call you to talk through dates and fees.
+      </p>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} noValidate>
-      <section id="request" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20 pt-6 sm:px-10">
-        <h2 className={H2}>Book a show</h2>
-        <div className="grid max-w-3xl gap-4 sm:grid-cols-2">
+    <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <ContactFields value={contact} onChange={setContact} />
       <Field label="Organization">
         <input name="organization" autoComplete="organization" required className={FIELD} />
@@ -90,12 +83,12 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
       <Field label="Expected audience">
         <input name="audience" type="number" inputMode="numeric" min={1} required className={FIELD} />
       </Field>
-      <div className="sm:col-span-2">
+      <div>
         <Field label="Dates you're considering">
           <input name="dates" required className={FIELD} />
         </Field>
       </div>
-      <div className="sm:col-span-2">
+      <div>
         <Field label="Anything else (optional)">
           <textarea name="notes" rows={3} className={FIELD} />
         </Field>
@@ -106,12 +99,12 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <div className="sm:col-span-2">
+      <div>
         <div className={`mb-1 ${LABEL}`}>What you can help with (optional)</div>
         <ContributionChecklist checked={checked} onToggle={toggle} limit={itemLimit} />
       </div>
-      <div className="sm:col-span-2">
-        <SubmitButton type="submit" disabled={pending}>
+      <div>
+        <SubmitButton type="submit" disabled={pending} className="w-full">
           {pending ? "Sending" : "Book a show"}
         </SubmitButton>
         <p className="mt-3 text-gray-600 dark:text-gray-300">
@@ -119,8 +112,6 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
         </p>
         {error && <FormError>{error}</FormError>}
       </div>
-        </div>
-      </section>
     </form>
   );
 }

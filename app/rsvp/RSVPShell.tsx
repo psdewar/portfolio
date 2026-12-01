@@ -220,14 +220,14 @@ export default function RSVPShell({
     <PosterHostContext.Provider value={host}>
       {mobilePoster}
       {intro && !isSplit && <IntroModal onClose={closeIntro} withSound={replayed} />}
-      <div className={`rsvp-root fixed inset-x-0 top-[var(--header-h,56px)] bottom-0 overflow-hidden split:relative split:top-0 split:bottom-auto split:flex-1 split:overflow-visible`}>
+      <div className={`rsvp-root fixed inset-x-0 top-[var(--header-h,65px)] bottom-0 overflow-hidden split:relative split:top-0 split:bottom-auto split:flex-1 split:overflow-visible`}>
         <ZoneGrain />
         {toast}
-        <div className="relative h-full flex min-w-0 split:flex-row-reverse split:h-auto [--lx:max(0px,calc((100vw-80rem)/2))] split:[--lx:calc(max(0px,calc((100vw-80rem)/2))+max(2rem,calc(3rem-max(0px,(100vw-80rem)/2))))] split:min-h-[calc(100dvh-var(--header-h,56px))] split:mx-auto split:max-w-7xl split:pr-8 split:pl-[max(2rem,calc(3rem-max(0px,(100vw-80rem)/2)))]">
+        <div className="relative h-full flex min-w-0 split:flex-row-reverse split:h-auto [--lx:max(0px,calc((100vw-80rem)/2))] split:[--lx:calc(max(0px,calc((100vw-80rem)/2))+max(2rem,calc(3rem-max(0px,(100vw-80rem)/2))))] split:min-h-[calc(100dvh-var(--header-h,65px))] split:mx-auto split:max-w-7xl split:pr-8 split:pl-[max(2rem,calc(3rem-max(0px,(100vw-80rem)/2)))]">
           {posterShow && (
             <div
               data-list-poster
-              className="hidden split:block split:sticky split:top-[var(--header-h,56px)] split:self-start h-full split:h-[calc(100dvh-var(--header-h,56px))] flex-1 min-w-0 overflow-hidden"
+              className="hidden split:block split:sticky split:top-[var(--header-h,65px)] split:self-start h-full split:h-[calc(100dvh-var(--header-h,65px))] flex-1 min-w-0 overflow-hidden"
             >
               <ShowPoster key={posterShow.slug} show={posterShow} fill />
               {isSplit && intro && <IntroInline onClose={closeIntro} withSound={replayed} />}

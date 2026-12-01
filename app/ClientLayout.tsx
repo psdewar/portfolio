@@ -16,6 +16,7 @@ import { TRACK_DATA } from "./data/tracks";
 import { isSupporterTrack } from "./data/supporter-config";
 import { useSupporterStatus } from "./hooks/useSupporterStatus";
 import SingleOverlay from "./components/SingleOverlay";
+import { SiteRail } from "./components/SiteRail";
 import { hidesDesktopHeader, isFundPath } from "./lib/route-checks";
 import { LIVE_DESKTOP_HIDDEN } from "./live/live-breakpoint";
 
@@ -43,7 +44,7 @@ function NavbarPlaceholder() {
   return (
     <div
       aria-hidden
-      className={`w-full h-14 shrink-0 ${hidesDesktopHeader(pathname) ? LIVE_DESKTOP_HIDDEN : ""}`}
+      className={`w-full h-[65px] shrink-0 ${hidesDesktopHeader(pathname) ? LIVE_DESKTOP_HIDDEN : ""}`}
     />
   );
 }
@@ -186,6 +187,7 @@ function SiteShell({ children, mainClassName, showFooter, bare, clearPlayer }: S
     return (
       <>
         <Navbar />
+        <SiteRail />
         <Suspense>{children}</Suspense>
         <GlobalAudioPlayer />
         <SiteTools />
@@ -195,6 +197,7 @@ function SiteShell({ children, mainClassName, showFooter, bare, clearPlayer }: S
   return (
     <>
       <Navbar />
+      <SiteRail />
       <main className={base} style={clearPlayer ? { paddingBottom: "var(--player-h, 0px)" } : undefined}>
         <Suspense>{children}</Suspense>
       </main>
@@ -231,7 +234,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (pathname?.startsWith("/host/")) {
+  if (pathname?.startsWith("/host/") || pathname === "/book") {
     return (
       <>
         <main className="flex-auto min-w-0 flex flex-col">
