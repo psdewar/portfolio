@@ -2,56 +2,51 @@
 
 import { useEffect, useState } from "react";
 
-// Floating button at the bottom-right: shows once the target has scrolled out of view above,
-// and stays hidden while `hideWhileVisible` is on screen so it never covers that content.
-export default function ScrollToTarget({
-  targetId,
-  label,
-  hideWhileVisible,
-}: {
-  targetId: string;
-  label: string;
-  hideWhileVisible?: string[];
-}) {
-  const [above, setAbove] = useState(false);
-  const [blockedIds, setBlockedIds] = useState<string[]>([]);
+// Floating bottom-right button: appears once the first target is scrolled past and no target
+// is on screen; jumps to the nearest one.
+export default function ScrollToTarget({ targetIds, label }: { targetIds: string[]; label: string }) {
+  const [visible, setVisible] = useState<string[]>([]);
+  const [pastFirst, setPastFirst] = useState(false);
+  const key = targetIds.join("|");
 
   useEffect(() => {
-    const target = document.getElementById(targetId);
-    if (!target) return;
-    const io = new IntersectionObserver(([entry]) =>
-      setAbove(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-    );
-    io.observe(target);
-    return () => io.disconnect();
-  }, [targetId]);
-
-  useEffect(() => {
-    const io = new IntersectionObserver((entries) =>
-      setBlockedIds((prev) => {
+    const io = new IntersectionObserver((entries) => {
+      setVisible((prev) => {
         const next = new Set(prev);
         for (const e of entries) {
           if (e.isIntersecting) next.add(e.target.id);
           else next.delete(e.target.id);
+          if (!e.isIntersecting && e.target.id === targetIds[0]) setPastFirst(e.boundingClientRect.top < 0);
         }
         return [...next];
-      }),
-    );
-    for (const id of hideWhileVisible ?? []) {
+      });
+    });
+    for (const id of key.split("|")) {
       const el = document.getElementById(id);
       if (el) io.observe(el);
     }
     return () => io.disconnect();
-  }, [hideWhileVisible]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
-  const show = above && blockedIds.length === 0;
+  const show = pastFirst && visible.length === 0;
 
   const go = () => {
+    const mid = window.innerHeight / 2;
+    let best: HTMLElement | null = null;
+    let bestDist = Infinity;
+    for (const id of targetIds) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const dist = Math.abs((r.top + r.bottom) / 2 - mid);
+      if (dist < bestDist) {
+        best = el;
+        bestDist = dist;
+      }
+    }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(targetId)?.scrollIntoView({
-      behavior: reduce ? "auto" : "smooth",
-      block: "center",
-    });
+    best?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
 
   return (

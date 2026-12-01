@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { type FormEvent } from "react";
+import { useShared, useSubmitLock } from "./FormStore";
 import { requestBooking } from "./actions";
 import ContributionChecklist from "../components/ContributionChecklist";
 import IBring from "./IBring";
@@ -15,44 +16,39 @@ import {
   type Contact,
 } from "../components/booking/fields";
 
-export default function RequestForm({
-  itemLimit,
-  onPreview,
-}: {
-  itemLimit: number;
-  onPreview?: (organization: string, location: string) => void;
-}) {
-  const [preview, setPreview] = useState({ organization: "", location: "" });
-  const updatePreview = (key: "organization" | "location", value: string) => {
-    const next = { ...preview, [key]: value };
-    setPreview(next);
-    onPreview?.(next.organization, next.location);
-  };
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const [sent, setSent] = useState(false);
-  const [checked, setChecked] = useState<Set<string>>(new Set());
+export default function RequestForm({ itemLimit }: { itemLimit: number }) {
+  const [contact, setContact] = useShared<Contact>("contact", { name: "", email: "", phone: "" });
+  const [organization, setOrganization] = useShared("organization", "");
+  const [location, setLocation] = useShared("location", "");
+  const [dates, setDates] = useShared("dates", "");
+  const [notes, setNotes] = useShared("notes", "");
+  const [checked, setChecked] = useShared<Set<string>>("checked", new Set());
+  const [pending, setPending] = useShared("pending", false);
+  const [error, setError] = useShared("error", "");
+  const [sent, setSent] = useShared("sent", false);
+  const lock = useSubmitLock();
   const toggle = (item: string) =>
     setChecked((prev) => {
       const next = new Set(prev);
       if (!next.delete(item)) next.add(item);
       return next;
     });
-  const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const d = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    if (lock.current) return;
+    const website = String(new FormData(e.currentTarget).get("website") ?? "");
+    lock.current = true;
     setPending(true);
     setError("");
     try {
       const res = await requestBooking({
         ...contact,
-        organization: d.organization,
-        location: d.location,
-        dates: d.dates,
-        notes: d.notes,
-        website: d.website,
+        organization,
+        location,
+        dates,
+        notes,
+        website,
         items: [...checked],
       });
       if (res.ok) setSent(true);
@@ -61,6 +57,7 @@ export default function RequestForm({
       setError("Could not reach the server. Check your connection and try again.");
     } finally {
       setPending(false);
+      lock.current = false;
     }
   }
 
@@ -80,7 +77,8 @@ export default function RequestForm({
           name="organization"
           autoComplete="organization"
           required
-          onChange={(e) => updatePreview("organization", e.target.value)}
+          value={organization}
+          onChange={(e) => setOrganization(e.target.value)}
           className={FIELD}
         />
       </Field>
@@ -89,18 +87,19 @@ export default function RequestForm({
           name="location"
           autoComplete="address-level2"
           required
-          onChange={(e) => updatePreview("location", e.target.value)}
+          value={location}
+          onChange={(e) => setLocation(e.target.value)}
           className={FIELD}
         />
       </Field>
       <div>
         <Field label="Dates you're considering">
-          <input name="dates" required className={FIELD} />
+          <input name="dates" required value={dates} onChange={(e) => setDates(e.target.value)} className={FIELD} />
         </Field>
       </div>
       <div>
         <Field label="Anything else (optional)">
-          <textarea name="notes" rows={3} className={FIELD} />
+          <textarea name="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className={FIELD} />
         </Field>
       </div>
       <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">

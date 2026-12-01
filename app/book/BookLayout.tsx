@@ -7,6 +7,7 @@ import StopsWall from "../components/StopsWall";
 import StorySection from "../components/StorySection";
 import VideoRow, { type RowClip } from "../components/VideoRow";
 import { ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
+import HourInfo from "./HourInfo";
 import PosterPanel from "./PosterPanel";
 
 const script = Mrs_Saint_Delafield({ weight: "400", subsets: ["latin"], display: "swap" });
@@ -21,17 +22,17 @@ const CAPTIONS: Record<string, string> = {
   "concert-ftgu-intro": "Lyle, WA · Guest appearance",
 };
 
-// `form` must carry id="confirm-form". Phones stack poster, form, then the rest; desktop pins the poster right.
+// `form` and `formBottom` mirror one another (ids confirm-form and confirm-form-bottom); the poster pins beside the first.
 export default function BookLayout({
-  scrollLabel,
   poster,
   form,
+  formBottom,
   bio = false,
   story = false,
 }: {
-  scrollLabel: string;
   poster: ReactNode;
   form: ReactNode;
+  formBottom: ReactNode;
   bio?: boolean;
   story?: boolean;
 }) {
@@ -78,12 +79,15 @@ export default function BookLayout({
             </div>
           </div>
           <p className="mt-4 text-lg text-neutral-600 dark:text-neutral-300">by Peyt Spencer</p>
-          <a
-            href="#confirm-form"
-            className="mt-6 inline-flex min-h-11 items-center rounded-[var(--btn-r)] bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700"
-          >
-            Book me for an hour
-          </a>
+          <div className="relative mt-6 flex items-center gap-1">
+            <a
+              href="#confirm-form"
+              className="inline-flex min-h-11 items-center rounded-[var(--btn-r)] bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700"
+            >
+              Book me for an hour
+            </a>
+            <HourInfo />
+          </div>
         </div>
       </section>
 
@@ -91,21 +95,17 @@ export default function BookLayout({
 
       <div className="flex flex-col gap-10 split:flex-row-reverse split:items-start split:gap-12">
         <PosterPanel>{poster}</PosterPanel>
-      <div className="flex min-w-0 flex-col gap-10 split:w-[min(36rem,52%)] split:flex-none split:pb-[max(2rem,var(--player-h,0px))]">
-        {form}
+        <div className="min-w-0 split:w-[min(36rem,52%)] split:flex-none">{form}</div>
+      </div>
+
+      <div className="flex min-w-0 flex-col gap-10 pb-[max(2rem,var(--player-h,0px))] split:w-[min(36rem,52%)]">
         {bio && <p className="text-base leading-relaxed text-neutral-700 dark:text-neutral-300">{BIO}</p>}
         <StopsWall />
-        <div id="singles">
-          <LatestSingles />
-        </div>
+        <LatestSingles />
         {story && <StorySection />}
+        {formBottom}
       </div>
-      </div>
-      <ScrollToTarget
-        targetId="confirm-form"
-        label={scrollLabel}
-        hideWhileVisible={["confirm-form", "singles"]}
-      />
+      <ScrollToTarget targetIds={["confirm-form", "confirm-form-bottom"]} label="Book me for an hour" />
     </div>
   );
 }
