@@ -1,7 +1,7 @@
 "use client";
 
 import PosterClean from "../components/PosterClean";
-import { PAY_WHAT_YOU_CAN_TAG } from "../lib/poster-defaults";
+import { POSTER_TAG } from "../lib/poster-defaults";
 import { usePreview } from "./PosterPreview";
 import RequestForm from "./RequestForm";
 
@@ -18,7 +18,7 @@ export function PreviewPoster() {
       doorTime={doorTime || undefined}
       city={location.city ?? ""}
       region={location.region ?? ""}
-      tags={PAY_WHAT_YOU_CAN_TAG}
+      tags={POSTER_TAG}
     />
   );
 }

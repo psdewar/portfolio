@@ -1,8 +1,8 @@
 import { Metadata } from "next";
-import { PAY_WHAT_YOU_CAN_TAG } from "../lib/poster-defaults";
+import { ADMISSION_LINE } from "../lib/poster-defaults";
 
 const title = "RSVP | From The Ground Up";
-const description = `RSVP for From The Ground Up - a rap concert and a conversation by Microsoft alum Peyt Spencer. ${PAY_WHAT_YOU_CAN_TAG}.`;
+const description = `RSVP for From The Ground Up - a rap concert and a conversation by Microsoft alum Peyt Spencer. ${ADMISSION_LINE}.`;
 const ogImage = "https://peytspencer.com/api/og/rsvp";
 
 export const metadata: Metadata = {

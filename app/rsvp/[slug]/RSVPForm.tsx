@@ -31,6 +31,7 @@ import { buildIcs, downloadIcs } from "../../lib/ics";
 import { routeFormError } from "../../lib/form-errors";
 import { errorMessage, postJson } from "../../lib/network-error";
 import { formatDollars, grossUpCents, MAX_CARD_DOLLARS } from "../../lib/fees";
+import { ADMISSION_LINE } from "../../lib/poster-defaults";
 
 const TYPE = {
   display: "clamp(2.5rem, 10cqi, 6rem)",
@@ -732,6 +733,10 @@ export default function RSVPForm({
                     )}
                   </li>
                 </ul>
+
+                <p className="leading-snug text-[color:var(--z-fg3)]" style={{ fontSize: TYPE.body }}>
+                  {ADMISSION_LINE}
+                </p>
 
                 <p className="leading-snug text-[color:var(--z-fg3)]" style={{ fontSize: TYPE.body }}>
                   My Path of Growth and the Principles That Connect Us
