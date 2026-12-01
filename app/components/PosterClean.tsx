@@ -5,7 +5,7 @@ import { getDoorLabel } from "../lib/shows-shared";
 import { LYRIST_MARK_D } from "./lyristMark";
 
 const LOGO_W = 2247 / 762;
-const VIEW_W = 5.826;
+const VIEW_W = 9;
 const INK = "#0F1E33";
 
 export type PosterCleanProps = {
@@ -61,6 +61,7 @@ export default function PosterClean({
   const showCity = !!cityLine || !!invite;
   const showVenue = !hideHost && (!!venueLine || !!invite);
   const showAddress = !hideHost && (!!addressLine || !!invite);
+  const withQr = !!date && showQr !== false;
   const rsvpPath = slug ? `/rsvp/${slug}` : "/rsvp";
   const qr = qrSrc ?? `/api/qr?d=${encodeURIComponent(rsvpPath)}`;
 
@@ -68,25 +69,20 @@ export default function PosterClean({
     <div className="pc" style={{ aspectRatio: posterAspect("pdf") }}>
       <style dangerouslySetInnerHTML={{ __html: POSTER_CLEAN_CSS }} />
       <div className="pc-top">
-        <svg className="pc-lockup" role="img" aria-label="Lyrist Records" viewBox={`0 0 ${VIEW_W} 1`}>
+        <svg className="pc-lockup" role="img" aria-label="Lyrist Records presents" viewBox={`0 0 ${VIEW_W} 1`}>
           <path d={LYRIST_MARK_D} fill={INK} fillRule="evenodd" transform={`scale(${LOGO_W / 2247})`} />
           <text x={3.1242} y={0.7165} fontSize={0.7445} fontWeight={500} fill={INK}>
             Records
           </text>
+          <text x={6.0} y={0.7165} fontSize={0.7445} fontWeight={500} fill={INK}>
+            presents
+          </text>
         </svg>
-        <h1 className="pc-title">
-          <span>FROM THE</span>
-          <span>GROUND UP</span>
-        </h1>
+        <h1 className="pc-title">FROM THE GROUND UP</h1>
         <p className="pc-sub">{FTGU_SUBTITLE}</p>
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
-        {date && (
-          <p className="pc-when">
-            <b>{formatEventDate(date)}</b>, {getDoorLabel({ doorLabel, doorTime })}
-          </p>
-        )}
         <div className="pc-info">
           {showCity && (
             <p className="pc-city">
@@ -103,14 +99,20 @@ export default function PosterClean({
               <Field value={addressLine} placeholder="Street address" invite={invite} />
             </p>
           )}
-          {tagLine && <p className="pc-tags">{tagLine}</p>}
         </div>
-        {date && showQr !== false && (
+        {(date || tagLine) && (
+          <div className="pc-when">
+            {date && <p className="pc-date">{formatEventDate(date)}</p>}
+            {date && <p className="pc-doors">{getDoorLabel({ doorLabel, doorTime })}</p>}
+            {tagLine && <p className="pc-tags">{tagLine}</p>}
+            {withQr && <p className="pc-qr-cap">peytspencer.com/rsvp</p>}
+          </div>
+        )}
+        {withQr && (
           <div className="pc-qr">
             <div className="pc-qr-tile">
               <img src={qr} alt="" />
             </div>
-            <p className="pc-qr-cap">peytspencer.com/rsvp</p>
           </div>
         )}
       </div>

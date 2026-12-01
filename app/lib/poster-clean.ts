@@ -6,24 +6,24 @@ export const POSTER_CLEAN_CSS = `
   position: relative; width: 100%; container-type: inline-size; overflow: hidden; background: var(--wall); color: var(--ink);
   display: flex; flex-direction: column; font-family: var(--font-parkinsans), "Parkinsans", sans-serif; }
 .pc * { box-sizing: border-box; margin: 0; }
-.pc-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; padding: 5.5cqw 5.5cqw 0; }
+.pc-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; padding: 4.5cqw 5.5cqw 0; }
 .pc-lockup { display: block; height: 3.6cqw; width: auto; }
 .pc-lockup text { font-family: var(--font-fira-sans), "Fira Sans", sans-serif; }
-.pc-title { margin-top: 3cqw; font-weight: 800; font-size: 15.35cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
-.pc-title span { display: block; }
-.pc-sub { margin-top: 2cqw; max-width: 64cqw; text-wrap: balance; font-weight: 500; font-size: 2.5cqw; line-height: 1.3; color: var(--slate); }
-.pc-photo { position: absolute; left: 0; top: -1.6cqw; width: 100cqw; height: auto; display: block; }
-.pc-band { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 4cqw; margin-top: auto; padding: 3.8cqw 5.5cqw; background: var(--ink); color: var(--band-text); }
-.pc-when { grid-column: 1 / -1; font-size: 3cqw; line-height: 1.2; font-weight: 500; color: var(--band-muted); white-space: nowrap; }
-.pc-when b { font-weight: 700; font-size: 3.4cqw; color: var(--band-text); }
+.pc-title { margin-top: 2cqw; font-weight: 800; font-size: 8.21cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
+.pc-sub { margin-top: 3cqw; max-width: 40.5cqw; font-weight: 500; font-size: 3cqw; line-height: 1.35; color: var(--slate); }
+.pc-photo { position: absolute; left: 0; top: -20.5cqw; width: 100cqw; height: auto; display: block; }
+.pc-band { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 2cqw; margin-top: auto; padding: 2.3cqw 5.5cqw; background: var(--ink); color: var(--band-text); }
 .pc-info { flex: 1 1 0; min-width: 0; }
-.pc-city { margin-top: 2cqw; font-weight: 800; font-size: 6cqw; line-height: 1; }
-.pc-venue { margin-top: 1.2cqw; font-weight: 500; font-size: 3.2cqw; line-height: 1.25; }
-.pc-address { margin-top: 0.6cqw; font-weight: 500; font-size: 3cqw; line-height: 1.25; color: var(--band-muted); }
-.pc-tags { margin-top: 2cqw; font-weight: 500; font-size: 2.8cqw; line-height: 1.25; color: var(--accent); white-space: nowrap; }
-.pc-qr { flex: 0 0 auto; width: 17cqw; display: flex; flex-direction: column; align-items: flex-end; }
-.pc-qr-tile { background: #fff; padding: 1.2cqw; width: 17cqw; height: 17cqw; }
+.pc-city { font-weight: 800; font-size: 5cqw; line-height: 1; }
+.pc-venue { margin-top: 0.9cqw; font-weight: 500; font-size: 2.7cqw; line-height: 1.2; }
+.pc-address { margin-top: 0.3cqw; font-weight: 500; font-size: 2.6cqw; line-height: 1.2; color: var(--band-muted); }
+.pc-when { flex: 0 0 auto; text-align: right; white-space: nowrap; }
+.pc-date { font-weight: 700; font-size: 2.6cqw; line-height: 1.2; }
+.pc-doors { font-weight: 500; font-size: 2.5cqw; line-height: 1.2; color: var(--band-muted); }
+.pc-tags { font-weight: 500; font-size: 2.5cqw; line-height: 1.2; color: var(--accent); white-space: nowrap; }
+.pc-qr-cap { margin-top: 0.8cqw; font-weight: 500; font-size: 1.9cqw; line-height: 1.2; color: var(--band-muted); white-space: nowrap; }
+.pc-qr { flex: 0 0 auto; width: 12.5cqw; }
+.pc-qr-tile { background: #fff; padding: 1cqw; width: 12.5cqw; height: 12.5cqw; }
 .pc-qr-tile img { display: block; width: 100%; height: 100%; }
-.pc-qr-cap { margin: 1cqw 0 0 -8cqw; font-weight: 500; font-size: 2.2cqw; line-height: 1.2; color: var(--band-muted); white-space: nowrap; }
-.pc-chip { display: inline-block; line-height: 1.2; padding: 0.3cqw 1.2cqw; border-radius: 0.8cqw; background: rgba(255,255,255,0.10); border: 0.15cqw dashed rgba(255,255,255,0.45); color: rgba(242,244,247,0.85); }
+.pc-chip { display: inline-block; line-height: 1; padding: 0 1.2cqw; border-radius: 0.8cqw; background: rgba(255,255,255,0.10); border: 0.15cqw dashed rgba(255,255,255,0.45); color: rgba(242,244,247,0.85); }
 `;
