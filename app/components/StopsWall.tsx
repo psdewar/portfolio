@@ -1,5 +1,5 @@
 import CityWall from "./CityWall";
-import { getBookingCities, STATED_CITIES, STATED_SHOWS } from "./cities";
+import { getBookingCities, STATED_SHOWS } from "./cities";
 import { getFeaturedGalleryItems, type GalleryItem } from "../api/shared/moments";
 import { getVideoMetadata } from "../lib/videos.config";
 
@@ -14,8 +14,7 @@ function energyItem(id: string): GalleryItem | null {
 }
 
 export default async function StopsWall() {
-  const { shows, cities, labels } = await getBookingCities();
-  if (shows !== STATED_SHOWS || cities.length !== STATED_CITIES) return null;
+  const { cities, labels } = await getBookingCities();
   const moments = await getFeaturedGalleryItems().catch(() => []);
   const wall = cities.map((name) => {
     const label = labels[name];

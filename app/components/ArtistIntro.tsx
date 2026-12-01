@@ -3,7 +3,8 @@ import StoryReadMore from "./StoryReadMore";
 import StopsWall from "./StopsWall";
 import { getTourCounts } from "../lib/shows";
 import EnergyVideos from "./EnergyVideos";
-import { ENERGY_VIDEO_IDS, type VideoId } from "../lib/videos.config";
+import WideClip from "./WideClip";
+import { ENERGY_VIDEO_IDS, getVideoMetadata, type VideoId } from "../lib/videos.config";
 import { storyParagraphs } from "../data/story";
 
 export default async function ArtistIntro({
@@ -14,11 +15,28 @@ export default async function ArtistIntro({
   skipVideoIds?: VideoId[];
 }) {
   const paragraphs = storyParagraphs(await getTourCounts());
+  const ids = ENERGY_VIDEO_IDS.filter((id) => !skipVideoIds.includes(id));
+  const wide = ids.map((id) => ({ id, meta: getVideoMetadata(id) })).find((c) => c.meta?.srcLandscape && c.meta.thumbnailLandscape);
 
   return (
     <>
       <section>
-        <EnergyVideos title="My Energy" videoIds={ENERGY_VIDEO_IDS.filter((id) => !skipVideoIds.includes(id))} />
+        {wide?.meta ? (
+          <>
+            <div className="lg:hidden">
+              <EnergyVideos title="My Energy" videoIds={ids} />
+            </div>
+            <div className="hidden lg:block">
+              <h3 className="text-xs text-neutral-400 uppercase tracking-wider mb-2">My Energy</h3>
+              <div className="mb-3">
+                <WideClip src={wide.meta.srcLandscape!} poster={wide.meta.thumbnailLandscape!} title={wide.meta.title} />
+              </div>
+              <EnergyVideos videoIds={ids.filter((id) => id !== wide.id)} />
+            </div>
+          </>
+        ) : (
+          <EnergyVideos title="My Energy" videoIds={ids} />
+        )}
       </section>
 
       <section>

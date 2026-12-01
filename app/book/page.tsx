@@ -47,15 +47,6 @@ export default async function BookPage() {
         </div>
       </div>
 
-      <p className="mb-8 max-w-[62ch] text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-        I&apos;m a rapper from Bellevue, Washington. In August 2026 I left my software engineering
-        job at Microsoft to be a full-time artist, and I&apos;m touring North America with From The
-        Ground Up, an hour of uplifting hip-hop for all ages. In 2026 I did 29 shows in 24 cities,
-        including public schools, coffee shops, community centers, libraries and living rooms. I
-        bring my own equipment, need under half an hour to set up, and stay afterward to connect
-        and take photos.
-      </p>
-
       <div data-balance-columns className="flex flex-col lg:flex-row gap-8 lg:items-start">
         <div className="lg:w-1/2 lg:shrink-0 space-y-6">
           <div
@@ -81,6 +72,14 @@ export default async function BookPage() {
         </div>
 
         <div className="flex-1 min-w-0 w-full space-y-8">
+          <p className="max-w-prose text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
+          I&apos;m a rapper from Bellevue, Washington. In August 2026 I left my software engineering
+            job at Microsoft to be a full-time artist, and I&apos;m touring North America with From The
+            Ground Up, an hour of uplifting hip-hop for all ages. In 2026 I did 29 shows in 24 cities,
+            including public schools, coffee shops, community centers, libraries and living rooms. I
+            bring my own equipment, need under half an hour to set up, and stay afterward to connect
+            and take photos.
+            </p>
           <ArtistIntro />
 
           <section>

@@ -17,7 +17,7 @@ import { isSupporterTrack } from "./data/supporter-config";
 import { useSupporterStatus } from "./hooks/useSupporterStatus";
 import SingleOverlay from "./components/SingleOverlay";
 import { SiteRail } from "./components/SiteRail";
-import { hidesDesktopHeader, isFundPath } from "./lib/route-checks";
+import { hasSiteRail, hidesDesktopHeader, isFundPath } from "./lib/route-checks";
 import { LIVE_DESKTOP_HIDDEN } from "./live/live-breakpoint";
 
 const RELOAD_KEY = "chunk-reloaded";
@@ -44,7 +44,7 @@ function NavbarPlaceholder() {
   return (
     <div
       aria-hidden
-      className={`w-full h-[65px] shrink-0 ${hidesDesktopHeader(pathname) ? LIVE_DESKTOP_HIDDEN : ""}`}
+      className={`w-full h-[65px] shrink-0 ${hasSiteRail(pathname) ? "hidden" : hidesDesktopHeader(pathname) ? LIVE_DESKTOP_HIDDEN : ""}`}
     />
   );
 }
