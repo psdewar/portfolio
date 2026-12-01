@@ -28,7 +28,7 @@ function Tile({ clip }: { clip: RowClip }) {
   return (
     <figure className="m-0 flex shrink-0 snap-start flex-col gap-2">
     <div
-      className="relative h-[300px] overflow-hidden rounded-lg bg-black"
+      className="relative h-[300px] overflow-hidden lg:h-[calc((100cqw-36px)/3.465)] rounded-lg bg-black"
       style={{ aspectRatio: clip.landscape ? "16 / 9" : "9 / 16" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -59,15 +59,15 @@ function Tile({ clip }: { clip: RowClip }) {
         </button>
       )}
     </div>
-    {clip.caption && <figcaption className="text-sm text-neutral-500 dark:text-neutral-400">{clip.caption}</figcaption>}
+    {clip.caption && <figcaption className="w-0 min-w-full text-sm text-neutral-500 dark:text-neutral-400">{clip.caption}</figcaption>}
     </figure>
   );
 }
 
-// One swipeable strip of equal-height clips, flush to the screen edge on phones.
+// Equal-height clips: one fitted row on desktop, a swipeable strip flush to the screen edge below lg.
 export default function VideoRow({ clips }: { clips: RowClip[] }) {
   return (
-    <div className="-mx-5 flex scroll-pl-5 snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:scroll-pl-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+    <div style={{ containerType: "inline-size" }} className="-mx-5 flex scroll-pl-5 snap-x snap-mandatory gap-3 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:scroll-pl-0 sm:px-0 lg:overflow-visible [&::-webkit-scrollbar]:hidden">
       {clips.map((c) => (
         <Tile key={c.id} clip={c} />
       ))}

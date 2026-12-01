@@ -87,11 +87,12 @@ export default function BookLayout({
         </div>
       </section>
 
+      <VideoRow clips={clips} />
+
       <div className="flex flex-col gap-10 split:flex-row-reverse split:items-start split:gap-12">
         <PosterPanel>{poster}</PosterPanel>
       <div className="flex min-w-0 flex-col gap-10 split:w-[min(36rem,52%)] split:flex-none split:pb-[max(2rem,var(--player-h,0px))]">
         {form}
-        <VideoRow clips={clips} />
         {bio && <p className="text-base leading-relaxed text-neutral-700 dark:text-neutral-300">{BIO}</p>}
         <StopsWall />
         <div id="singles">
