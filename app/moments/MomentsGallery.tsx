@@ -459,11 +459,11 @@ function MomentsGallery({
 
 export default MomentsGallery;
 
-export function Stop({ city, place, visit, count, position }: { city: string; place?: string; visit?: string; count?: number; position?: number }) {
+export function Stop({ city, place, visit, count, position, plain }: { city: string; place?: string; visit?: string; count?: number; position?: number; plain?: boolean }) {
   return (
     <div
       aria-hidden
-      className="flex items-center gap-2 whitespace-nowrap font-bold uppercase tracking-wide"
+      className={`flex items-center gap-2 whitespace-nowrap font-bold tracking-wide ${plain ? "" : "uppercase"}`}
       style={{ fontFamily: "var(--font-parkinsans), sans-serif", animation: "momentFade .3s ease-out" }}
     >
       <span className="text-base leading-none text-white">{place ? `${city} · ${place}` : city}</span>
@@ -708,7 +708,7 @@ export function Lightbox({
         )}
         {caption && (
           <div className="pointer-events-none absolute inset-x-0 -bottom-8 flex justify-center">
-            <Stop city={caption} />
+            <Stop city={caption} plain />
           </div>
         )}
         {group?.stop && (
