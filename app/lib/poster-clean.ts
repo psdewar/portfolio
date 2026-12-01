@@ -2,7 +2,7 @@ export const FTGU_SUBTITLE =
   "An all-ages rap concert by software engineer Peyt Spencer";
 
 export const POSTER_CLEAN_CSS = `
-.pc { --wall: #C4C4C5; --ink: #0F1E33; --slate: #3F4E60; --band-text: #F2F4F7; --band-muted: #A8BED6; --accent: #7FA6D3;
+.pc { --pc-text: 2.2cqw; --wall: #C4C4C5; --ink: #0F1E33; --slate: #3F4E60; --band-text: #F2F4F7; --band-muted: #A8BED6; --accent: #7FA6D3;
   position: relative; width: 100%; container-type: inline-size; overflow: hidden; background: var(--wall); color: var(--ink);
   display: flex; flex-direction: column; font-family: var(--font-parkinsans), "Parkinsans", sans-serif; }
 .pc * { box-sizing: border-box; margin: 0; }
@@ -10,18 +10,18 @@ export const POSTER_CLEAN_CSS = `
 .pc-lockup { display: block; height: 2.92cqw; width: auto; margin-left: -0.0229cqw; }
 .pc-lockup text { font-family: var(--font-fira-sans), "Fira Sans", sans-serif; }
 .pc-title { margin: 1.25cqw 0 0 -0.0535em; font-weight: 800; font-size: 6.979cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
-.pc-sub { margin: 1.12cqw 0 0 -0.073em; white-space: nowrap; font-weight: 500; font-size: 2.2cqw; line-height: 1.35; color: var(--slate); }
+.pc-sub { margin: 1.12cqw 0 0 -0.073em; white-space: nowrap; font-weight: 500; font-size: var(--pc-text); line-height: 1.35; color: var(--slate); }
 .pc-photo { position: absolute; left: 0; top: -20.5cqw; width: 100cqw; height: auto; display: block; }
 .pc-band { position: relative; z-index: 2; display: flow-root; margin-top: auto; padding: 2.3cqw 5.5cqw 1.9cqw; background: var(--ink); color: var(--band-text); }
 .pc-date, .pc-doors, .pc-tags { float: right; clear: right; margin-left: 4cqw; text-align: right; white-space: nowrap; }
-.pc-date { position: relative; top: 0.8cqw; height: 5cqw; margin-bottom: 0.4cqw; margin-right: -0.0549em; font-weight: 500; font-size: 2.7cqw; line-height: 5cqw; color: var(--band-text); }
-.pc-doors, .pc-tags { min-height: 4.32cqw; margin-right: -0.0549em; font-weight: 500; font-size: 2.7cqw; line-height: 1.6; color: var(--band-muted); }
-.pc-city { margin-left: -0.0438em; font-weight: 800; font-size: 5cqw; line-height: 1; color: var(--band-text); white-space: nowrap; }
-.pc-venue { margin: 0.4cqw 0 0 -0.0206em; font-weight: 500; font-size: 2.7cqw; line-height: 1.6; color: var(--band-text); }
-.pc-address { margin: 0 0 0 -0.0428em; font-weight: 500; font-size: 2.7cqw; line-height: 1.6; color: var(--band-muted); }
+.pc-date { position: relative; top: 0.8cqw; height: 4.25cqw; margin-bottom: 0.4cqw; margin-right: -0.0549em; font-weight: 500; font-size: var(--pc-text); line-height: 4.25cqw; color: var(--band-text); }
+.pc-doors, .pc-tags { min-height: calc(var(--pc-text) * 1.6); margin-right: -0.0549em; font-weight: 500; font-size: var(--pc-text); line-height: 1.6; color: var(--band-muted); }
+.pc-city { margin-left: -0.0438em; font-weight: 800; font-size: 4.25cqw; line-height: 1; color: var(--band-text); white-space: nowrap; }
+.pc-venue { margin: 0.4cqw 0 0 -0.0206em; font-weight: 500; font-size: var(--pc-text); line-height: 1.6; color: var(--band-text); }
+.pc-address { margin: 0 0 0 -0.0428em; font-weight: 500; font-size: var(--pc-text); line-height: 1.6; color: var(--band-muted); }
 .pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: flex; flex-direction: column; align-items: center; padding: 1cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
 .pc-qr-img { display: block; width: 13cqw; height: 13cqw; }
-.pc-qr-cap { margin-top: 0.6cqw; font-weight: 500; font-size: 1.8cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
+.pc-qr-cap { margin-top: 0.6cqw; font-weight: 500; font-size: var(--pc-text); line-height: 1.2; color: var(--ink); white-space: nowrap; }
 .pc-chip { display: inline-block; line-height: 1; padding: 0 1.2cqw; border-radius: 0.8cqw; background: rgba(255,255,255,0.10); border: 0.15cqw dashed rgba(255,255,255,0.45); color: inherit; }
 .pc-city .pc-chip { margin-left: 0.0438em; }
 .pc-venue .pc-chip { margin-left: 0.0206em; }
