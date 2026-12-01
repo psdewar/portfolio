@@ -1,5 +1,5 @@
 export const FTGU_SUBTITLE =
-  "My path of growth and the principles that connect us, an all-ages rap concert by Peyt Spencer";
+  "My Path of Growth and the Principles That Connect Us, an all-ages rap concert by Peyt Spencer";
 
 export const POSTER_CLEAN_CSS = `
 .pc { --wall: #C4C4C5; --ink: #0F1E33; --slate: #3F4E60; --band-text: #F2F4F7; --band-muted: #9FB2C8; --accent: #7FA6D3;
@@ -10,12 +10,12 @@ export const POSTER_CLEAN_CSS = `
 .pc-lockup { display: block; height: 3.6cqw; width: auto; margin-left: -0.027cqw; }
 .pc-lockup text { font-family: var(--font-fira-sans), "Fira Sans", sans-serif; }
 .pc-title { margin: 2.62cqw 0 0 -0.0535em; font-weight: 800; font-size: 8.25cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
-.pc-sub { margin: 2.35cqw 0 0 -0.073em; max-width: 40.5cqw; font-weight: 500; font-size: 3cqw; line-height: 1.35; color: var(--slate); }
+.pc-sub { margin: 2.35cqw 0 0 -0.073em; max-width: 42cqw; font-weight: 500; font-size: 3cqw; line-height: 1.35; color: var(--slate); }
 .pc-photo { position: absolute; left: 0; top: -20.5cqw; width: 100cqw; height: auto; display: block; }
 .pc-band { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4cqw; row-gap: 0.8cqw; align-items: start; margin-top: auto; padding: 2.3cqw 5.5cqw; background: var(--ink); color: var(--band-text); }
 .pc-city { grid-column: 1; grid-row: 1; align-self: baseline; margin-left: -0.0438em; font-weight: 800; font-size: 5cqw; line-height: 1; color: var(--band-text); white-space: nowrap; }
-.pc-venue { grid-column: 1; grid-row: 2; align-self: last baseline; text-wrap: balance; margin: 0 0 0 -0.0206em; font-weight: 500; font-size: 2.7cqw; line-height: 1.3; color: var(--band-text); }
-.pc-address { grid-column: 1; grid-row: 3; align-self: last baseline; text-wrap: balance; margin: 0 0 0 -0.0428em; font-weight: 500; font-size: 2.7cqw; line-height: 1.3; color: var(--band-text); }
+.pc-venue { grid-column: 1; grid-row: 2; align-self: last baseline; margin: 0 0 0 -0.0206em; font-weight: 500; font-size: 2.7cqw; line-height: 1.3; color: var(--band-text); }
+.pc-address { grid-column: 1; grid-row: 3; align-self: last baseline; margin: 0 0 0 -0.0428em; font-weight: 500; font-size: 2.7cqw; line-height: 1.3; color: var(--band-text); }
 .pc-when { grid-column: 2; grid-row: 1; justify-self: end; text-align: right; white-space: nowrap; }
 .pc-date { grid-column: 2; grid-row: 1; align-self: baseline; justify-self: end; white-space: nowrap; }
 .pc-date { font-weight: 500; font-size: 2.7cqw; line-height: 1.3; color: var(--band-text); }
