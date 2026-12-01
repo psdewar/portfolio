@@ -101,6 +101,7 @@ export default async function BookLayout({
             )}
             <div className="mt-6 flex flex-col gap-[var(--grid-gap,12px)] lg:mt-0 lg:flex-row">
               <FormCtaLink
+                id="hero-cta"
                 targetId="confirm-form"
                 className={`inline-flex min-h-11 w-full items-center justify-center lg:w-auto lg:justify-start ${CONTROL_RADIUS} ${ACCENT_BG} px-5 font-semibold text-white`}
               >
@@ -141,7 +142,7 @@ export default async function BookLayout({
         {story && <div className="min-w-0 split:col-span-2"><StorySection /></div>}
       </div>
       </div>
-      <ScrollToTarget targetId="confirm-form" label={BOOK_CTA} />
+      <ScrollToTarget targetId="confirm-form" hideWhileId="hero-cta" label={BOOK_CTA} />
     </div>
   );
 }

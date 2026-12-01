@@ -16,24 +16,36 @@ export function focusFormAndScroll(targetId: string) {
   root.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
-// Floating bottom-right button: appears once the target is scrolled above the viewport and
-// hides while it is on screen.
-export default function ScrollToTarget({ targetId, label }: { targetId: string; label: string }) {
+// Floating bottom-right button: hides while the target is on screen. Without hideWhileId it
+// appears once the target has scrolled above the viewport. With hideWhileId it also stays
+// hidden until that element (the hero CTA) has scrolled off the top, then shows until the target.
+export default function ScrollToTarget({ targetId, label, hideWhileId }: { targetId: string; label: string; hideWhileId?: string }) {
   const [onScreen, setOnScreen] = useState(false);
   const [pastTarget, setPastTarget] = useState(false);
+  const [heroOnScreen, setHeroOnScreen] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
 
   useEffect(() => {
     const el = document.getElementById(targetId);
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => {
-      setOnScreen(e.isIntersecting);
-      if (!e.isIntersecting) setPastTarget(e.boundingClientRect.top < 0);
+    const hero = hideWhileId ? document.getElementById(hideWhileId) : null;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.target === hero) {
+          setHeroOnScreen(e.isIntersecting);
+          if (!e.isIntersecting) setPastHero(e.boundingClientRect.top < 0);
+        } else {
+          setOnScreen(e.isIntersecting);
+          if (!e.isIntersecting) setPastTarget(e.boundingClientRect.top < 0);
+        }
+      }
     });
     io.observe(el);
+    if (hero) io.observe(hero);
     return () => io.disconnect();
-  }, [targetId]);
+  }, [targetId, hideWhileId]);
 
-  const show = pastTarget && !onScreen;
+  const show = !onScreen && (hideWhileId ? pastHero && !heroOnScreen : pastTarget);
 
   return (
     <div
