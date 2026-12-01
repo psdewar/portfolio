@@ -16,14 +16,15 @@ export function focusFormAndScroll(targetId: string) {
   root.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
-// Floating bottom-right button: hides while the target is on screen. Without hideWhileId it
-// appears once the target has scrolled above the viewport. With hideWhileId it also stays
-// hidden until that element (the hero CTA) has scrolled off the top, then shows until the target.
+// Floating booking button: full width between the side gutters on phones, bottom-right pill from lg up.
+// Hides while the target is on screen. Without hideWhileId it appears once the target has scrolled
+// above the viewport. With hideWhileId it shows whenever neither that element (the hero CTA) nor the
+// target is on screen, including page load; it starts hidden until the first observer callback.
 export default function ScrollToTarget({ targetId, label, hideWhileId }: { targetId: string; label: string; hideWhileId?: string }) {
   const [onScreen, setOnScreen] = useState(false);
   const [pastTarget, setPastTarget] = useState(false);
   const [heroOnScreen, setHeroOnScreen] = useState(false);
-  const [pastHero, setPastHero] = useState(false);
+  const [observed, setObserved] = useState(false);
 
   useEffect(() => {
     const el = document.getElementById(targetId);
@@ -31,26 +32,25 @@ export default function ScrollToTarget({ targetId, label, hideWhileId }: { targe
     const hero = hideWhileId ? document.getElementById(hideWhileId) : null;
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
-        if (e.target === hero) {
-          setHeroOnScreen(e.isIntersecting);
-          if (!e.isIntersecting) setPastHero(e.boundingClientRect.top < 0);
-        } else {
+        if (e.target === hero) setHeroOnScreen(e.isIntersecting);
+        else {
           setOnScreen(e.isIntersecting);
           if (!e.isIntersecting) setPastTarget(e.boundingClientRect.top < 0);
         }
       }
+      setObserved(true);
     });
     io.observe(el);
     if (hero) io.observe(hero);
     return () => io.disconnect();
   }, [targetId, hideWhileId]);
 
-  const show = !onScreen && (hideWhileId ? pastHero && !heroOnScreen : pastTarget);
+  const show = hideWhileId ? observed && !onScreen && !heroOnScreen : !onScreen && pastTarget;
 
   return (
     <div
       aria-hidden={!show}
-      className={`pointer-events-none fixed right-0 z-40 flex justify-end px-5 transition-opacity duration-200 ${
+      className={`pointer-events-none fixed left-5 right-5 z-40 flex justify-end transition-opacity duration-200 lg:left-auto lg:right-0 lg:px-5 ${
         show ? "opacity-100" : "opacity-0"
       }`}
       style={{ bottom: "max(1rem, var(--player-h, 0px), env(safe-area-inset-bottom))" }}
@@ -58,7 +58,7 @@ export default function ScrollToTarget({ targetId, label, hideWhileId }: { targe
       <button
         onClick={() => focusFormAndScroll(targetId)}
         tabIndex={show ? 0 : -1}
-        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 items-center ${CONTROL_RADIUS} ${ACCENT_BG} px-5 py-3 text-sm font-semibold text-white shadow-lg transition-opacity touch-manipulation`}
+        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 w-full items-center justify-center text-center lg:w-auto ${CONTROL_RADIUS} ${ACCENT_BG} px-5 py-3 text-sm font-semibold text-white shadow-lg transition-opacity touch-manipulation`}
       >
         {label}
       </button>
