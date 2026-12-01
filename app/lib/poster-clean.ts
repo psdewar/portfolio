@@ -21,9 +21,8 @@ export const POSTER_CLEAN_CSS = `
 .pc-date { font-weight: 700; font-size: 2.6cqw; line-height: 1.2; }
 .pc-doors { font-weight: 500; font-size: 2.5cqw; line-height: 1.2; color: var(--band-muted); }
 .pc-tags { font-weight: 500; font-size: 2.5cqw; line-height: 1.2; color: var(--accent); white-space: nowrap; }
-.pc-qr-cap { margin-top: 0.8cqw; font-weight: 500; font-size: 1.9cqw; line-height: 1.2; color: var(--band-muted); white-space: nowrap; }
-.pc-qr { flex: 0 0 auto; width: 12.5cqw; }
-.pc-qr-tile { background: #fff; padding: 1cqw; width: 12.5cqw; height: 12.5cqw; }
-.pc-qr-tile img { display: block; width: 100%; height: 100%; }
+.pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: flex; flex-direction: column; align-items: center; padding: 1cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
+.pc-qr-img { display: block; width: 13cqw; height: 13cqw; }
+.pc-qr-cap { margin-top: 0.6cqw; font-weight: 500; font-size: 1.8cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
 .pc-chip { display: inline-block; line-height: 1; padding: 0 1.2cqw; border-radius: 0.8cqw; background: rgba(255,255,255,0.10); border: 0.15cqw dashed rgba(255,255,255,0.45); color: rgba(242,244,247,0.85); }
 `;

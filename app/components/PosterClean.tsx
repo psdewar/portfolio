@@ -105,14 +105,12 @@ export default function PosterClean({
             {date && <p className="pc-date">{formatEventDate(date)}</p>}
             {date && <p className="pc-doors">{getDoorLabel({ doorLabel, doorTime })}</p>}
             {tagLine && <p className="pc-tags">{tagLine}</p>}
-            {withQr && <p className="pc-qr-cap">peytspencer.com/rsvp</p>}
           </div>
         )}
         {withQr && (
           <div className="pc-qr">
-            <div className="pc-qr-tile">
-              <img src={qr} alt="" />
-            </div>
+            <img className="pc-qr-img" src={qr} alt="" />
+            <p className="pc-qr-cap">peytspencer.com/rsvp</p>
           </div>
         )}
       </div>
