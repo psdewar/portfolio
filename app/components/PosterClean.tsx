@@ -1,4 +1,4 @@
-import { POSTER_CLEAN_CSS, SUBTITLE_LINE_1, SUBTITLE_LINE_2 } from "../lib/poster-clean";
+import { POSTER_CLEAN_CSS, bandRatios, SUBTITLE_LINE_1, SUBTITLE_LINE_2 } from "../lib/poster-clean";
 import { posterAspect } from "../lib/poster-formats";
 import { formatEventDate } from "../lib/dates";
 import { getDoorLabel } from "../lib/shows-shared";
@@ -62,6 +62,10 @@ export default function PosterClean({
   const showCity = !!cityLine || !!invite;
   const showVenue = !hideHost && (!!venueLine || !!invite);
   const showAddress = !hideHost && (!!addressLine || !!invite);
+  const dateLine = date ? formatEventDate(date) : "";
+  const doorsLine = date ? getDoorLabel({ doorLabel, doorTime }) : "";
+  const ratios = bandRatios(venueLine, addressLine, [dateLine, doorsLine, tagLine]);
+  const ratioSize = (r: number) => (r < 1 ? { fontSize: `calc(var(--pc-text) * ${r})` } : undefined);
   const withQr = !!date && showQr !== false;
   const rsvpPath = slug ? `/rsvp/${slug}` : "/rsvp";
   const qr = qrSrc ?? `/api/qr?d=${encodeURIComponent(rsvpPath)}`;
@@ -88,8 +92,8 @@ export default function PosterClean({
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
-        {(date || invite) && <p className="pc-date">{date ? formatEventDate(date) : null}</p>}
-        {(date || invite) && <p className="pc-doors">{date ? getDoorLabel({ doorLabel, doorTime }) : null}</p>}
+        {(date || invite) && <p className="pc-date">{dateLine || null}</p>}
+        {(date || invite) && <p className="pc-doors">{doorsLine || null}</p>}
         {tagLine && <p className="pc-tags">{tagLine}</p>}
         {showCity && (
           <p className="pc-city">
@@ -97,12 +101,12 @@ export default function PosterClean({
           </p>
         )}
         {showVenue && (
-          <p className="pc-venue">
+          <p className="pc-venue" style={ratioSize(ratios.venue)}>
             <Field value={venueLine} placeholder="Your venue" invite={invite} />
           </p>
         )}
         {showAddress && (
-          <p className="pc-address">
+          <p className="pc-address" style={ratioSize(ratios.address)}>
             <Field value={addressLine} placeholder="Street address" invite={invite} />
           </p>
         )}
