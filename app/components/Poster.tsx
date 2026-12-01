@@ -262,7 +262,7 @@ function Poster({
           --gap: 3.125cqw;
         }
         .lockup-wrap {
-          --lockup-h: 4.583cqw;
+          --lockup-h: 2.42cqw;
           margin-bottom: 0.833cqw;
         }
         .presents {
@@ -303,7 +303,7 @@ function Poster({
         }
         .the-concert {
           font-family: var(--font-space-mono), monospace;
-          font-size: 2.083cqw;
+          font-size: 1.7cqw;
           font-weight: 500;
           letter-spacing: 0.06em;
           text-transform: uppercase;
