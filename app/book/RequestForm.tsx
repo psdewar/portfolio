@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type FormEvent } from "react";
+import { BOOK_CTA } from "./book-tokens";
 import { usePreview } from "./PosterPreview";
 import { requestBooking } from "./actions";
 import ContributionChecklist from "../components/ContributionChecklist";
@@ -116,7 +117,7 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
       </div>
       <div>
         <SubmitButton type="submit" disabled={pending} className="w-full">
-          {pending ? "Sending" : "Book me for an hour"}
+          {pending ? "Sending" : BOOK_CTA}
         </SubmitButton>
         <p className="mt-3 text-gray-600 dark:text-gray-300">
           I&apos;ll call you to talk through dates and fees.

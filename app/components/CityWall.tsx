@@ -7,6 +7,7 @@ import type { GalleryItem } from "../api/shared/moments";
 
 export interface WallCity {
   name: string;
+  label: string;
   items: GalleryItem[];
 }
 
@@ -33,7 +34,7 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
             {c.items.length > 0 ? (
               <button
                 type="button"
-                aria-label={`${c.name}, ${c.items.length} photos and videos`}
+                aria-label={`${c.name} group photo`}
                 onClick={(e) => {
                   trigger.current = e.currentTarget;
                   setOpen({ city: i, index: 0 });
@@ -51,6 +52,7 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
       {open && (
         <Lightbox
           square
+          caption={`${cities[open.city].label} · Group photo`}
           items={items}
           index={open.index}
           onClose={close}

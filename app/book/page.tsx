@@ -6,7 +6,7 @@ import { PosterPreviewProvider } from "./PosterPreview";
 export const metadata: Metadata = {
   title: { absolute: "Book Peyt Spencer" },
   description:
-    "An hour of uplifting hip-hop for all ages. What the show needs, and a form to book me for an hour.",
+    "An hour of uplifting hip-hop for all ages. What the show needs, and a form to book the concert.",
   alternates: { canonical: "https://peytspencer.com/book" },
 };
 

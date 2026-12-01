@@ -752,7 +752,7 @@ function Poster({
                     <div className="detail-value">
                       {invite ? (
                         <>
-                          Doors open at <span className="fill-in">{doorTime || "7PM"}</span>
+                          Doors open at <span className={preview ? undefined : "fill-in"}>{doorTime || "7PM"}</span>
                         </>
                       ) : (
                         doorsOpen || getDoorLabel({ doorLabel, doorTime })

@@ -1,6 +1,7 @@
 "use server";
 
 import sendgrid from "@sendgrid/mail";
+import { BOOK_CTA } from "./book-tokens";
 import { headers } from "next/headers";
 import { checkRateLimit, getClientIP } from "../api/shared/rate-limit";
 import { isEmailValid } from "../lib/email";
@@ -85,7 +86,7 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
       to: RECIPIENT,
       from: { email: SENDER, name: "Peyt Spencer" },
       replyTo: f.email,
-      subject: `Book me for an hour: ${f.organization} (${f.city}, ${f.region})`,
+      subject: `${BOOK_CTA}: ${f.organization} (${f.city}, ${f.region})`,
       text: rows.map(([k, v]) => `${k}: ${v}`).join("\n"),
       html: `<table cellpadding="6" style="font-family:sans-serif;font-size:15px">${rows
         .map(([k, v]) => `<tr><td><b>${k}</b></td><td>${esc(v)}</td></tr>`)

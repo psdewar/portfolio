@@ -17,7 +17,7 @@ export default function HostShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`${instrumentSans.variable} font-[family-name:var(--font-instrument)] [&_.fill-in]:rounded-none [&_ul.shadow-lg]:rounded-none`}>
+    <div className={`${instrumentSans.variable} font-[family-name:var(--font-instrument)] [&_.fill-in]:rounded-none [&_ul.shadow-lg]:rounded-none [&_ul.shadow-lg]:shadow-none [&_ul.shadow-lg]:border-gray-300 dark:[&_ul.shadow-lg]:border-gray-600`}>
       <div className="bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white">
         <HostContainer>
           {header}

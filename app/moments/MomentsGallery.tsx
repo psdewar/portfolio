@@ -459,7 +459,7 @@ function MomentsGallery({
 
 export default MomentsGallery;
 
-export function Stop({ city, place, visit, count, position }: { city: string; place?: string; visit?: string; count: number; position?: number }) {
+export function Stop({ city, place, visit, count, position }: { city: string; place?: string; visit?: string; count?: number; position?: number }) {
   return (
     <div
       aria-hidden
@@ -468,10 +468,12 @@ export function Stop({ city, place, visit, count, position }: { city: string; pl
     >
       <span className="text-base leading-none text-white">{place ? `${city} · ${place}` : city}</span>
       {visit && <span className="text-base leading-none text-[#b8bec8]">{formatShortDate(visit)}</span>}
-      <span className="flex items-center gap-1 text-base leading-none text-white">
-        <CameraIcon weight="fill" size={16} className="-translate-y-[0.6px]" />
-        {position ? `${position}/${count}` : count}
-      </span>
+      {count !== undefined && (
+        <span className="flex items-center gap-1 text-base leading-none text-white">
+          <CameraIcon weight="fill" size={16} className="-translate-y-[0.6px]" />
+          {position ? `${position}/${count}` : count}
+        </span>
+      )}
     </div>
   );
 }
@@ -582,8 +584,10 @@ export function Lightbox({
   onClose,
   onStep,
   square,
+  caption,
 }: {
   square?: boolean;
+  caption?: string;
   items: GalleryItem[];
   index: number;
   group?: { stop?: { city: string; visit?: string; place?: string }; tiles: Array<{ index: number }> };
@@ -701,6 +705,11 @@ export function Lightbox({
             className={`max-h-[90vh] max-w-[92vw] object-contain shadow-2xl ${square ? "" : "rounded-lg"}`}
             style={{ animation: "momentRise .25s ease both" }}
           />
+        )}
+        {caption && (
+          <div className="pointer-events-none absolute inset-x-0 -bottom-8 flex justify-center">
+            <Stop city={caption} />
+          </div>
         )}
         {group?.stop && (
           <div className="pointer-events-none absolute inset-x-0 -bottom-8 flex justify-center">
