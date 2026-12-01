@@ -7,10 +7,10 @@ export const POSTER_CLEAN_CSS = `
   display: flex; flex-direction: column; font-family: var(--font-parkinsans), "Parkinsans", sans-serif; }
 .pc * { box-sizing: border-box; margin: 0; }
 .pc-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; padding: 4.5cqw 5.5cqw 0; }
-.pc-lockup { display: block; height: 3.4cqw; width: auto; margin-left: -0.027cqw; }
+.pc-lockup { display: block; height: 2.92cqw; width: auto; margin-left: -0.0229cqw; }
 .pc-lockup text { font-family: var(--font-fira-sans), "Fira Sans", sans-serif; }
-.pc-title { margin: 2.7cqw 0 0 -0.0535em; font-weight: 800; font-size: 8.25cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
-.pc-sub { margin: 2.2cqw 0 0 -0.073em; white-space: nowrap; font-weight: 500; font-size: 2.6cqw; line-height: 1.35; color: var(--slate); }
+.pc-title { margin: 2.284cqw 0 0 -0.0535em; font-weight: 800; font-size: 6.979cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
+.pc-sub { margin: 1.95cqw 0 0 -0.073em; white-space: nowrap; font-weight: 500; font-size: 2.2cqw; line-height: 1.35; color: var(--slate); }
 .pc-photo { position: absolute; left: 0; top: -20.5cqw; width: 100cqw; height: auto; display: block; }
 .pc-band { position: relative; z-index: 2; display: flow-root; margin-top: auto; padding: 2.3cqw 5.5cqw 1.9cqw; background: var(--ink); color: var(--band-text); }
 .pc-date, .pc-doors, .pc-tags { float: right; clear: right; margin-left: 4cqw; text-align: right; white-space: nowrap; }
