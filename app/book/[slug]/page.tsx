@@ -8,7 +8,6 @@ import { verifySlug } from "../../lib/confirm";
 import { PAY_WHAT_YOU_CAN_TAG } from "../../lib/poster-defaults";
 import { formatEventDateShort } from "../../lib/dates";
 import BookLayout from "../BookLayout";
-import PosterFormPair from "../PosterFormPair";
 import ConfirmForm from "./ConfirmForm";
 import PosterScrollOverlay from "./PosterScrollOverlay";
 
@@ -111,46 +110,38 @@ export default async function ConfirmPage({
 
   return (
     <BookLayout
-      cta={cta}
       scrollLabel={cta}
       story
-      pair={
-        <PosterFormPair
-          poster={
-            <>
-              {posterEl}
-              {show.visibility === "private" && !show.posterImg && (
-                <PosterScrollOverlay
-                  note={show.privateNote ?? undefined}
-                  inPromo={!show.hidePrivateNote}
-                />
-              )}
-            </>
-          }
-          form={
-            <div
-              id="confirm-form"
-              className="scroll-mt-6 rounded-lg bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900"
-            >
-              <ConfirmForm
-                slug={slug}
-                sig={sig!}
-                host={host}
-                isPrivate={show.visibility === "private"}
-                needsLocation={needsLocation}
-                date={show.date}
-              />
-              {(showsPublishNote || hasSplit) && (
-                <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
-                  {(hasSplit ? "I'll split all donations received after the show 50/50. " : "") +
-                    (showsPublishNote
-                      ? "Confirming publishes the concert on my RSVP page and Eventbrite. Until then, it stays hidden."
-                      : "")}
-                </p>
-              )}
-            </div>
-          }
-        />
+      poster={
+        <>
+          {posterEl}
+          {show.visibility === "private" && !show.posterImg && (
+            <PosterScrollOverlay note={show.privateNote ?? undefined} inPromo={!show.hidePrivateNote} />
+          )}
+        </>
+      }
+      form={
+        <div
+          id="confirm-form"
+          className="scroll-mt-6 rounded-lg bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900"
+        >
+          <ConfirmForm
+            slug={slug}
+            sig={sig!}
+            host={host}
+            isPrivate={show.visibility === "private"}
+            needsLocation={needsLocation}
+            date={show.date}
+          />
+          {(showsPublishNote || hasSplit) && (
+            <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+              {(hasSplit ? "I'll split all donations received after the show 50/50. " : "") +
+                (showsPublishNote
+                  ? "Confirming publishes the concert on my RSVP page and Eventbrite. Until then, it stays hidden."
+                  : "")}
+            </p>
+          )}
+        </div>
       }
     />
   );

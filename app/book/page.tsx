@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import BookLayout, { BRING } from "./BookLayout";
-import BookPair from "./BookPair";
+import BookLayout from "./BookLayout";
+import { BookForm, DraftProvider, PreviewPoster } from "./BookPair";
 
 export const metadata: Metadata = {
   title: { absolute: "Book Peyt Spencer" },
@@ -13,11 +13,8 @@ export const revalidate = 300;
 
 export default function BookPage() {
   return (
-    <BookLayout
-      cta="Book a show"
-      scrollLabel="Book a show"
-      bio
-      pair={<BookPair itemLimit={BRING.length} />}
-    />
+    <DraftProvider>
+      <BookLayout scrollLabel="Book a show" bio poster={<PreviewPoster />} form={<BookForm />} />
+    </DraftProvider>
   );
 }

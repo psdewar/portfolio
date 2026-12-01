@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { requestBooking } from "./actions";
 import ContributionChecklist from "../components/ContributionChecklist";
+import IBring from "./IBring";
 import { HONORARIUM_ITEM } from "../lib/sponsor";
 import {
   ContactFields,
@@ -108,6 +109,7 @@ export default function RequestForm({
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
+      <IBring />
       <div>
         <div className={`mb-1 ${LABEL}`}>What you can help with (optional)</div>
         <ContributionChecklist checked={checked} onToggle={toggle} limit={itemLimit} omit={[HONORARIUM_ITEM]} />
