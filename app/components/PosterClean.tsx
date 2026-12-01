@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import { POSTER_CLEAN_CSS, FTGU_SUBTITLE } from "../lib/poster-clean";
 import { posterAspect } from "../lib/poster-formats";
 import { formatEventDate } from "../lib/dates";
@@ -34,7 +33,6 @@ function Field({ value, placeholder, invite }: { value: string; placeholder: str
   return null;
 }
 
-const subLines = FTGU_SUBTITLE.match(/^(My Path of Growth and the Principles That Connect Us,) (an all-ages rap concert by software engineer Peyt Spencer)$/)!.slice(1);
 
 export default function PosterClean({
   city,
@@ -82,14 +80,7 @@ export default function PosterClean({
           </text>
         </svg>
         <h1 className="pc-title">FROM THE GROUND UP</h1>
-        <p className="pc-sub">
-          {subLines.map((line, i) => (
-            <Fragment key={line}>
-              {i > 0 && <br />}
-              {line}
-            </Fragment>
-          ))}
-        </p>
+        <p className="pc-sub">{FTGU_SUBTITLE}</p>
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">

@@ -1,5 +1,5 @@
 export const FTGU_SUBTITLE =
-  "My Path of Growth and the Principles That Connect Us, an all-ages rap concert by software engineer Peyt Spencer";
+  "An all-ages rap concert by software engineer Peyt Spencer";
 
 export const POSTER_CLEAN_CSS = `
 .pc { --wall: #C4C4C5; --ink: #0F1E33; --slate: #3F4E60; --band-text: #F2F4F7; --band-muted: #A8BED6; --accent: #7FA6D3;
@@ -10,7 +10,7 @@ export const POSTER_CLEAN_CSS = `
 .pc-lockup { display: block; height: 2.92cqw; width: auto; margin-left: -0.0229cqw; }
 .pc-lockup text { font-family: var(--font-fira-sans), "Fira Sans", sans-serif; }
 .pc-title { margin: 1.25cqw 0 0 -0.0535em; font-weight: 800; font-size: 6.979cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
-.pc-sub { margin: 1.12cqw 0 0 -0.073em; white-space: nowrap; font-weight: 500; font-size: 2.15cqw; line-height: 1.35; color: var(--slate); }
+.pc-sub { margin: 1.12cqw 0 0 -0.073em; white-space: nowrap; font-weight: 500; font-size: 2.2cqw; line-height: 1.35; color: var(--slate); }
 .pc-photo { position: absolute; left: 0; top: -20.5cqw; width: 100cqw; height: auto; display: block; }
 .pc-band { position: relative; z-index: 2; display: flow-root; margin-top: auto; padding: 2.3cqw 5.5cqw 1.9cqw; background: var(--ink); color: var(--band-text); }
 .pc-date, .pc-doors, .pc-tags { float: right; clear: right; margin-left: 4cqw; text-align: right; white-space: nowrap; }
