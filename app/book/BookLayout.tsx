@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import ScrollToTarget from "../components/ScrollToTarget";
 import StopsWall from "../components/StopsWall";
+import { StoryLink } from "../components/StoryReadMore";
 import StorySection from "../components/StorySection";
+import { getTourCounts } from "../lib/shows";
+import { storyParagraphs } from "../data/story";
 import VideoRow, { type RowClip } from "../components/VideoRow";
 import { ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
 import HourInfo from "./HourInfo";
@@ -19,7 +22,7 @@ const CAPTIONS: Record<string, string> = {
 };
 
 // `form` and `formBottom` mirror one another (ids confirm-form and confirm-form-bottom); the poster pins beside the first.
-export default function BookLayout({
+export default async function BookLayout({
   poster,
   form,
   formBottom,
@@ -32,6 +35,7 @@ export default function BookLayout({
   bio?: boolean;
   story?: boolean;
 }) {
+  const paragraphs = storyParagraphs(await getTourCounts());
   const clips: RowClip[] = ENERGY_VIDEO_IDS.flatMap((id) => {
     const m = getVideoMetadata(id);
     if (!m) return [];
@@ -96,7 +100,11 @@ export default function BookLayout({
       </div>
 
       <div className="flex min-w-0 flex-col gap-10 pb-[max(2rem,var(--player-h,0px))] split:w-[min(36rem,52%)]">
-        {bio && <p className="text-base leading-relaxed text-neutral-700 dark:text-neutral-300">{BIO}</p>}
+        {bio && (
+          <p className="text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
+            {BIO} <StoryLink paragraphs={paragraphs} label="Read more about me" />
+          </p>
+        )}
         <StopsWall />
         {story && <StorySection />}
         {formBottom}
