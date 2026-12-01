@@ -88,7 +88,7 @@ export function MobileTree({
   return (
     <div
       ref={mobileColRef}
-      className={`${LIVE_DESKTOP_HIDDEN} [--sheet-row:48px] sm:[--sheet-row:56px] [--sheet-stage-floor:44px] [@media(orientation:landscape)]:[--sheet-stage-floor:calc((100dvh_-_var(--header-h,65px))*0.4)] ${
+      className={`${LIVE_DESKTOP_HIDDEN} [--sheet-row:48px] sm:[--sheet-row:56px] [--sheet-stage-floor:44px] [@media(orientation:landscape)]:[--sheet-stage-floor:calc((100dvh_-_var(--header-h,56px))*0.4)] ${
         mobileOfflineScroll ? "relative w-full" : "absolute inset-0"
       } flex flex-col z-[2] ${isLive ? "bg-black" : "bg-neutral-50 dark:bg-black"}`}
     >

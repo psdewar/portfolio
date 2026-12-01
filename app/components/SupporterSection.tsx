@@ -27,7 +27,6 @@ import { useEscape } from "../hooks/useEscape";
 import { type Show, showsToTimelineEvents } from "../lib/shows-shared";
 import { PlayCircle } from "./PlayCircle";
 import { ReadMyStory } from "./ReadMyStory";
-import { RAIL_BUTTON_INSET, RAIL_ROW_TOP } from "../live/live-breakpoint";
 import { DateStack, PendingRsvpProvider, ShowRow } from "./ShowRow";
 
 const formatDuration = (s: number) =>
@@ -540,7 +539,7 @@ export function SupporterSection({
   return (
     <div
       ref={containerRef}
-      className={`bg-neutral-50 relative ${isModal ? "dark:bg-neutral-950 h-full overflow-y-auto" : "dark:bg-gray-900 split:h-[calc(100dvh-var(--header-h,65px)-var(--player-h,0px))] split:overflow-hidden split:grid split:grid-cols-2 split:gap-x-0 split:max-w-7xl split:mx-auto split:px-8 " + RAIL_BUTTON_INSET}${og ? " supporter--og" : ""}`}
+      className={`bg-neutral-50 relative ${isModal ? "dark:bg-neutral-950 h-full overflow-y-auto" : "dark:bg-gray-900 split:h-[calc(100dvh-var(--header-h,56px)-var(--player-h,0px))] split:overflow-hidden split:grid split:grid-cols-2 split:gap-x-0 split:max-w-7xl split:mx-auto split:px-8"}${og ? " supporter--og" : ""}`}
     >
       {og && (
         <style>{`
@@ -626,7 +625,7 @@ export function SupporterSection({
           ref={timelineRef}
           className="split:flex-1 split:min-h-0 split:overflow-y-auto split:[scrollbar-width:none] split:[&::-webkit-scrollbar]:hidden split:pb-8"
         >
-          <div className={`max-w-lg mx-auto w-full split:max-w-none split:mx-0 split:pt-[clamp(1.5rem,calc(-84px_+_12vh),3rem)] ${isModal ? "" : RAIL_ROW_TOP}`}>
+          <div className={`max-w-lg mx-auto w-full split:max-w-none split:mx-0 split:pt-[clamp(1.5rem,calc(-84px_+_12vh),3rem)]`}>
             <h1 className="font-bebas text-3xl text-neutral-900 dark:text-white">
               Stacking the Days
             </h1>

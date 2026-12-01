@@ -4,11 +4,10 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { HandHeartIcon, HeadphonesIcon, TShirtIcon, BroadcastIcon, TicketIcon, FileTextIcon, type Icon } from "@phosphor-icons/react";
 import { ArrowIcon } from "./ArrowIcon";
-import { Social } from "./components/Social";
 import { useSupporterStatus, useSupporterTier } from "./hooks/useSupporterStatus";
 import { SUPPORTER_TIERS } from "./data/supporter-tiers";
-import { LIVE_DESKTOP_HIDDEN, MENU_HEADER_PX } from "./live/live-breakpoint";
-import { hidesDesktopHeader, isFundPath, isLivePath, reservesRailHeader } from "./lib/route-checks";
+import { LIVE_DESKTOP_HIDDEN } from "./live/live-breakpoint";
+import { hidesDesktopHeader, isFundPath, isLivePath, navColumnClass, navSurfaceClass } from "./lib/route-checks";
 import BrandWordmark from "./components/BrandWordmark";
 
 export const navItems = [
@@ -44,6 +43,7 @@ const DRAWER_ICON_GUTTER = "pl-[calc(1rem-9px)] sm:pl-[calc(1.5rem-9px)]";
 
 export function Navbar() {
   const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const isSupporter = useSupporterStatus();
@@ -54,6 +54,14 @@ export function Navbar() {
   const isFundPage = isFundPath(pathname);
   const isShopPage = pathname === "/shop" || pathname.startsWith("/shop/");
   const isLivePage = isLivePath(pathname);
+  const onDark = pathname === "/listen";
+  const ink = onDark ? "text-white" : "text-gray-900 dark:text-white";
+  const quiet = onDark ? "text-neutral-300" : "text-gray-600 dark:text-gray-400";
+  const rowIdle = onDark
+    ? "text-neutral-300 hover:text-[var(--row)] hover:bg-white/10 active:bg-white/10"
+    : "text-gray-600 dark:text-gray-400 hover:text-[var(--row)] hover:bg-gray-100 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800/60";
+  const rowActive = `${onDark ? "bg-white/10" : "bg-gray-100 dark:bg-gray-800"} text-[var(--row)]`;
+  const wash = onDark ? "hover:bg-white/10" : "hover:bg-gray-100 dark:hover:bg-gray-800";
 
   useEffect(() => {
     if (!isShopPage && !isLivePage) {
@@ -102,6 +110,27 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, [isShopPage, isLivePage]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    const onPointer = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [menuOpen]);
+
+  useEffect(() => setMenuOpen(false), [pathname]);
+
   const isActive = (href: string) => {
     const path = href.split("#")[0];
     if (path === "/") return pathname === "/";
@@ -117,7 +146,7 @@ export function Navbar() {
     }
     const shown = !hidden || menuOpen;
     const setHeaderHeight = () => {
-      const height = header.offsetHeight || (reservesRailHeader(pathname) ? MENU_HEADER_PX : 0);
+      const height = header.offsetHeight || 0;
       document.documentElement.style.setProperty("--header-h", `${height}px`);
       document.documentElement.style.setProperty("--header-offset", shown ? `${height}px` : "0px");
     };
@@ -132,17 +161,17 @@ export function Navbar() {
   return (
     <header
       ref={headerRef}
-      className={`${isFundPage ? "" : `sticky ${hidden && !menuOpen ? "-top-16" : "top-0"}`} w-full z-40 bg-white dark:bg-gray-900 border-b border-gray-200/50 dark:border-gray-800/50 transition-[top] duration-300 [container-type:inline-size] ${
+      className={`${isFundPage ? "" : `sticky ${hidden && !menuOpen ? "-top-14" : "top-0"}`} w-full z-40 ${navSurfaceClass(pathname)} transition-[top] duration-300 [container-type:inline-size] ${
         hidesDesktopHeader(pathname) ? LIVE_DESKTOP_HIDDEN : ""
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative flex items-center justify-between h-16">
+      <div className={`mx-auto ${onDark ? "px-4 sm:px-6" : navColumnClass(pathname)}`}>
+        <div className="relative flex items-center justify-between h-14">
           <div className="flex items-center gap-4">
             <div className="flex items-center min-w-0">
               <Link
                 href="/"
-                className="group min-h-11 font-bebas text-2xl sm:text-3xl tracking-tight leading-none whitespace-nowrap text-gray-900 dark:text-white flex items-center -mb-1"
+                className={`group min-h-11 font-bebas text-2xl sm:text-3xl tracking-tight leading-none whitespace-nowrap ${ink} flex items-center -mb-1`}
               >
                 <BrandWordmark />
               </Link>
@@ -191,32 +220,7 @@ export function Navbar() {
             )}
           </div>
 
-          <nav className="hidden md:flex items-center absolute left-1/2 -translate-x-1/2">
-            <div className="flex items-center gap-1">
-              {navItems.map((item) => {
-                const active = isActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`min-h-11 flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-                      active
-                        ? "bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white"
-                        : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
-
           <div className="flex items-center gap-3">
-            <div className="hidden md:block">
-              <Social isHorizontal />
-            </div>
-
             {isHirePage && (
               <div className={`md:hidden flex items-center gap-1.5 [@container(max-width:19.9rem)]:hidden`}>
                 <Link
@@ -239,11 +243,15 @@ export function Navbar() {
                 </Link>
               </div>
             )}
+            <div className="md:relative -mr-2.5">
             <button
+              ref={menuButtonRef}
+              type="button"
               onClick={() => setMenuOpen((s) => !s)}
               aria-expanded={menuOpen}
-              aria-label="Toggle menu"
-              className="md:hidden p-2.5 rounded-lg transition-colors text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+              aria-controls="site-menu"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              className={`p-2.5 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${quiet} ${wash}`}
             >
               <div className="w-6 h-6 flex flex-col justify-center items-center gap-1.5">
                 <span
@@ -263,61 +271,61 @@ export function Navbar() {
                 />
               </div>
             </button>
+          <div
+            id="site-menu"
+            className={`fixed inset-x-0 top-full md:absolute md:inset-x-auto md:right-2.5 md:top-[calc(100%+4px)] md:w-72 md:overflow-hidden md:rounded-xl transition-opacity duration-150 ${
+              menuOpen ? "visible opacity-100" : "invisible opacity-0"
+            }`}
+          >
+            <div className={`shadow-lg md:ring-1 ${onDark ? "bg-neutral-900 md:ring-white/10" : "bg-white dark:bg-gray-900 md:ring-gray-200 dark:md:ring-gray-800"}`}>
+              <nav className="flex flex-col">
+                {navItems.map((item) => {
+                  const active = isActive(item.href);
+                  const Icon = NAV_ICON[item.href] ?? BroadcastIcon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      style={{ "--row": NAV_COLOR[item.href] ?? "#737373" } as React.CSSProperties}
+                      className={`group flex h-14 items-center gap-2 pr-4 sm:pr-6 ${DRAWER_ICON_GUTTER} text-[17px] font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--row)] ${
+                        active ? rowActive : rowIdle
+                      }`}
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center">
+                        <Icon size={22} weight={active ? "fill" : "regular"} />
+                      </span>
+                      <span className="min-w-0 truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+                {isHirePage &&
+                  HIRE_LINKS.map((link) => (
+                    <a
+                      key={link.href}
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMenuOpen(false)}
+                      style={{ "--row": "#737373" } as React.CSSProperties}
+                      className={`group hidden [@container(max-width:19.9rem)]:flex h-14 items-center gap-2 pr-4 sm:pr-6 ${DRAWER_ICON_GUTTER} text-[17px] font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--row)] ${rowIdle}`}
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center">
+                        <FileTextIcon size={22} />
+                      </span>
+                      <span className="min-w-0 truncate">{link.label}</span>
+                      <ArrowIcon />
+                    </a>
+                  ))}
+              </nav>
+            </div>
+          </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div
-        className={`md:hidden overflow-hidden transition-[max-height] duration-200 ${
-          menuOpen ? "max-h-screen" : "max-h-0"
-        }`}
-      >
-        <div className="backdrop-blur-md bg-white/95 dark:bg-gray-900/95">
-          <nav className="flex flex-col">
-            {navItems.map((item) => {
-              const active = isActive(item.href);
-              const Icon = NAV_ICON[item.href] ?? BroadcastIcon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMenuOpen(false)}
-                  aria-current={active ? "page" : undefined}
-                  style={{ "--row": NAV_COLOR[item.href] ?? "#737373" } as React.CSSProperties}
-                  className={`group flex h-14 items-center gap-2 pr-4 sm:pr-6 ${DRAWER_ICON_GUTTER} text-[17px] font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--row)] ${
-                    active
-                      ? "bg-gray-100 dark:bg-gray-800 text-[var(--row)]"
-                      : "text-gray-600 dark:text-gray-400 hover:text-[var(--row)] hover:bg-gray-100 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800/60"
-                  }`}
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center">
-                    <Icon size={22} weight={active ? "fill" : "regular"} />
-                  </span>
-                  <span className="min-w-0 truncate">{item.label}</span>
-                </Link>
-              );
-            })}
-            {isHirePage &&
-              HIRE_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setMenuOpen(false)}
-                  style={{ "--row": "#737373" } as React.CSSProperties}
-                  className={`group hidden [@container(max-width:19.9rem)]:flex h-14 items-center gap-2 pr-4 sm:pr-6 ${DRAWER_ICON_GUTTER} text-[17px] font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--row)] text-gray-600 dark:text-gray-400 hover:text-[var(--row)] hover:bg-gray-100 dark:hover:bg-gray-800/60 active:bg-gray-100 dark:active:bg-gray-800/60`}
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center">
-                    <FileTextIcon size={22} />
-                  </span>
-                  <span className="min-w-0 truncate">{link.label}</span>
-                  <ArrowIcon />
-                </a>
-              ))}
-          </nav>
-        </div>
-      </div>
     </header>
   );
 }

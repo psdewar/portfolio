@@ -639,7 +639,7 @@ export default function RSVPForm({
   );
 
   return (
-    <div className="rsvp-root fixed inset-x-0 top-[var(--header-h,65px)] bottom-0 overflow-hidden split:relative split:top-0 split:bottom-auto split:flex-1 split:overflow-visible">
+    <div className="rsvp-root fixed inset-x-0 top-[var(--header-h,56px)] bottom-0 overflow-hidden split:relative split:top-0 split:bottom-auto split:flex-1 split:overflow-visible">
       {showPay && (
         <PaymentModal
           venmoUrl={venmoPayUrl(supportCents / 100, `Concert support ${city}`)}
@@ -654,9 +654,9 @@ export default function RSVPForm({
 
       <ZoneGrain />
 
-      <div className="relative h-full overflow-y-auto touch-pan-y flex flex-col split:flex-row-reverse split:h-auto split:min-h-[calc(100dvh-var(--header-h,65px))] split:overflow-visible [--g:clamp(1rem,4vw,1.5rem)] split:mx-auto split:max-w-7xl split:px-8">
+      <div className="relative h-full overflow-y-auto touch-pan-y flex flex-col split:flex-row-reverse split:h-auto split:min-h-[calc(100dvh-var(--header-h,56px))] split:overflow-visible [--g:clamp(1rem,4vw,1.5rem)] split:mx-auto split:max-w-7xl split:px-8">
         <div
-          data-detail-poster className={`relative z-[1] hidden split:block split:sticky split:top-[var(--header-h,65px)] split:self-start split:h-[calc(100dvh-var(--header-h,65px))] split:flex-1 split:min-w-0 overflow-hidden ${enter === "morph" ? "split:rsvp-build" : ""}`}
+          data-detail-poster className={`relative z-[1] hidden split:block split:sticky split:top-[var(--header-h,56px)] split:self-start split:h-[calc(100dvh-var(--header-h,56px))] split:flex-1 split:min-w-0 overflow-hidden ${enter === "morph" ? "split:rsvp-build" : ""}`}
           style={buildStyle(0)}
         >
           {poster}
