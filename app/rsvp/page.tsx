@@ -6,10 +6,10 @@ import { toRsvpShow } from "../lib/rsvp-show";
 import { readUtmFrom } from "../lib/utm";
 import { RSVP_INTRO } from "../lib/videos.config";
 import RSVPShell from "./RSVPShell";
+import { PAY_WHAT_YOU_CAN_TAG } from "../lib/poster-defaults";
 
 const title = "RSVP | From The Ground Up";
-const description =
-  "RSVP for From The Ground Up - a rap concert and a conversation by Microsoft alum Peyt Spencer. Pay what you can.";
+const description = `RSVP for From The Ground Up - a rap concert and a conversation by Microsoft alum Peyt Spencer. ${PAY_WHAT_YOU_CAN_TAG}.`;
 
 // SoCal intro texts get a video-frame preview; every other /rsvp request keeps the layout's poster.
 export async function generateMetadata({
