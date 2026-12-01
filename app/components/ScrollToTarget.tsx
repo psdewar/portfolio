@@ -58,7 +58,7 @@ export default function ScrollToTarget({ targetId, label, hideWhileId }: { targe
       <button
         onClick={() => focusFormAndScroll(targetId)}
         tabIndex={show ? 0 : -1}
-        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 w-full items-center justify-center text-center lg:w-auto ${CONTROL_RADIUS} ${ACCENT_BG} px-5 py-3 text-sm font-semibold text-white shadow-lg transition-opacity touch-manipulation`}
+        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 w-full items-center justify-center text-center lg:w-auto ${CONTROL_RADIUS} ${ACCENT_BG} px-5 font-semibold text-white shadow-lg transition-opacity touch-manipulation`}
       >
         {label}
       </button>
