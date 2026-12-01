@@ -234,7 +234,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (pathname?.startsWith("/host/") || pathname === "/book") {
+  if (pathname === "/book" || pathname?.startsWith("/book/")) {
     return (
       <>
         <main className="flex-auto min-w-0 flex flex-col">

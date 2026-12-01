@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import SingleCard from "../host/[slug]/SingleCard";
+import SingleCard from "../book/[slug]/SingleCard";
 import StoryReadMore from "./StoryReadMore";
 import StopsWall from "./StopsWall";
 import { getTourCounts } from "../lib/shows";
