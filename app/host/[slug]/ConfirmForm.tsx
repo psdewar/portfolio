@@ -10,6 +10,17 @@ import { useGoogleMaps, createAutocomplete } from "../../lib/maps";
 import { resolveLocation } from "../../lib/location";
 import { SUPPORT_ITEMS, SPECIAL_ITEMS, DRAFT_DEFAULT_ITEMS } from "../../lib/sponsor";
 import ContributionChecklist from "../../components/ContributionChecklist";
+import {
+  ContactFields,
+  Field,
+  FIELD,
+  FormError,
+  LABEL,
+  SubmitButton,
+  type Contact,
+} from "../../components/booking/fields";
+
+const NUMBER_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four" };
 
 export default function ConfirmForm({
   slug,
@@ -18,7 +29,6 @@ export default function ConfirmForm({
   isPrivate = false,
   needsLocation = false,
   date: initialDate,
-  doorTime: initialDoorTime,
 }: {
   slug: string;
   sig: string;
@@ -26,16 +36,21 @@ export default function ConfirmForm({
   isPrivate?: boolean;
   needsLocation?: boolean;
   date: string;
-  doorTime: string;
 }) {
   const router = useRouter();
-  const [name, setName] = useState(host.name);
-  const [email, setEmail] = useState(host.email);
-  const [phone, setPhone] = useState(host.phone);
-  const [date, setDate] = useState(initialDate);
-  const [doorTime, setDoorTime] = useState(initialDoorTime);
+  const [contact, setContact] = useState<Contact>({
+    name: host.name,
+    email: host.email,
+    phone: host.phone,
+  });
+  const { name, email, phone } = contact;
+  const [date, setDate] = useState(initialDate ?? "");
+  const [doorTime, setDoorTime] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [open, setOpen] = useState<string[] | null>(null);
+  const [blockers, setBlockers] = useState(0);
+  const dateRowRef = useRef<HTMLDivElement>(null);
 
   const initialItems = host.items.filter((item) => SUPPORT_ITEMS.includes(item));
   const [checked, setChecked] = useState<Set<string>>(
@@ -65,8 +80,6 @@ export default function ConfirmForm({
 
   useEffect(() => {
     if (!needsLocation || !mapsReady || !locRef.current) return;
-    const cls =
-      "w-full bg-transparent border-b border-neutral-300 dark:border-neutral-700 focus:outline-none focus:border-neutral-900 dark:focus:border-white pb-1.5 text-base";
     const input = createAutocomplete(
       locRef.current,
       (r) => {
@@ -77,7 +90,7 @@ export default function ConfirmForm({
         setCountry(r.country);
         input.value = [r.venue, r.city, r.region].filter(Boolean).join(", ");
       },
-      { inputClassName: cls },
+      { inputClassName: FIELD },
     );
     input.addEventListener("input", () => {
       setCity("");
@@ -85,9 +98,26 @@ export default function ConfirmForm({
     });
   }, [needsLocation, mapsReady]);
 
+  useEffect(() => {
+    if (!date) return;
+    const controller = new AbortController();
+    const params = new URLSearchParams({ slug, sig, date });
+    if (needsLocation && city && region) {
+      Object.entries({ venue, address, city, region, country }).forEach(([k, v]) => params.set(k, v));
+    }
+    fetch(`/api/confirm?${params}`, { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data) return;
+        setOpen(data.open);
+        setBlockers(data.blockers);
+        setDoorTime((t) => (data.open.includes(t) ? t : ""));
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [slug, sig, date, needsLocation, venue, address, city, region, country]);
+
   const today = new Date().toISOString().slice(0, 10);
-  const doorOptions =
-    doorTime && !DOOR_TIMES.includes(doorTime) ? [doorTime, ...DOOR_TIMES] : DOOR_TIMES;
 
   const handleConfirm = async () => {
     if (submitting.current) return;
@@ -141,6 +171,15 @@ export default function ConfirmForm({
         }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.error === "conflict") {
+        setDoorTime("");
+        setOpen(data.open);
+        setBlockers(data.blockers);
+        setLoading(false);
+        submitting.current = false;
+        dateRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       if (!res.ok) {
         setError(data.error || "Couldn't save. Try again in a moment.");
         setLoading(false);
@@ -157,124 +196,92 @@ export default function ConfirmForm({
     }
   };
 
-  const fieldClass =
-    "w-full bg-transparent border-b border-neutral-300 dark:border-neutral-700 focus:outline-none focus:border-neutral-900 dark:focus:border-white pb-1.5 text-base";
+  const isBlocked = (t: string) => open !== null && !open.includes(t);
+  const dayFull = open !== null && open.length === 0;
+  const showsPhrase = blockers === 1 ? "a show" : `${NUMBER_WORDS[blockers] ?? blockers} shows`;
+  const dayFullHint = `I'm booked for ${showsPhrase} that day. Pick another day.`;
+
+  const fakeField = (filled: boolean) =>
+    `${FIELD} group-focus-within:border-blue-600 dark:group-focus-within:border-blue-400 ${filled ? "" : "text-gray-400"}`;
 
   return (
     <div>
-      <div className="space-y-4 mb-8">
+      <div className="mb-6 grid gap-4">
         {needsLocation && (
-          <div>
-            <label className="block text-xs text-neutral-400 uppercase tracking-wider mb-1.5">
-              Venue or address
-            </label>
+          <Field label="Venue or address">
             <div ref={locRef}>
-              <input
-                type="text"
-                placeholder="Cafe Zoe, Menlo Park, CA"
-                className={fieldClass}
-              />
+              <input type="text" placeholder="Cafe Zoe, Menlo Park, CA" className={FIELD} />
             </div>
-          </div>
+          </Field>
         )}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="min-w-0">
-            <label className="block text-xs text-neutral-400 uppercase tracking-wider mb-1.5">
-              Date
-            </label>
-            <div className="group relative">
-              <p
-                aria-hidden="true"
-                className={`${fieldClass} group-focus-within:border-neutral-900 dark:group-focus-within:border-white ${date ? "text-neutral-900 dark:text-white" : "text-neutral-400"}`}
-              >
-                {date ? formatLongDate(date) : "Pick a date"}
-              </p>
-              <input
-                type="date"
-                value={date}
-                min={today}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (val && val < today) return;
-                  setDate(val);
-                }}
-                onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-                aria-label="Event date"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer focus:outline-none"
-              />
+        <div>
+          <div ref={dateRowRef} className="grid grid-cols-2 gap-4">
+            <div className="min-w-0">
+              <span className={`mb-1 block ${LABEL}`}>Date</span>
+              <div className="group relative">
+                <p aria-hidden="true" className={fakeField(!!date)}>
+                  {date ? formatLongDate(date) : "Pick a date"}
+                </p>
+                <input
+                  type="date"
+                  value={date}
+                  min={today}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val && val < today) return;
+                    setDate(val);
+                    setOpen(null);
+                  }}
+                  onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+                  aria-label="Event date"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
+                />
+              </div>
             </div>
-          </div>
-          <div className="min-w-0">
-            <label className="block text-xs text-neutral-400 uppercase tracking-wider mb-1.5">
-              Doors open
-            </label>
-            <div className="group relative">
-              <p
-                aria-hidden="true"
-                className={`${fieldClass} flex items-center justify-between gap-2 group-focus-within:border-neutral-900 dark:group-focus-within:border-white ${doorTime ? "text-neutral-900 dark:text-white" : "text-neutral-400"}`}
-              >
-                <span>{doorTime || "Pick a time"}</span>
-                <CaretDownIcon size={14} className="shrink-0 text-neutral-400" />
-              </p>
-              <select
-                value={doorTime}
-                onChange={(e) => setDoorTime(e.target.value)}
-                aria-label="Doors open"
-                className="absolute inset-0 w-full h-full opacity-0 cursor-pointer focus:outline-none"
-              >
-                {doorOptions.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
+            <div className="min-w-0">
+              <span className={`mb-1 block ${LABEL}`}>Doors open</span>
+              <div className="group relative">
+                <p
+                  aria-hidden="true"
+                  className={`${fakeField(!!doorTime)} flex items-center justify-between gap-2`}
+                >
+                  <span>{doorTime || "Pick a time"}</span>
+                  <CaretDownIcon size={14} className="shrink-0 text-gray-400" />
+                </p>
+                <select
+                  value={doorTime}
+                  onChange={(e) => setDoorTime(e.target.value)}
+                  aria-label="Doors open"
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
+                >
+                  <option value="" disabled>
+                    Pick a time
                   </option>
-                ))}
-              </select>
+                  {DOOR_TIMES.map((t) => (
+                    <option key={t} value={t} disabled={isBlocked(t)}>
+                      {t}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
+          {dayFull && (
+            <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{dayFullHint}</p>
+          )}
         </div>
+        <ContactFields
+          value={contact}
+          onChange={setContact}
+          phoneRequired={false}
+          namePlaceholder="Your name or organization"
+        />
         <div>
-          <label className="block text-xs text-neutral-400 uppercase tracking-wider mb-1.5">Name</label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name or organization"
-            className={fieldClass}
-          />
-        </div>
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="sm:flex-1 min-w-0">
-            <label className="block text-xs text-neutral-400 uppercase tracking-wider mb-1.5">Email</label>
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="abc@email.com"
-            className={fieldClass}
-          />
-        </div>
-          <div className="sm:shrink-0 sm:w-[15ch]">
-            <label className="block text-xs text-neutral-400 uppercase tracking-wider mb-1.5">Phone</label>
-          <input
-            type="text"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="(206) 555-0100"
-            className={fieldClass}
-          />
-        </div>
-        </div>
-        <div>
-          <h3 className="block text-xs text-neutral-400 uppercase tracking-wider mb-1.5">
-            Your contributions
-          </h3>
+          <h3 className={`mb-1 ${LABEL}`}>Your contributions</h3>
           <ContributionChecklist checked={checked} onToggle={toggleItem} locked={locked} />
         </div>
       </div>
-      <button
-        onClick={handleConfirm}
-        disabled={loading}
-        className="w-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-semibold rounded-btn py-3 lg:py-4 text-sm lg:text-base hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
-      >
+      <SubmitButton onClick={handleConfirm} disabled={loading} className="w-full">
         {loading
           ? isPrivate
             ? "Confirming…"
@@ -282,8 +289,8 @@ export default function ConfirmForm({
           : isPrivate
             ? `Confirm ${date ? formatEventDateShort(date) : "the date"}`
             : "Confirm and publish"}
-      </button>
-      {error && <p className="text-sm text-red-500 dark:text-red-400 mt-2">{error}</p>}
+      </SubmitButton>
+      {error && <FormError>{error}</FormError>}
     </div>
   );
 }

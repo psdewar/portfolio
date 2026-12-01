@@ -158,7 +158,6 @@ export default async function ConfirmPage({
               isPrivate={show.visibility === "private"}
               needsLocation={needsLocation}
               date={show.date}
-              doorTime={show.doorTime}
             />
             {(showsPublishNote || hasSplit) && (
               <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
