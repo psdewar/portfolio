@@ -1,10 +1,11 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { ACCENT_BG, ACCENT_FOCUS, CONTROL_RADIUS } from "../../book/book-tokens";
+import { HOUR_NOTE } from "../../lib/hour-note";
 
 export const FIELD =
-  "block min-h-11 w-full rounded-[var(--btn-r)] border border-gray-300 px-3 py-2 text-base bg-white text-gray-900 " +
-  "placeholder:text-gray-400 focus:border-blue-600 focus:ring-blue-600 " +
-  "dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:focus:border-blue-400 " +
-  "dark:focus:ring-blue-400";
+  `block min-h-11 w-full ${CONTROL_RADIUS} border border-gray-300 px-3 py-2 text-base bg-white text-gray-900 ` +
+  `placeholder:text-gray-400 ${ACCENT_FOCUS} ` +
+  "dark:border-gray-600 dark:bg-gray-800 dark:text-white";
 
 export const LABEL = "text-sm font-medium text-gray-700 dark:text-gray-300";
 
@@ -79,7 +80,7 @@ export function SubmitButton({
   return (
     <button
       {...props}
-      className={`min-h-11 rounded-[var(--btn-r)] bg-blue-600 px-6 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`min-h-11 ${CONTROL_RADIUS} ${ACCENT_BG} px-6 py-2.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     />
   );
 }
@@ -90,4 +91,8 @@ export function FormError({ children }: { children: ReactNode }) {
       {children}
     </p>
   );
+}
+
+export function HourNote() {
+  return <p className="text-base text-neutral-700 dark:text-neutral-300">{HOUR_NOTE}</p>;
 }

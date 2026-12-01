@@ -1,27 +1,23 @@
 import { SECTION_LABEL } from "./section-label";
 import CityWall from "./CityWall";
 import { getBookingCities, STATED_SHOWS } from "./cities";
-import { getFeaturedGalleryItems, type GalleryItem } from "../api/shared/moments";
-import { getVideoMetadata } from "../lib/videos.config";
+import { getFeaturedGalleryItems } from "../api/shared/moments";
 
-const ENERGY_BY_CITY: Record<string, string> = {
-  "Fulton, MD": "concert-fulton-md",
-  "Hemingway, SC": "concert-where-i-wanna-be",
+// The only linked cities, each opening one photo by key.
+const LINKED: Record<string, string> = {
+  "Bellevue, WA": "drops/1780296539925-IMG_8595.jpeg",
+  "Lakewood, CA": "drops/4474fb5d163736ef045e92d8f3eafa5e9ca27ba9e24adabe7828015321015773-1792895932000.jpeg",
+  "Hemingway, SC": "drops/36778fa02fdfccd56a5fb400dea3d5378759312844431f09a19491aa577f1a52-1795106029000.jpg",
 };
-
-function energyItem(id: string): GalleryItem | null {
-  const meta = getVideoMetadata(id);
-  return meta ? { key: `energy:${id}`, src: meta.thumbnail, video: meta.src } : null;
-}
 
 export default async function StopsWall() {
   const { cities, labels } = await getBookingCities();
   const moments = await getFeaturedGalleryItems().catch(() => []);
   const wall = cities.map((name) => {
     const label = labels[name];
-    const energy = ENERGY_BY_CITY[label] ? energyItem(ENERGY_BY_CITY[label]) : null;
-    const own = moments.filter((m) => m.city === label);
-    return { name, items: energy ? [energy, ...own] : own };
+    const pick = LINKED[label];
+    const own = pick ? moments.filter((m) => m.city === label && m.key === pick) : [];
+    return { name, items: own };
   });
   return (
     <section>

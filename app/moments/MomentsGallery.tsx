@@ -459,19 +459,21 @@ function MomentsGallery({
 
 export default MomentsGallery;
 
-export function Stop({ city, place, visit, count, position }: { city: string; place?: string; visit?: string; count: number; position?: number }) {
+export function Stop({ city, place, visit, count, position, plain }: { city: string; place?: string; visit?: string; count?: number; position?: number; plain?: boolean }) {
   return (
     <div
       aria-hidden
-      className="flex items-center gap-2 whitespace-nowrap font-bold uppercase tracking-wide"
+      className={`flex items-center gap-2 whitespace-nowrap font-bold tracking-wide ${plain ? "" : "uppercase"}`}
       style={{ fontFamily: "var(--font-parkinsans), sans-serif", animation: "momentFade .3s ease-out" }}
     >
       <span className="text-base leading-none text-white">{place ? `${city} · ${place}` : city}</span>
       {visit && <span className="text-base leading-none text-[#b8bec8]">{formatShortDate(visit)}</span>}
-      <span className="flex items-center gap-1 text-base leading-none text-white">
-        <CameraIcon weight="fill" size={16} className="-translate-y-[0.6px]" />
-        {position ? `${position}/${count}` : count}
-      </span>
+      {count !== undefined && (
+        <span className="flex items-center gap-1 text-base leading-none text-white">
+          <CameraIcon weight="fill" size={16} className="-translate-y-[0.6px]" />
+          {position ? `${position}/${count}` : count}
+        </span>
+      )}
     </div>
   );
 }
@@ -581,7 +583,11 @@ export function Lightbox({
   group,
   onClose,
   onStep,
+  square,
+  caption,
 }: {
+  square?: boolean;
+  caption?: string;
   items: GalleryItem[];
   index: number;
   group?: { stop?: { city: string; visit?: string; place?: string }; tiles: Array<{ index: number }> };
@@ -596,6 +602,9 @@ export function Lightbox({
   const startY = useRef<number | null>(null);
   const startT = useRef(0);
   const [full, setFull] = useState<string | null>(null);
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+
+  useEffect(() => setNatural(null), [item.key]);
 
   useEffect(() => {
     if (item.video) {
@@ -611,6 +620,16 @@ export function Lightbox({
       on = false;
     };
   }, [item.key, item.video]);
+
+  // Captioned photos keep their own aspect, fit 90vw x 80vh and never upscale past native size.
+  const fit = !!caption && !isVideo;
+  const dims = natural ?? (item.w && item.h ? { w: item.w, h: item.h } : null);
+  const fitStyle = fit && dims
+    ? {
+        aspectRatio: `${dims.w} / ${dims.h}`,
+        width: `min(90vw, calc(80vh * ${dims.w / dims.h}), ${natural ? `${natural.w}px` : "100vw"})`,
+      }
+    : undefined;
 
   useScrollLock();
 
@@ -687,7 +706,7 @@ export function Lightbox({
             autoPlay
             playsInline
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[92vw] rounded-lg shadow-2xl"
+            className={`max-h-[90vh] max-w-[92vw] shadow-2xl ${square ? "" : "rounded-lg"}`}
             style={{ animation: "momentRise .25s ease both" }}
           />
         ) : (
@@ -696,9 +715,18 @@ export function Lightbox({
             src={(isVideo ? item.src : full ?? item.src) ?? undefined}
             alt=""
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
-            style={{ animation: "momentRise .25s ease both" }}
+            onLoad={(e) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              if (fit && full) setNatural({ w, h });
+            }}
+            className={`${fit ? "" : "max-h-[90vh] max-w-[92vw]"} object-contain shadow-2xl ${square ? "" : "rounded-lg"}`}
+            style={{ animation: "momentRise .25s ease both", ...fitStyle }}
           />
+        )}
+        {caption && (
+          <div className="pointer-events-none absolute inset-x-0 -bottom-8 flex justify-center">
+            <Stop city={caption} plain />
+          </div>
         )}
         {group?.stop && (
           <div className="pointer-events-none absolute inset-x-0 -bottom-8 flex justify-center">
@@ -716,7 +744,7 @@ export function Lightbox({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+        className={`absolute right-4 top-4 flex h-10 w-10 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white/20 ${square ? "" : "rounded-full"}`}
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
@@ -731,7 +759,7 @@ export function Lightbox({
               onStep(-1);
             }}
             aria-label="Previous moment"
-            className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+            className={`absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white/20 ${square ? "" : "rounded-full"}`}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M15 6l-6 6 6 6" />
@@ -744,7 +772,7 @@ export function Lightbox({
               onStep(1);
             }}
             aria-label="Next moment"
-            className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+            className={`absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white/20 ${square ? "" : "rounded-full"}`}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M9 6l6 6-6 6" />

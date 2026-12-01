@@ -1,57 +1,30 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ACCENT_BG, CONTROL_RADIUS } from "../book/book-tokens";
 
-// Floating button at the bottom-right: shows once the target has scrolled out of view above,
-// and stays hidden while `hideWhileVisible` is on screen so it never covers that content.
-export default function ScrollToTarget({
-  targetId,
-  label,
-  hideWhileVisible,
-}: {
-  targetId: string;
-  label: string;
-  hideWhileVisible?: string[];
-}) {
-  const [above, setAbove] = useState(false);
-  const [blockedIds, setBlockedIds] = useState<string[]>([]);
+// Floating bottom-right button: appears once the target is scrolled above the viewport and
+// hides while it is on screen.
+export default function ScrollToTarget({ targetId, label }: { targetId: string; label: string }) {
+  const [onScreen, setOnScreen] = useState(false);
+  const [pastTarget, setPastTarget] = useState(false);
 
   useEffect(() => {
-    const target = document.getElementById(targetId);
-    if (!target) return;
-    const io = new IntersectionObserver(([entry]) =>
-      setAbove(!entry.isIntersecting && entry.boundingClientRect.top < 0),
-    );
-    io.observe(target);
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      setOnScreen(e.isIntersecting);
+      if (!e.isIntersecting) setPastTarget(e.boundingClientRect.top < 0);
+    });
+    io.observe(el);
     return () => io.disconnect();
   }, [targetId]);
 
-  useEffect(() => {
-    const io = new IntersectionObserver((entries) =>
-      setBlockedIds((prev) => {
-        const next = new Set(prev);
-        for (const e of entries) {
-          if (e.isIntersecting) next.add(e.target.id);
-          else next.delete(e.target.id);
-        }
-        return [...next];
-      }),
-    );
-    for (const id of hideWhileVisible ?? []) {
-      const el = document.getElementById(id);
-      if (el) io.observe(el);
-    }
-    return () => io.disconnect();
-  }, [hideWhileVisible]);
-
-  const show = above && blockedIds.length === 0;
+  const show = pastTarget && !onScreen;
 
   const go = () => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    document.getElementById(targetId)?.scrollIntoView({
-      behavior: reduce ? "auto" : "smooth",
-      block: "center",
-    });
+    document.getElementById(targetId)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
 
   return (
@@ -65,7 +38,7 @@ export default function ScrollToTarget({
       <button
         onClick={go}
         tabIndex={show ? 0 : -1}
-        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 items-center rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg transition-opacity hover:bg-blue-700 touch-manipulation`}
+        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 items-center ${CONTROL_RADIUS} ${ACCENT_BG} px-5 py-3 text-sm font-semibold text-white shadow-lg transition-opacity touch-manipulation`}
       >
         {label}
       </button>

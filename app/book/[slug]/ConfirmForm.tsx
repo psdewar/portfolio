@@ -2,23 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CaretDownIcon } from "@phosphor-icons/react";
 import { isEmailValid } from "../../lib/email";
-import { formatEventDateShort, formatLongDate } from "../../lib/dates";
-import { DOOR_TIMES } from "../../lib/door-times";
-import { useGoogleMaps, createAutocomplete } from "../../lib/maps";
-import { resolveLocation } from "../../lib/location";
+import { formatEventDateShort } from "../../lib/dates";
 import { SUPPORT_ITEMS, SPECIAL_ITEMS, DRAFT_DEFAULT_ITEMS } from "../../lib/sponsor";
 import ContributionChecklist from "../../components/ContributionChecklist";
 import {
   ContactFields,
   Field,
-  FIELD,
   FormError,
+  HourNote,
   LABEL,
   SubmitButton,
   type Contact,
 } from "../../components/booking/fields";
+import { DateDoorFields, VenueField, useVenuePicker } from "../../components/booking/PlaceDateFields";
 
 const NUMBER_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four" };
 
@@ -70,33 +67,8 @@ export default function ConfirmForm({
   // promote the draft twice (two shows, two Eventbrite events). Set synchronously.
   const submitting = useRef(false);
 
-  const [venue, setVenue] = useState("");
-  const [address, setAddress] = useState("");
-  const [city, setCity] = useState("");
-  const [region, setRegion] = useState("");
-  const [country, setCountry] = useState("US");
-  const locRef = useRef<HTMLDivElement>(null);
-  const mapsReady = useGoogleMaps();
-
-  useEffect(() => {
-    if (!needsLocation || !mapsReady || !locRef.current) return;
-    const input = createAutocomplete(
-      locRef.current,
-      (r) => {
-        setVenue(r.venue);
-        setAddress(r.address);
-        setCity(r.city);
-        setRegion(r.region);
-        setCountry(r.country);
-        input.value = [r.venue, r.city, r.region].filter(Boolean).join(", ");
-      },
-      { inputClassName: FIELD },
-    );
-    input.addEventListener("input", () => {
-      setCity("");
-      setRegion("");
-    });
-  }, [needsLocation, mapsReady]);
+  const picker = useVenuePicker({ enabled: needsLocation });
+  const { venue, address, city, region, country } = picker.place;
 
   useEffect(() => {
     if (!date) return;
@@ -117,8 +89,6 @@ export default function ConfirmForm({
     return () => controller.abort();
   }, [slug, sig, date, needsLocation, venue, address, city, region, country]);
 
-  const today = new Date().toISOString().slice(0, 10);
-
   const handleConfirm = async () => {
     if (submitting.current) return;
     if (!name.trim() || !isEmailValid(email)) {
@@ -137,8 +107,7 @@ export default function ConfirmForm({
     // have typed an address without picking a suggestion, so resolve that as a fallback.
     let loc = { venue, address, city, region, country };
     if (needsLocation) {
-      const typed = locRef.current?.querySelector("input")?.value ?? "";
-      const resolved = resolveLocation({ venue, address, city, region }, typed);
+      const resolved = picker.resolve();
       if (resolved.loc === null) {
         setError(resolved.error);
         return;
@@ -201,75 +170,23 @@ export default function ConfirmForm({
   const showsPhrase = blockers === 1 ? "a show" : `${NUMBER_WORDS[blockers] ?? blockers} shows`;
   const dayFullHint = `I'm booked for ${showsPhrase} that day. Pick another day.`;
 
-  const fakeField = (filled: boolean) =>
-    `${FIELD} group-focus-within:border-blue-600 dark:group-focus-within:border-blue-400 ${filled ? "" : "text-gray-400"}`;
-
   return (
     <div>
       <div className="mb-6 grid gap-4">
-        {needsLocation && (
-          <Field label="Venue or address">
-            <div ref={locRef}>
-              <input type="text" placeholder="Cafe Zoe, Menlo Park, CA" className={FIELD} />
-            </div>
-          </Field>
-        )}
-        <div>
-          <div ref={dateRowRef} className="grid grid-cols-2 gap-4">
-            <div className="min-w-0">
-              <span className={`mb-1 block ${LABEL}`}>Date</span>
-              <div className="group relative">
-                <p aria-hidden="true" className={fakeField(!!date)}>
-                  {date ? formatLongDate(date) : "Pick a date"}
-                </p>
-                <input
-                  type="date"
-                  value={date}
-                  min={today}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val && val < today) return;
-                    setDate(val);
-                    setOpen(null);
-                  }}
-                  onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-                  aria-label="Event date"
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
-                />
-              </div>
-            </div>
-            <div className="min-w-0">
-              <span className={`mb-1 block ${LABEL}`}>Doors open</span>
-              <div className="group relative">
-                <p
-                  aria-hidden="true"
-                  className={`${fakeField(!!doorTime)} flex items-center justify-between gap-2`}
-                >
-                  <span>{doorTime || "Pick a time"}</span>
-                  <CaretDownIcon size={14} className="shrink-0 text-gray-400" />
-                </p>
-                <select
-                  value={doorTime}
-                  onChange={(e) => setDoorTime(e.target.value)}
-                  aria-label="Doors open"
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
-                >
-                  <option value="" disabled>
-                    Pick a time
-                  </option>
-                  {DOOR_TIMES.map((t) => (
-                    <option key={t} value={t} disabled={isBlocked(t)}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          </div>
-          {dayFull && (
-            <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{dayFullHint}</p>
-          )}
-        </div>
+        <HourNote />
+        {needsLocation && <VenueField pickerRef={picker.ref} />}
+        <DateDoorFields
+          date={date}
+          onDate={(v) => {
+            setDate(v);
+            setOpen(null);
+          }}
+          doorTime={doorTime}
+          onDoorTime={setDoorTime}
+          isBlocked={isBlocked}
+          hint={dayFull ? dayFullHint : undefined}
+          rowRef={dateRowRef}
+        />
         <ContactFields
           value={contact}
           onChange={setContact}

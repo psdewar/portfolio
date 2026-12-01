@@ -259,9 +259,10 @@ function Poster({
           display: flex;
           flex-direction: column;
           padding: 5cqw 5.833cqw;
+          --gap: 3.125cqw;
         }
         .lockup-wrap {
-          --lockup-h: 4.583cqw;
+          --lockup-h: 2.42cqw;
           margin-bottom: 0.833cqw;
         }
         .presents {
@@ -271,8 +272,8 @@ function Poster({
           letter-spacing: 0.06em;
           text-transform: uppercase;
           color: #e0b860;
-          margin-bottom: 1.667cqw;
-          margin-top: 1.667cqw;
+          margin-bottom: calc(var(--gap) - 1.372cqw);
+          margin-top: calc(var(--gap) - 1.675cqw);
         }
         .title-block {
           margin-bottom: auto;
@@ -298,11 +299,11 @@ function Poster({
           width: 13.333cqw;
           height: 0.625cqw;
           background: linear-gradient(to right, #d4a553, #e0b860);
-          margin: 1.25cqw 0 1.458cqw;
+          margin: 1.25cqw 0 calc(var(--gap) - 0.755cqw);
         }
         .the-concert {
           font-family: var(--font-space-mono), monospace;
-          font-size: 2.083cqw;
+          font-size: 1.7cqw;
           font-weight: 500;
           letter-spacing: 0.06em;
           text-transform: uppercase;
@@ -747,15 +748,17 @@ function Poster({
                       <span className="fill-in">Venue or address</span>
                     </div>
                   ) : null}
-                  <div className="detail-value">
-                    {invite ? (
-                      <>
-                        Doors open at <span className="fill-in">{doorTime || "7PM"}</span>
-                      </>
-                    ) : (
-                      doorsOpen || getDoorLabel({ doorLabel, doorTime })
-                    )}
-                  </div>
+                  {(!preview || doorTime) && (
+                    <div className="detail-value">
+                      {invite ? (
+                        <>
+                          Doors open at <span className={preview ? undefined : "fill-in"}>{doorTime || "7PM"}</span>
+                        </>
+                      ) : (
+                        doorsOpen || getDoorLabel({ doorLabel, doorTime })
+                      )}
+                    </div>
+                  )}
                 </div>
                 {showQr && (
                   <div className="qr-section">
