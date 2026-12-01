@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import { Mrs_Saint_Delafield } from "next/font/google";
 import ScrollToTarget from "../components/ScrollToTarget";
 import StopsWall from "../components/StopsWall";
 import StorySection from "../components/StorySection";
@@ -8,8 +7,6 @@ import VideoRow, { type RowClip } from "../components/VideoRow";
 import { ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
 import HourInfo from "./HourInfo";
 import PosterPanel from "./PosterPanel";
-
-const script = Mrs_Saint_Delafield({ weight: "400", subsets: ["latin"], display: "swap" });
 
 const BIO =
   "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft to be a full-time artist, and I'm touring North America with From The Ground Up, an hour of uplifting hip-hop for all ages. In 2026, I did 29 shows in 24 cities, including public schools, coffee shops, community centers, libraries and living rooms. I bring my own equipment, need under half an hour to set up, and stay afterward to connect and take photos.";
@@ -68,12 +65,13 @@ export default function BookLayout({
             <div className="mt-1 text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[clamp(4rem,8vw,9rem)]">
               Ground
             </div>
-            <div className="flex items-baseline gap-[0.2em] whitespace-nowrap text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[clamp(4rem,8vw,9rem)]">
+            <div className="flex items-baseline gap-[0.1em] whitespace-nowrap text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[clamp(4rem,8vw,9rem)]">
               Up
-              <span
-                className={`${script.className} text-[0.55em] font-normal normal-case tracking-normal text-blue-600 dark:text-blue-400`}
-              >
-                concert series
+              {/* Flex baseline is the first line, so lift one line to seat the second on UP's baseline. */}
+              <span className="block -translate-y-[0.95em] text-[0.42em] leading-[0.95] tracking-[0.02em] text-blue-600 dark:text-blue-400">
+                Concert
+                <br />
+                Series
               </span>
             </div>
           </div>
