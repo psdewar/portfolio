@@ -7,8 +7,7 @@ import { normalizeVenueImg, allowedVenueImgUrl } from "../../lib/venue-img";
 import { qrDataUrl } from "../../lib/qr";
 import { LOCKUP_CSS, lockupHtml } from "../../lib/lockup";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import PosterClean from "../../components/PosterClean";
+import PosterClean, { type PosterCleanProps } from "../../components/PosterClean";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 import { s3, s3Bucket } from "../shared/s3";
 
@@ -136,28 +135,14 @@ export type PosterOptions = {
 
 type PosterShow = Parameters<typeof posterHtml>[0];
 
-function cleanPosterHtml(show: PosterShow, opts: PosterOptions): string {
+export function cleanPosterPhoto(): string {
+  return inlineAsset("images/home/new-era-1.jpg", "image/jpeg");
+}
+
+export async function cleanPosterDocument(props: PosterCleanProps): Promise<string> {
   const { W } = POSTER_DIMS.pdf;
-  const body = renderToStaticMarkup(
-    createElement(PosterClean, {
-      city: show.city ?? undefined,
-      region: show.region ?? undefined,
-      venue: show.venue ?? undefined,
-      venueLabel: show.venueLabel ?? undefined,
-      posterLine: opts.posterLine ?? undefined,
-      address: show.address ?? undefined,
-      hideHost: !!show.hideHost,
-      date: show.date,
-      doorTime: show.doorTime,
-      doorLabel: opts.doorsOpenOverride || show.doorLabel || undefined,
-      tags: opts.tags,
-      invite: opts.invite,
-      slug: show.slug,
-      showQr: true,
-      photoSrc: opts.bgImgSrc || inlineAsset("images/home/new-era-1.jpg", "image/jpeg"),
-      qrSrc: qrDataUrl(show.slug ? `/rsvp/${show.slug}` : "/rsvp"),
-    }),
-  );
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const body = renderToStaticMarkup(createElement(PosterClean, props));
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -171,6 +156,27 @@ function cleanPosterHtml(show: PosterShow, opts: PosterOptions): string {
 </head>
 <body>${body}</body>
 </html>`;
+}
+
+function cleanPosterHtml(show: PosterShow, opts: PosterOptions): Promise<string> {
+  return cleanPosterDocument({
+    city: show.city ?? undefined,
+    region: show.region ?? undefined,
+    venue: show.venue ?? undefined,
+    venueLabel: show.venueLabel ?? undefined,
+    posterLine: opts.posterLine ?? undefined,
+    address: show.address ?? undefined,
+    hideHost: !!show.hideHost,
+    date: show.date,
+    doorTime: show.doorTime,
+    doorLabel: opts.doorsOpenOverride || show.doorLabel || undefined,
+    tags: opts.tags,
+    invite: opts.invite,
+    slug: show.slug,
+    showQr: true,
+    photoSrc: opts.bgImgSrc || cleanPosterPhoto(),
+    qrSrc: qrDataUrl(show.slug ? `/rsvp/${show.slug}` : "/rsvp"),
+  });
 }
 
 export function posterHtml(
@@ -189,7 +195,7 @@ export function posterHtml(
     doorTime?: string;
   },
   opts: PosterOptions = {},
-): string {
+): string | Promise<string> {
   const {
     label,
     format = "pdf",

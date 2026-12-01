@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       doorLabel: doorLabelParam !== null ? doorLabelParam : show.doorLabel,
     };
     const customBg = await inlineVenueImg(sp.get("bgImg") ?? show.bgImg ?? "");
-    const html = posterHtml(effShow, {
+    const html = await posterHtml(effShow, {
       format,
       label: sp.get("label") || show.taglineSuffix || DEFAULT_TAGLINE,
       tags: sp.get("tags") ?? show.tags ?? POSTER_TAG,

@@ -1,12 +1,23 @@
-import { POSTER_CLEAN_CSS, fitBand, SUBTITLE_LINE_1, SUBTITLE_LINE_2 } from "../lib/poster-clean";
+import { Fragment } from "react";
+import { POSTER_CLEAN_CSS, fitBand, PC_MAX_LEG_ROWS, PC_ALL_DATES_LINE, SUBTITLE_LINE_1, SUBTITLE_LINE_2 } from "../lib/poster-clean";
 import { posterAspect } from "../lib/poster-formats";
-import { formatEventDate } from "../lib/dates";
+import { formatEventDate, formatEventDates, formatMonthDayLong } from "../lib/dates";
 import { getDoorLabel } from "../lib/shows-shared";
 import { LYRIST_MARK_D } from "./lyristMark";
 
 const LOGO_W = 2247 / 762;
 const VIEW_W = 9;
 const INK = "#0F1E33";
+
+export type PosterNight = { date: string; doorTime?: string; doorLabel?: string };
+
+export type PosterLegShow = {
+  date: string;
+  dates?: string[];
+  venue: string;
+  city: string;
+  region: string;
+};
 
 export type PosterCleanProps = {
   city?: string;
@@ -17,6 +28,8 @@ export type PosterCleanProps = {
   address?: string;
   hideHost?: boolean;
   date?: string;
+  nights?: PosterNight[];
+  shows?: PosterLegShow[];
   doorTime?: string;
   doorLabel?: string;
   tags?: string;
@@ -43,6 +56,8 @@ export default function PosterClean({
   address,
   hideHost,
   date,
+  nights,
+  shows,
   doorTime,
   doorLabel,
   tags,
@@ -56,17 +71,36 @@ export default function PosterClean({
     .map((s) => s?.trim())
     .filter(Boolean)
     .join(", ");
-  const venueLine = posterLine?.trim() || venueLabel?.trim() || venue?.trim() || "";
-  const streetLine = address?.trim() || "";
+  const rawVenue = posterLine?.trim() || venueLabel?.trim() || venue?.trim() || "";
+  const rawStreet = address?.trim() || "";
+  const leadNum = (v: string) => v.match(/^\d+/)?.[0];
+  const venueIsStreet = !invite && !!leadNum(rawVenue) && (!rawStreet || leadNum(rawStreet) === leadNum(rawVenue));
+  const venueLine = venueIsStreet ? rawStreet || rawVenue : rawVenue;
+  const streetLine = venueIsStreet ? "" : rawStreet;
   const addressLine = [streetLine, cityLine].filter(Boolean).join(", ");
   const tagLine = tags?.trim() || "";
   const showVenue = !hideHost && (!!venueLine || !!invite);
   const showAddress = !hideHost && (!!addressLine || !!invite);
-  const dateLine = date ? formatEventDate(date) : "";
-  const doorsLine = date ? getDoorLabel({ doorLabel, doorTime }) : "";
-  const fit = fitBand(dateLine, venueLine, doorsLine, streetLine, cityLine);
+  const nightList = nights && nights.length >= 2 ? [...nights].sort((x, y) => x.date.localeCompare(y.date)) : null;
+  const nightDoors = (n: PosterNight) => (n.doorLabel || n.doorTime ? (n.doorLabel || `Doors ${n.doorTime}`).replace(/^doors open at (.+)$/i, "Doors $1") : "");
+  const mixedDoors = !!nightList && new Set(nightList.map((n) => (n.doorLabel || n.doorTime ? getDoorLabel(n) : ""))).size > 1;
+  const nightRows = mixedDoors && nightList ? nightList.map((n) => ({ date: formatMonthDayLong(n.date), doors: nightDoors(n) })) : [];
+  const dateLine = nightList ? formatEventDates(nightList.map((n) => n.date)) : date ? formatEventDate(date) : "";
+  const hasDoors = (d: { doorLabel?: string; doorTime?: string }) => !!(d.doorLabel || d.doorTime);
+  const doorsLine = nightList ? (hasDoors(nightList[0]) ? getDoorLabel(nightList[0]) : "") : date && hasDoors({ doorLabel, doorTime }) ? getDoorLabel({ doorLabel, doorTime }) : "";
+  const rightLen = nightRows.length
+    ? Math.max(...nightRows.map((r) => r.date.length)) + Math.max(...nightRows.map((r) => r.doors.length)) + 3
+    : Math.max(dateLine.length, doorsLine.length);
+  const fit = fitBand(rightLen, nightRows.length ? nightRows.length : 1, venueLine, streetLine, cityLine);
   const cellStyle = (r: number) => (r < 1 ? { fontSize: `calc(var(--pc-text) * ${r})` } : undefined);
-  const withQr = !!date && showQr !== false;
+  const leg = shows && shows.length >= 2 ? shows : null;
+  const overflow = !!leg && leg.length > PC_MAX_LEG_ROWS;
+  const legRows = (leg ? (overflow ? leg.slice(0, PC_MAX_LEG_ROWS - 1) : leg) : []).map((sh) => ({
+    date: sh.dates && sh.dates.length >= 2 ? formatEventDates(sh.dates, false) : formatMonthDayLong(sh.date),
+    place: [sh.city, sh.region].map((v) => v?.trim()).filter(Boolean).join(", "),
+    venue: sh.venue.trim(),
+  }));
+  const withQr = (!!date || !!nightList || !!leg) && showQr !== false;
   const rsvpPath = slug ? `/rsvp/${slug}` : "/rsvp";
   const qr = qrSrc ?? `/api/qr?d=${encodeURIComponent(rsvpPath)}`;
 
@@ -92,29 +126,55 @@ export default function PosterClean({
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
-        <div className={fit.stacked ? "pc-cols pc-stacked" : "pc-cols"}>
-          <div className="pc-left">
-            {showVenue && (
-              <p className="pc-venue" style={cellStyle(fit.venue)}>
-                <Field value={venueLine} placeholder="Your venue" invite={invite} />
-              </p>
-            )}
-            {showAddress && (
-              <p className="pc-address" style={cellStyle(fit.address)}>
-                {streetLine && (cityLine ? `${streetLine},` : streetLine)}
-                {streetLine && cityLine && " "}
-                {cityLine && <span className="pc-city-part">{cityLine}</span>}
-                {!streetLine && !cityLine && invite && <span className="pc-chip">Your address</span>}
-              </p>
+        {leg ? (
+          <div className="pc-leg">
+            {legRows.map((r) => (
+              <Fragment key={r.date + r.place}>
+                <p className="pc-leg-date">{r.date}</p>
+                <p className="pc-leg-place">{r.place}</p>
+                <p className="pc-leg-venue">{r.venue}</p>
+              </Fragment>
+            ))}
+            {overflow && <p className="pc-leg-all">{PC_ALL_DATES_LINE}</p>}
+          </div>
+        ) : (
+          <div className={fit.stacked ? "pc-cols pc-stacked" : "pc-cols"}>
+            <div className="pc-left">
+              {showVenue && (
+                <p className="pc-venue" style={cellStyle(fit.venue)}>
+                  <Field value={venueLine} placeholder="Your venue" invite={invite} />
+                </p>
+              )}
+              {showAddress && (
+                <p className="pc-address" style={cellStyle(fit.address)}>
+                  {streetLine && (cityLine ? `${streetLine},` : streetLine)}
+                  {streetLine && cityLine && " "}
+                  {cityLine && <span className="pc-city-part">{cityLine}</span>}
+                  {!streetLine && !cityLine && invite && <span className="pc-chip">Your address</span>}
+                </p>
+              )}
+            </div>
+            {(date || nightList || invite) && (
+              <div className="pc-right-col">
+                {nightRows.length ? (
+                  <div className="pc-nights">
+                    {nightRows.map((r) => (
+                      <Fragment key={r.date}>
+                        <p className="pc-nights-date">{r.date}</p>
+                        <p className="pc-nights-doors">{r.doors || null}</p>
+                      </Fragment>
+                    ))}
+                  </div>
+                ) : (
+                  <>
+                    <p className="pc-right pc-date">{dateLine || null}</p>
+                    {doorsLine && <p className="pc-right">{doorsLine}</p>}
+                  </>
+                )}
+              </div>
             )}
           </div>
-          {(date || invite) && (
-            <div className="pc-right-col">
-              <p className="pc-right pc-date">{dateLine || null}</p>
-              <p className="pc-right">{doorsLine || null}</p>
-            </div>
-          )}
-        </div>
+        )}
         {withQr && (
           <div className="pc-qr">
             <img className="pc-qr-img" src={qr} alt="" />

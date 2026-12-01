@@ -18,6 +18,7 @@ const PC_QR_MODULE = (PC_QR_W - 2 * PC_QR_PAD_X) / 66;
 const floor3 = (n: number) => Math.floor(n * 1000) / 1000;
 
 const PC_MAX_LEFT_LINES = 4;
+const PC_LEG_GAP = 3;
 
 const linesAt = (len: number, leftW: number, ratio: number) =>
   len ? Math.max(1, Math.ceil((len * PC_ADV * PC_TEXT * ratio) / leftW)) : 0;
@@ -47,16 +48,17 @@ function shrinkToBudget(venueLen: number, street: string, city: string, width: n
   return out;
 }
 
-export function fitBand(date: string, venue: string, doors: string, street: string, city: string): BandFit {
-  const rightLen = Math.max(date.length, doors.length);
+export function fitBand(rightLen: number, rightLines: number, venue: string, street: string, city: string): BandFit {
   const leftW = PC_CONTENT_W - (rightLen ? rightLen * PC_ADV_MEAN * PC_TEXT + PC_COLUMN_GAP : 0);
   const oneLine = (len: number) => len * PC_ADV_MEAN * PC_TEXT <= leftW;
   const addressLen = street && city ? street.length + city.length + 2 : street.length + city.length;
-  const stacked = !oneLine(venue.length) || !oneLine(addressLen);
+  const stacked = !oneLine(venue.length) || !oneLine(addressLen) || rightLines > PC_MAX_LEFT_LINES;
   if (!stacked) return { stacked, venue: 1, address: 1 };
-  const whenLines = date || doors ? 1 : 0;
-  return { stacked, ...shrinkToBudget(venue.length, street, city, PC_CONTENT_W, PC_MAX_LEFT_LINES - whenLines) };
+  return { stacked, ...shrinkToBudget(venue.length, street, city, PC_CONTENT_W, Math.max(2, PC_MAX_LEFT_LINES - rightLines)) };
 }
+
+export const PC_MAX_LEG_ROWS = 4;
+export const PC_ALL_DATES_LINE = "All dates at peytspencer.com/rsvp";
 
 export const PC_QR_CAPTION_SIZE = 1.568;
 
@@ -78,14 +80,26 @@ export const POSTER_CLEAN_CSS = `
 .pc-right { text-align: right; white-space: nowrap; margin-right: -0.0549em; font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-muted); }
 .pc-right + .pc-right { margin-top: calc(var(--pc-text) * 0.35); }
 .pc-date { color: var(--band-text); }
+.pc-nights { display: grid; grid-template-columns: auto auto; column-gap: 2cqw; row-gap: calc(var(--pc-text) * 0.35); justify-content: end; align-items: baseline; }
+.pc-nights-date, .pc-nights-doors { font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; font-weight: 500; font-size: var(--pc-text); line-height: 1.25; }
+.pc-nights-date { color: var(--band-text); }
+.pc-nights-doors { color: var(--band-muted); margin-right: -0.0549em; }
 .pc-stacked { flex-direction: column; row-gap: calc(var(--pc-text) * 0.35); }
 .pc-stacked .pc-left { width: 100%; flex: none; }
 .pc-stacked .pc-right-col { order: -1; display: flex; justify-content: space-between; width: 100%; }
 .pc-stacked .pc-right { margin-right: 0; margin-left: -0.0206em; text-align: left; }
+.pc-stacked .pc-nights { justify-content: start; }
+.pc-stacked .pc-nights-date { text-align: left; margin-left: -0.0206em; }
+.pc-stacked .pc-nights-doors { text-align: left; margin-right: 0; }
 .pc-stacked .pc-right + .pc-right { margin-top: 0; margin-left: 0; margin-right: -0.0549em; }
 .pc-venue { margin-left: -0.0206em; font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-text); text-wrap: balance; }
 .pc-address { margin-left: -0.0428em; margin-top: calc(var(--pc-text) * 0.35); font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-muted); }
 .pc-city-part { white-space: nowrap; }
+.pc-leg { display: grid; grid-template-columns: auto auto minmax(0, 1fr); column-gap: ${PC_LEG_GAP}cqw; row-gap: calc(var(--pc-text) * 0.35); align-items: baseline; }
+.pc-leg-date, .pc-leg-place { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-text); }
+.pc-leg-date { margin-left: -0.0206em; }
+.pc-leg-venue { min-width: 0; font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-muted); text-wrap: balance; }
+.pc-leg-all { grid-column: 1 / -1; font-weight: 500; font-size: var(--pc-text); line-height: 1.25; margin-left: -0.0206em; color: var(--band-text); }
 .pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: ${PC_QR_W}cqw; padding: 0.98cqw ${PC_QR_PAD_X}cqw ${(4 * PC_QR_MODULE + 0.72).toFixed(2)}cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
 .pc-qr-img { display: block; width: 100%; aspect-ratio: 1; }
 .pc-qr-tag { margin-top: ${(PC_QR_PAD_X - 0.44).toFixed(2)}cqw; text-align: center; font-weight: 700; font-size: ${PC_QR_CAPTION_SIZE}cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }

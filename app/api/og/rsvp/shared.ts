@@ -18,7 +18,7 @@ export async function screenshotPoster(show: Show): Promise<Response> {
     // Inlining is inside the try: a custom poster naming a file that isn't
     // deployed yet throws, and a link preview must degrade to the fallback
     // image rather than 500.
-    const html = posterHtml(show, {
+    const html = await posterHtml(show, {
       posterLine: await posterLineForShow(show),
       tags: show.tags ?? POSTER_TAG,
       posterImgSrc: await inlineVenueImg(show.posterImg ?? ""),

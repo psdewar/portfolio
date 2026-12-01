@@ -28,6 +28,22 @@ export function formatEventDate(iso: string): string {
   });
 }
 
+export function formatEventDates(isos: string[], withYear = true): string {
+  const ds = [...new Set(isos)].sort().map(parseLocalDate);
+  const byYear = new Map<number, Date[]>();
+  for (const d of ds) byYear.set(d.getFullYear(), [...(byYear.get(d.getFullYear()) ?? []), d]);
+  return [...byYear.entries()]
+    .map(([year, days]) => {
+      const parts: string[] = [];
+      days.forEach((d, i) => {
+        const month = d.toLocaleDateString("en-US", { month: "long" });
+        parts.push(i > 0 && days[i - 1].getMonth() === d.getMonth() ? String(d.getDate()) : `${month} ${d.getDate()}`);
+      });
+      return withYear ? `${parts.join(" \u00B7 ")}, ${year}` : parts.join(" \u00B7 ");
+    })
+    .join(" \u00B7 ");
+}
+
 export function formatEventDateShort(iso: string): string {
   return parseLocalDate(iso).toLocaleDateString("en-US", {
     weekday: "long",

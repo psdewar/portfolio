@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     return new Response("date, city, and region required", { status: 400 });
   }
 
-  const html = posterHtml(
+  const html = await posterHtml(
     {
       date,
       city,

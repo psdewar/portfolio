@@ -11,9 +11,12 @@ import {
   printBgSrc,
   printPageCss,
   posterPdfOptions,
+  cleanPosterDocument,
+  cleanPosterPhoto,
 } from "../poster/html";
 import { posterFileName, POSTER_SCALE } from "../../lib/poster-formats";
-import { DEFAULT_TAGLINE } from "../../lib/poster-defaults";
+import { DEFAULT_TAGLINE, POSTER_TAG } from "../../lib/poster-defaults";
+import { cleanShowsProps } from "../../lib/poster-clean-shows";
 import { qrDataUrl } from "../../lib/qr";
 import { LOCKUP_CSS, lockupHtml } from "../../lib/lockup";
 
@@ -382,25 +385,40 @@ export async function GET(request: NextRequest) {
   const venueImgOffsetY = Number(searchParams.get("venueImgOffsetY")) || pamphletVenueImgOffsetY || 0;
   const doorsOpenOverride = (searchParams.get("doorsOpen") ?? pamphletDoorsOpen).trim();
   const scale = Math.min(2, Math.max(0.5, Number(searchParams.get("scale")) || pamphletScale || 1));
-  const html = pamphletHtml(
-    selected,
-    format,
-    searchParams.get("label") ?? pamphletLabel,
-    showDoors,
-    showQr,
-    pinTopRsvp,
-    tags,
-    venueImgSrc,
-    Number(searchParams.get("venueImgW")) || pamphletVenueImgWidth,
-    searchParams.get("align") || pamphletTaglineAlign || "left",
-    centerLogo,
-    doorsOpenOverride,
-    scale,
-    venueImgOffsetY,
-    (searchParams.get("rsvpLabel") ?? pamphletRsvpLabel).trim(),
-    searchParams.get("details") === "0",
-    format === "print" ? await printBgSrc() : "",
-  );
+  const printBg = format === "print" ? await printBgSrc() : "";
+  const legacyHtml = () =>
+    pamphletHtml(
+      selected,
+      format,
+      searchParams.get("label") ?? pamphletLabel,
+      showDoors,
+      showQr,
+      pinTopRsvp,
+      tags,
+      venueImgSrc,
+      Number(searchParams.get("venueImgW")) || pamphletVenueImgWidth,
+      searchParams.get("align") || pamphletTaglineAlign || "left",
+      centerLogo,
+      doorsOpenOverride,
+      scale,
+      venueImgOffsetY,
+      (searchParams.get("rsvpLabel") ?? pamphletRsvpLabel).trim(),
+      searchParams.get("details") === "0",
+      printBg,
+    );
+  const html =
+    format === "pdf"
+      ? await cleanPosterDocument({
+          ...cleanShowsProps(
+            selected.filter((s) => !placeholders.includes(s)),
+            doorsOpenOverride,
+          ),
+          tags: searchParams.get("tags") ?? (pamphletTags || POSTER_TAG),
+          showQr: true,
+          photoSrc: cleanPosterPhoto(),
+          qrSrc: qrDataUrl("/rsvp"),
+        })
+      : legacyHtml();
   // Raw HTML for in-app previews — skips Puppeteer entirely.
   if (searchParams.get("html") === "true") {
     return new Response(html, {

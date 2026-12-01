@@ -21,6 +21,9 @@ import {
 } from "@phosphor-icons/react";
 import SponsorForm from "../../components/SponsorForm";
 import Poster, { type PamphletShowItem } from "../../components/Poster";
+import PosterClean from "../../components/PosterClean";
+import { cleanShowsProps } from "../../lib/poster-clean-shows";
+import { resolveImgSrc } from "../../lib/venue-img";
 import {
   type Show,
   isShowDraft,
@@ -55,15 +58,13 @@ import {
 } from "../../lib/dates";
 import { buildZip } from "../../lib/zip";
 import { useDebouncedSave } from "../../hooks/useDebouncedSave";
-import {
-  POSTER_TAG,
-  DEFAULT_TAGLINE,
-} from "../../lib/poster-defaults";
+import { POSTER_TAG, DEFAULT_TAGLINE } from "../../lib/poster-defaults";
 import {
   type PosterFormat,
   POSTER_FORMATS,
   posterFileName,
   posterSizeLabel,
+  posterAspect,
 } from "../../lib/poster-formats";
 
 const WEEKDAY_PREFIXES = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
@@ -1531,6 +1532,24 @@ function PosterEditor({
     [activeGroup, venueLabels, dateLabels, doorsByShow],
   );
 
+  const cleanShows = useMemo(
+    () =>
+      cleanShowsProps(
+        activeGroup.map((g) => ({
+          date: g.show!.date,
+          city: g.show!.city,
+          region: g.show!.region,
+          venue: g.show!.venue,
+          venueLabel: venueLabels[g.show!.slug] || undefined,
+          address: g.show!.address,
+          doorTime: g.show!.doorTime,
+          doorLabel: g.show!.doorLabel,
+          doorsOpen: doorsByShow[g.show!.slug],
+        })),
+      ),
+    [activeGroup, venueLabels, doorsByShow],
+  );
+
   const buildPamphletShows = (): PamphletShow[] =>
     activeGroup.map((g) => {
       const s = g.show!;
@@ -1573,7 +1592,7 @@ function PosterEditor({
       if (!pinTopRsvp) params.set("pinTopRsvp", "0");
       params.set("rsvpLabel", rsvpLabel.trim());
       params.set("centerLogo", centerLogo ? "1" : "0");
-      if (tags.trim()) params.set("tags", tags);
+      if (tags.trim()) params.set("tags", tags.trim());
       if (tagline.trim()) params.set("label", tagline.trim());
       if (venueImg.trim()) params.set("venueImg", venueImg.trim());
       if (venueImgWidth.trim()) params.set("venueImgW", venueImgWidth.trim());
@@ -1792,10 +1811,12 @@ function PosterEditor({
   };
 
   const isBlank = !isSingle && activeGroup.length === 0;
-  const formats = isSingle || isBlank
-    ? POSTER_FORMATS
-    : POSTER_FORMATS.filter((f) => f !== "print");
+  const formats =
+    isSingle || isBlank
+      ? POSTER_FORMATS
+      : POSTER_FORMATS.filter((f) => f !== "print");
   const activeFormat = formats.includes(previewFormat) ? previewFormat : "pdf";
+  const isClean = activeFormat === "pdf" && !(isSingle && posterImg.trim());
 
   const downloadName = (fmt: PosterFormat) =>
     posterFileName(
@@ -2044,98 +2065,106 @@ function PosterEditor({
                       className={`${inputCls} mb-2`}
                     />
                   )}
-                  <textarea
-                    value={tagline}
-                    onChange={(e) => setTagline(e.target.value)}
-                    placeholder="Tagline"
-                    rows={3}
-                    className={`${inputCls} mb-2 resize-y`}
-                  />
-                  <div className="flex items-center gap-1.5 mb-3">
-                    <span className="text-xs text-neutral-500 mr-1">
-                      Tagline
-                    </span>
-                    {(
-                      [
-                        ["justify", TextAlignJustifyIcon, "Justify"],
-                        ["left", TextAlignLeftIcon, "Left align"],
-                      ] as const
-                    ).map(([val, Icon, title]) => (
-                      <button
-                        key={val}
-                        type="button"
-                        title={title}
-                        aria-label={title}
-                        aria-pressed={taglineAlign === val}
-                        onClick={() => setTaglineAlign(val)}
-                        className={`flex items-center justify-center w-9 h-9 rounded border transition-colors ${
-                          taglineAlign === val
-                            ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300"
-                            : "border-neutral-300 dark:border-neutral-600 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300"
-                        }`}
-                      >
-                        <Icon size={18} />
-                      </button>
-                    ))}
-                  </div>
+                  {!isClean && (
+                    <>
+                      <textarea
+                        value={tagline}
+                        onChange={(e) => setTagline(e.target.value)}
+                        placeholder="Tagline"
+                        rows={3}
+                        className={`${inputCls} mb-2 resize-y`}
+                      />
+                      <div className="flex items-center gap-1.5 mb-3">
+                        <span className="text-xs text-neutral-500 mr-1">
+                          Tagline
+                        </span>
+                        {(
+                          [
+                            ["justify", TextAlignJustifyIcon, "Justify"],
+                            ["left", TextAlignLeftIcon, "Left align"],
+                          ] as const
+                        ).map(([val, Icon, title]) => (
+                          <button
+                            key={val}
+                            type="button"
+                            title={title}
+                            aria-label={title}
+                            aria-pressed={taglineAlign === val}
+                            onClick={() => setTaglineAlign(val)}
+                            className={`flex items-center justify-center w-9 h-9 rounded border transition-colors ${
+                              taglineAlign === val
+                                ? "border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-300"
+                                : "border-neutral-300 dark:border-neutral-600 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-300"
+                            }`}
+                          >
+                            <Icon size={18} />
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
                   <TagsField
                     value={tags}
                     onChange={setTags}
                     className={`${tagsCls} mb-3`}
                   />
-                  <input
-                    type="text"
-                    value={venueImg}
-                    onChange={(e) => setVenueImg(e.target.value)}
-                    placeholder="Logo: /public file (tcc.webp) or image URL"
-                    className={`${inputCls} mb-2`}
-                  />
-                  <div className="flex items-center gap-2 mb-2">
-                    <input
-                      type="number"
-                      value={venueImgWidth}
-                      onChange={(e) => {
-                        setVenueImgWidth(e.target.value);
-                        liveLogo(e.target.value, venueImgOffsetY);
-                      }}
-                      onBlur={() => setCommittedImgWidth(venueImgWidth)}
-                      min={0}
-                      step={1}
-                      placeholder="Logo width px"
-                      className={`${inputCls} min-w-0`}
-                    />
-                    <input
-                      type="number"
-                      value={venueImgOffsetY}
-                      onChange={(e) => {
-                        setVenueImgOffsetY(e.target.value);
-                        liveLogo(venueImgWidth, e.target.value);
-                      }}
-                      onBlur={() => setCommittedOffsetY(venueImgOffsetY)}
-                      step={1}
-                      placeholder="Y offset px"
-                      title="Logo vertical offset — negative moves up, positive down"
-                      className={`${inputCls} min-w-0`}
-                    />
-                    <label className="flex items-center gap-1.5 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer shrink-0">
+                  {!isClean && (
+                    <>
                       <input
-                        type="checkbox"
-                        checked={centerLogo}
-                        onChange={(e) => setCenterLogo(e.target.checked)}
-                        className="rounded"
+                        type="text"
+                        value={venueImg}
+                        onChange={(e) => setVenueImg(e.target.value)}
+                        placeholder="Logo: /public file (tcc.webp) or image URL"
+                        className={`${inputCls} mb-2`}
                       />
-                      <span className="text-xs">Center</span>
-                    </label>
-                  </div>
-                  <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer mb-1.5">
-                    <input
-                      type="checkbox"
-                      checked={hideDetails}
-                      onChange={(e) => setHideDetails(e.target.checked)}
-                      className="rounded"
-                    />
-                    <span>Hide details</span>
-                  </label>
+                      <div className="flex items-center gap-2 mb-2">
+                        <input
+                          type="number"
+                          value={venueImgWidth}
+                          onChange={(e) => {
+                            setVenueImgWidth(e.target.value);
+                            liveLogo(e.target.value, venueImgOffsetY);
+                          }}
+                          onBlur={() => setCommittedImgWidth(venueImgWidth)}
+                          min={0}
+                          step={1}
+                          placeholder="Logo width px"
+                          className={`${inputCls} min-w-0`}
+                        />
+                        <input
+                          type="number"
+                          value={venueImgOffsetY}
+                          onChange={(e) => {
+                            setVenueImgOffsetY(e.target.value);
+                            liveLogo(venueImgWidth, e.target.value);
+                          }}
+                          onBlur={() => setCommittedOffsetY(venueImgOffsetY)}
+                          step={1}
+                          placeholder="Y offset px"
+                          title="Logo vertical offset — negative moves up, positive down"
+                          className={`${inputCls} min-w-0`}
+                        />
+                        <label className="flex items-center gap-1.5 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer shrink-0">
+                          <input
+                            type="checkbox"
+                            checked={centerLogo}
+                            onChange={(e) => setCenterLogo(e.target.checked)}
+                            className="rounded"
+                          />
+                          <span className="text-xs">Center</span>
+                        </label>
+                      </div>
+                      <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer mb-1.5">
+                        <input
+                          type="checkbox"
+                          checked={hideDetails}
+                          onChange={(e) => setHideDetails(e.target.checked)}
+                          className="rounded"
+                        />
+                        <span>Hide details</span>
+                      </label>
+                    </>
+                  )}
                   {isSingle ? (
                     <>
                       <input
@@ -2186,53 +2215,61 @@ function PosterEditor({
                         placeholder={`Doors open at ${soloShow?.doorTime || "7PM"}`}
                         className={`${inputCls} mb-2`}
                       />
-                      <ScaleSlider
-                        label="Location size"
-                        value={scale}
-                        onChange={setScale}
-                      />
+                      {!isClean && (
+                        <>
+                          <ScaleSlider
+                            label="Location size"
+                            value={scale}
+                            onChange={setScale}
+                          />
+                        </>
+                      )}
                     </>
                   ) : (
                     <>
-                      <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer mb-1.5">
-                        <input
-                          type="checkbox"
-                          checked={showDoors}
-                          onChange={(e) => setShowDoors(e.target.checked)}
-                          className="rounded"
-                        />
-                        <span>Show door times on pamphlet</span>
-                      </label>
-                      <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer mb-1.5">
-                        <input
-                          type="checkbox"
-                          checked={showQr}
-                          onChange={(e) => setShowQr(e.target.checked)}
-                          className="rounded"
-                        />
-                        <span>Show QR code on pamphlet</span>
-                      </label>
-                      <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer mb-4">
-                        <input
-                          type="checkbox"
-                          checked={pinTopRsvp}
-                          onChange={(e) => setPinTopRsvp(e.target.checked)}
-                          className="rounded"
-                        />
-                        <span>Pin RSVP link to top</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={rsvpLabel}
-                        onChange={(e) => setRsvpLabel(e.target.value)}
-                        placeholder="RSVP label"
-                        className={`${inputCls} mb-4`}
-                      />
-                      <ScaleSlider
-                        label="Schedule size"
-                        value={scale}
-                        onChange={setScale}
-                      />
+                      {!isClean && (
+                        <>
+                          <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer mb-1.5">
+                            <input
+                              type="checkbox"
+                              checked={showDoors}
+                              onChange={(e) => setShowDoors(e.target.checked)}
+                              className="rounded"
+                            />
+                            <span>Show door times on pamphlet</span>
+                          </label>
+                          <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer mb-1.5">
+                            <input
+                              type="checkbox"
+                              checked={showQr}
+                              onChange={(e) => setShowQr(e.target.checked)}
+                              className="rounded"
+                            />
+                            <span>Show QR code on pamphlet</span>
+                          </label>
+                          <label className="flex items-center gap-2 text-sm text-neutral-700 dark:text-neutral-300 cursor-pointer mb-4">
+                            <input
+                              type="checkbox"
+                              checked={pinTopRsvp}
+                              onChange={(e) => setPinTopRsvp(e.target.checked)}
+                              className="rounded"
+                            />
+                            <span>Pin RSVP link to top</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={rsvpLabel}
+                            onChange={(e) => setRsvpLabel(e.target.value)}
+                            placeholder="RSVP label"
+                            className={`${inputCls} mb-4`}
+                          />
+                          <ScaleSlider
+                            label="Schedule size"
+                            value={scale}
+                            onChange={setScale}
+                          />
+                        </>
+                      )}
                       <div className="space-y-3 mb-4">
                         {group.map((g) => {
                           const slug = g.show!.slug;
@@ -2268,40 +2305,46 @@ function PosterEditor({
                                   {g.show!.city}, {g.show!.region}
                                 </span>
                               </label>
-                              <input
-                                type="text"
-                                value={dateLabels[slug] ?? ""}
-                                onChange={(e) =>
-                                  setDateLabels((prev) => ({
-                                    ...prev,
-                                    [slug]: e.target.value,
-                                  }))
-                                }
-                                onFocus={() => setDateFocus(slug)}
-                                onBlur={() => setDateFocus(null)}
-                                disabled={!isIncluded}
-                                placeholder={formatEventDateShort(g.show!.date)}
-                                className={`${subInputCls} ${dateBad ? "ring-1 ring-amber-500 border-amber-500" : ""}`}
-                              />
-                              {dateBad && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setDateLabels((prev) => ({
-                                      ...prev,
-                                      [slug]: realignDate(
-                                        prev[slug] ?? "",
-                                        g.show!.date,
-                                      ),
-                                    }))
-                                  }
-                                  title="Fix to match the real date"
-                                  className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-500 hover:underline"
-                                >
-                                  <WarningIcon size={12} weight="fill" />
-                                  Should be {formatEventDateShort(g.show!.date)}
-                                  . Fix
-                                </button>
+                              {!isClean && (
+                                <>
+                                  <input
+                                    type="text"
+                                    value={dateLabels[slug] ?? ""}
+                                    onChange={(e) =>
+                                      setDateLabels((prev) => ({
+                                        ...prev,
+                                        [slug]: e.target.value,
+                                      }))
+                                    }
+                                    onFocus={() => setDateFocus(slug)}
+                                    onBlur={() => setDateFocus(null)}
+                                    disabled={!isIncluded}
+                                    placeholder={formatEventDateShort(
+                                      g.show!.date,
+                                    )}
+                                    className={`${subInputCls} ${dateBad ? "ring-1 ring-amber-500 border-amber-500" : ""}`}
+                                  />
+                                  {dateBad && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setDateLabels((prev) => ({
+                                          ...prev,
+                                          [slug]: realignDate(
+                                            prev[slug] ?? "",
+                                            g.show!.date,
+                                          ),
+                                        }))
+                                      }
+                                      title="Fix to match the real date"
+                                      className="flex items-center gap-1 text-[11px] text-amber-600 dark:text-amber-500 hover:underline"
+                                    >
+                                      <WarningIcon size={12} weight="fill" />
+                                      Should be{" "}
+                                      {formatEventDateShort(g.show!.date)}. Fix
+                                    </button>
+                                  )}
+                                </>
                               )}
                               <input
                                 type="text"
@@ -2336,67 +2379,69 @@ function PosterEditor({
                           );
                         })}
                       </div>
-                      <div className="border-t border-neutral-300 dark:border-neutral-600 pt-3 mb-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs tracking-widest text-neutral-600 dark:text-neutral-400 uppercase">
-                            Placeholder dates
-                          </span>
-                          <button
-                            onClick={() =>
-                              setPlaceholders((prev) => [
-                                ...prev,
-                                { date: "", label: "" },
-                              ])
-                            }
-                            className="text-xs text-indigo-500 hover:text-indigo-400 transition-colors"
-                          >
-                            + Add slot
-                          </button>
-                        </div>
-                        {placeholders.map((ph, i) => (
-                          <div key={i} className="flex gap-2 mb-2">
-                            <input
-                              type="date"
-                              value={ph.date}
-                              onChange={(e) =>
-                                setPlaceholders((prev) =>
-                                  prev.map((p, j) =>
-                                    j === i
-                                      ? { ...p, date: e.target.value }
-                                      : p,
-                                  ),
-                                )
-                              }
-                              className="flex-[3] px-2 py-1 text-xs rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-neutral-300 dark:focus:ring-neutral-600"
-                            />
-                            <input
-                              type="text"
-                              value={ph.label}
-                              onChange={(e) =>
-                                setPlaceholders((prev) =>
-                                  prev.map((p, j) =>
-                                    j === i
-                                      ? { ...p, label: e.target.value }
-                                      : p,
-                                  ),
-                                )
-                              }
-                              placeholder="TBA"
-                              className="flex-[4] px-2 py-1 text-xs rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-neutral-300 dark:focus:ring-neutral-600"
-                            />
+                      {!isClean && (
+                        <div className="border-t border-neutral-300 dark:border-neutral-600 pt-3 mb-4">
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="text-xs tracking-widest text-neutral-600 dark:text-neutral-400 uppercase">
+                              Placeholder dates
+                            </span>
                             <button
                               onClick={() =>
-                                setPlaceholders((prev) =>
-                                  prev.filter((_, j) => j !== i),
-                                )
+                                setPlaceholders((prev) => [
+                                  ...prev,
+                                  { date: "", label: "" },
+                                ])
                               }
-                              className="text-xs text-neutral-600 dark:text-neutral-400 hover:text-red-500 transition-colors px-1"
+                              className="text-xs text-indigo-500 hover:text-indigo-400 transition-colors"
                             >
-                              ✕
+                              + Add slot
                             </button>
                           </div>
-                        ))}
-                      </div>
+                          {placeholders.map((ph, i) => (
+                            <div key={i} className="flex gap-2 mb-2">
+                              <input
+                                type="date"
+                                value={ph.date}
+                                onChange={(e) =>
+                                  setPlaceholders((prev) =>
+                                    prev.map((p, j) =>
+                                      j === i
+                                        ? { ...p, date: e.target.value }
+                                        : p,
+                                    ),
+                                  )
+                                }
+                                className="flex-[3] px-2 py-1 text-xs rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-neutral-300 dark:focus:ring-neutral-600"
+                              />
+                              <input
+                                type="text"
+                                value={ph.label}
+                                onChange={(e) =>
+                                  setPlaceholders((prev) =>
+                                    prev.map((p, j) =>
+                                      j === i
+                                        ? { ...p, label: e.target.value }
+                                        : p,
+                                    ),
+                                  )
+                                }
+                                placeholder="TBA"
+                                className="flex-[4] px-2 py-1 text-xs rounded border border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-neutral-300 dark:focus:ring-neutral-600"
+                              />
+                              <button
+                                onClick={() =>
+                                  setPlaceholders((prev) =>
+                                    prev.filter((_, j) => j !== i),
+                                  )
+                                }
+                                className="text-xs text-neutral-600 dark:text-neutral-400 hover:text-red-500 transition-colors px-1"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -2473,7 +2518,37 @@ function PosterEditor({
               ref={previewRef}
               className={`flex-1 flex overflow-hidden ${readOnly ? "justify-center" : "justify-end"}`}
             >
-              {isSingle && soloShow ? (
+              {isClean ? (
+                <div
+                  className="h-full max-w-full shrink-0"
+                  style={{ aspectRatio: posterAspect("pdf") }}
+                >
+                  {isSingle && soloShow ? (
+                    <PosterClean
+                      city={soloShow.city}
+                      region={soloShow.region}
+                      venue={soloShow.venue ?? undefined}
+                      venueLabel={venueLabels[soloSlug] || undefined}
+                      posterLine={posterLines[soloSlug] || undefined}
+                      address={soloShow.address ?? undefined}
+                      hideHost={!!soloShow.hideHost}
+                      date={soloShow.date}
+                      doorTime={soloShow.doorTime}
+                      doorLabel={doorLabels[soloSlug] || undefined}
+                      tags={tags.trim() || POSTER_TAG}
+                      slug={soloSlug}
+                      showQr
+                      photoSrc={resolveImgSrc(bgImg) || undefined}
+                    />
+                  ) : (
+                    <PosterClean
+                      {...cleanShows}
+                      tags={tags.trim() || POSTER_TAG}
+                      showQr
+                    />
+                  )}
+                </div>
+              ) : isSingle && soloShow ? (
                 <Poster
                   slug={soloSlug}
                   date={soloShow.date}
@@ -3831,7 +3906,8 @@ function ShowGroupCard({
               )}
               {rsvpCounts && (
                 <p className="text-xs text-neutral-500 mt-1">
-                  {rsvpCounts.responses} response{rsvpCounts.responses === 1 ? "" : "s"} &middot;{" "}
+                  {rsvpCounts.responses} response
+                  {rsvpCounts.responses === 1 ? "" : "s"} &middot;{" "}
                   {rsvpCounts.attending} attending
                 </p>
               )}
