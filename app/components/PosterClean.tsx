@@ -57,16 +57,15 @@ export default function PosterClean({
     .filter(Boolean)
     .join(", ");
   const venueLine = posterLine?.trim() || venueLabel?.trim() || venue?.trim() || "";
-  const addressLine = address?.trim() || "";
+  const streetLine = address?.trim() || "";
+  const addressLine = [streetLine, cityLine].filter(Boolean).join(", ");
   const tagLine = tags?.trim() || "";
-  const showCity = !!cityLine || !!invite;
   const showVenue = !hideHost && (!!venueLine || !!invite);
   const showAddress = !hideHost && (!!addressLine || !!invite);
   const dateLine = date ? formatEventDate(date) : "";
   const doorsLine = date ? getDoorLabel({ doorLabel, doorTime }) : "";
-  const { city: cityFit, venue: venueFit, address: addressFit } = fitBand(cityLine, dateLine, venueLine, doorsLine, addressLine);
+  const fit = fitBand(dateLine, venueLine, doorsLine, addressLine);
   const cellStyle = (r: number) => (r < 1 ? { fontSize: `calc(var(--pc-text) * ${r})` } : undefined);
-  const cityStyle = cityFit.ratio < 1 ? { fontSize: `calc(4.25cqw * ${cityFit.ratio})` } : undefined;
   const withQr = !!date && showQr !== false;
   const rsvpPath = slug ? `/rsvp/${slug}` : "/rsvp";
   const qr = qrSrc ?? `/api/qr?d=${encodeURIComponent(rsvpPath)}`;
@@ -93,33 +92,29 @@ export default function PosterClean({
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
-        {(showCity || date || invite) && (
-          <div className="pc-row">
-            {showCity && (
-              <p className={cityFit.wrap ? "pc-city pc-wrap" : "pc-city"} style={cityStyle}>
-                <Field value={cityLine} placeholder="Your city" invite={invite} />
-              </p>
-            )}
-            {(date || invite) && <p className="pc-right pc-date">{dateLine || null}</p>}
-          </div>
-        )}
-        {(showVenue || date || invite) && (
-          <div className="pc-row">
+        <div className="pc-cols">
+          <div className="pc-left">
             {showVenue && (
-              <p className={venueFit.wrap ? "pc-venue pc-wrap" : "pc-venue"} style={cellStyle(venueFit.ratio)}>
+              <p className="pc-venue" style={cellStyle(fit.venue)}>
                 <Field value={venueLine} placeholder="Your venue" invite={invite} />
               </p>
             )}
-            {(date || invite) && <p className="pc-right">{doorsLine || null}</p>}
+            {showAddress && (
+              <p className="pc-address" style={cellStyle(fit.address)}>
+                {streetLine && <>{streetLine}</>}
+                {streetLine && cityLine && ", "}
+                {cityLine && <>{cityLine}</>}
+                {!streetLine && !cityLine && invite && <span className="pc-chip">Your address</span>}
+              </p>
+            )}
           </div>
-        )}
-        {showAddress && (
-          <div className="pc-row">
-            <p className="pc-address" style={{ ...cellStyle(addressFit.ratio), whiteSpace: addressFit.wrap ? "normal" : "nowrap" }}>
-              <Field value={addressLine} placeholder="Street address" invite={invite} />
-            </p>
-          </div>
-        )}
+          {(date || invite) && (
+            <div className="pc-right-col">
+              <p className="pc-right pc-date">{dateLine || null}</p>
+              <p className="pc-right">{doorsLine || null}</p>
+            </div>
+          )}
+        </div>
         {withQr && (
           <div className="pc-qr">
             <img className="pc-qr-img" src={qr} alt="" />
