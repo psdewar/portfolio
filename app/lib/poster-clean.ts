@@ -23,9 +23,9 @@ export const POSTER_CLEAN_CSS = `
 .pc-city { margin-left: -0.0438em; font-weight: 800; font-size: 4.25cqw; line-height: 1; color: var(--band-text); white-space: nowrap; }
 .pc-venue { margin: 0.4cqw 0 0 -0.0206em; font-weight: 500; font-size: var(--pc-text); line-height: 1.6; color: var(--band-text); }
 .pc-address { margin: 0 0 0 -0.0428em; font-weight: 500; font-size: var(--pc-text); line-height: 1.6; color: var(--band-muted); }
-.pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: flex; flex-direction: column; align-items: center; padding: 1cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
-.pc-qr-img { display: block; width: 13cqw; height: 13cqw; }
-.pc-qr-cap { margin-top: 0.6cqw; font-weight: 500; font-size: var(--pc-text); line-height: 1.2; color: var(--ink); white-space: nowrap; }
+.pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: max-content; padding: 0 0.9cqw 1.4cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
+.pc-qr-img { display: block; width: 0; min-width: 100%; aspect-ratio: 1; }
+.pc-qr-cap { margin-top: -1.36cqw; text-align: center; font-weight: 500; font-size: var(--pc-text); line-height: 1.2; color: var(--ink); white-space: nowrap; }
 .pc-chip { display: inline-block; line-height: 1; padding: 0 1.2cqw; border-radius: 0.8cqw; background: rgba(255,255,255,0.10); border: 0.15cqw dashed rgba(255,255,255,0.45); color: inherit; }
 .pc-city .pc-chip { margin-left: 0.0438em; }
 .pc-venue .pc-chip { margin-left: 0.0206em; }
