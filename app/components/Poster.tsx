@@ -747,15 +747,17 @@ function Poster({
                       <span className="fill-in">Venue or address</span>
                     </div>
                   ) : null}
-                  <div className="detail-value">
-                    {invite ? (
-                      <>
-                        Doors open at <span className="fill-in">{doorTime || "7PM"}</span>
-                      </>
-                    ) : (
-                      doorsOpen || getDoorLabel({ doorLabel, doorTime })
-                    )}
-                  </div>
+                  {!preview && (
+                    <div className="detail-value">
+                      {invite ? (
+                        <>
+                          Doors open at <span className="fill-in">{doorTime || "7PM"}</span>
+                        </>
+                      ) : (
+                        doorsOpen || getDoorLabel({ doorLabel, doorTime })
+                      )}
+                    </div>
+                  )}
                 </div>
                 {showQr && (
                   <div className="qr-section">
