@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useShared, useSubmitLock } from "../FormStore";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { isEmailValid } from "../../lib/email";
@@ -30,7 +29,6 @@ export default function ConfirmForm({
   isPrivate = false,
   needsLocation = false,
   date: initialDate,
-  primary = true,
 }: {
   slug: string;
   sig: string;
@@ -38,27 +36,24 @@ export default function ConfirmForm({
   isPrivate?: boolean;
   needsLocation?: boolean;
   date: string;
-  // Only one instance of a mirrored pair talks to the availability API.
-  primary?: boolean;
 }) {
   const router = useRouter();
-  const [contact, setContact] = useShared<Contact>("contact", {
+  const [contact, setContact] = useState<Contact>({
     name: host.name,
     email: host.email,
     phone: host.phone,
   });
   const { name, email, phone } = contact;
-  const [date, setDate] = useShared("date", initialDate ?? "");
-  const [doorTime, setDoorTime] = useShared("doorTime", "");
-  const [loading, setLoading] = useShared("loading", false);
-  const [error, setError] = useShared("error", "");
-  const [open, setOpen] = useShared<string[] | null>("open", null);
-  const [blockers, setBlockers] = useShared("blockers", 0);
+  const [date, setDate] = useState(initialDate ?? "");
+  const [doorTime, setDoorTime] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [open, setOpen] = useState<string[] | null>(null);
+  const [blockers, setBlockers] = useState(0);
   const dateRowRef = useRef<HTMLDivElement>(null);
 
   const initialItems = host.items.filter((item) => SUPPORT_ITEMS.includes(item));
-  const [checked, setChecked] = useShared<Set<string>>(
-    "checked",
+  const [checked, setChecked] = useState<Set<string>>(
     new Set(host.items.length > 0 ? initialItems : DRAFT_DEFAULT_ITEMS),
   );
   const locked = host.items.filter((item) => SPECIAL_ITEMS.includes(item));
@@ -73,13 +68,13 @@ export default function ConfirmForm({
   };
   // Re-entry lock: disabled={loading} misses a same-frame double-tap, which would
   // promote the draft twice (two shows, two Eventbrite events). Set synchronously.
-  const submitting = useSubmitLock();
+  const submitting = useRef(false);
 
-  const [venue, setVenue] = useShared("venue", "");
-  const [address, setAddress] = useShared("address", "");
-  const [city, setCity] = useShared("city", "");
-  const [region, setRegion] = useShared("region", "");
-  const [country, setCountry] = useShared("country", "US");
+  const [venue, setVenue] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [region, setRegion] = useState("");
+  const [country, setCountry] = useState("US");
   const locRef = useRef<HTMLDivElement>(null);
   const mapsReady = useGoogleMaps();
 
@@ -104,7 +99,7 @@ export default function ConfirmForm({
   }, [needsLocation, mapsReady]);
 
   useEffect(() => {
-    if (!primary || !date) return;
+    if (!date) return;
     const controller = new AbortController();
     const params = new URLSearchParams({ slug, sig, date });
     if (needsLocation && city && region) {
@@ -120,7 +115,7 @@ export default function ConfirmForm({
       })
       .catch(() => {});
     return () => controller.abort();
-  }, [primary, slug, sig, date, needsLocation, venue, address, city, region, country]);
+  }, [slug, sig, date, needsLocation, venue, address, city, region, country]);
 
   const today = new Date().toISOString().slice(0, 10);
 

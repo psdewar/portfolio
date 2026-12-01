@@ -2,7 +2,7 @@
 
 import Poster from "../components/Poster";
 import { PAY_WHAT_YOU_CAN_TAG } from "../lib/poster-defaults";
-import { useShared } from "./FormStore";
+import { usePreview } from "./PosterPreview";
 import RequestForm from "./RequestForm";
 
 function splitLocation(raw: string) {
@@ -11,10 +11,9 @@ function splitLocation(raw: string) {
   return { city: raw.slice(0, i).trim(), region: raw.slice(i + 1).trim() };
 }
 
-// The poster previews the venue and city as they are typed into either form.
+// The poster previews the venue and city as they are typed into the form.
 export function PreviewPoster() {
-  const [organization] = useShared("organization", "");
-  const [location] = useShared("location", "");
+  const { organization, location } = usePreview();
   const { city, region } = splitLocation(location);
   return (
     <Poster
@@ -31,9 +30,9 @@ export function PreviewPoster() {
 
 const CHECKLIST_LIMIT = 4;
 
-export function BookForm({ id }: { id: string }) {
+export function BookForm() {
   return (
-    <div id={id} className="scroll-mt-6 rounded-lg bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900">
+    <div id="confirm-form" className="scroll-mt-6 rounded-lg bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900">
       <RequestForm itemLimit={CHECKLIST_LIMIT} />
     </div>
   );

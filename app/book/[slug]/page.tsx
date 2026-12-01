@@ -8,7 +8,6 @@ import { verifySlug } from "../../lib/confirm";
 import { PAY_WHAT_YOU_CAN_TAG } from "../../lib/poster-defaults";
 import BookLayout from "../BookLayout";
 import ConfirmForm from "./ConfirmForm";
-import { FormStoreProvider } from "../FormStore";
 import PosterScrollOverlay from "./PosterScrollOverlay";
 
 export async function generateMetadata({
@@ -102,8 +101,8 @@ export default async function ConfirmPage({
   const showsPublishNote = isShowDraft(show) && show.visibility !== "private";
   const hasSplit = host.items.includes("50/50 donation split");
 
-  const panel = (id: string, primary: boolean) => (
-    <div id={id} className="scroll-mt-6 rounded-lg bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900">
+  const panel = (
+    <div id="confirm-form" className="scroll-mt-6 rounded-lg bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900">
       <ConfirmForm
         slug={slug}
         sig={sig!}
@@ -111,7 +110,6 @@ export default async function ConfirmPage({
         isPrivate={show.visibility === "private"}
         needsLocation={needsLocation}
         date={show.date}
-        primary={primary}
       />
       {(showsPublishNote || hasSplit) && (
         <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
@@ -125,20 +123,17 @@ export default async function ConfirmPage({
   );
 
   return (
-    <FormStoreProvider>
-      <BookLayout
-        story
-        poster={
-          <>
-            {posterEl}
-            {show.visibility === "private" && !show.posterImg && (
-              <PosterScrollOverlay note={show.privateNote ?? undefined} inPromo={!show.hidePrivateNote} />
-            )}
-          </>
-        }
-        form={panel("confirm-form", true)}
-        formBottom={panel("confirm-form-bottom", false)}
-      />
-    </FormStoreProvider>
+    <BookLayout
+      story
+      poster={
+        <>
+          {posterEl}
+          {show.visibility === "private" && !show.posterImg && (
+            <PosterScrollOverlay note={show.privateNote ?? undefined} inPromo={!show.hidePrivateNote} />
+          )}
+        </>
+      }
+      form={panel}
+    />
   );
 }

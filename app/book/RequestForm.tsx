@@ -1,7 +1,7 @@
 "use client";
 
-import { type FormEvent } from "react";
-import { useShared, useSubmitLock } from "./FormStore";
+import { useRef, useState, type FormEvent } from "react";
+import { usePreview } from "./PosterPreview";
 import { requestBooking } from "./actions";
 import ContributionChecklist from "../components/ContributionChecklist";
 import { HONORARIUM_ITEM } from "../lib/sponsor";
@@ -16,16 +16,15 @@ import {
 } from "../components/booking/fields";
 
 export default function RequestForm({ itemLimit }: { itemLimit: number }) {
-  const [contact, setContact] = useShared<Contact>("contact", { name: "", email: "", phone: "" });
-  const [organization, setOrganization] = useShared("organization", "");
-  const [location, setLocation] = useShared("location", "");
-  const [dates, setDates] = useShared("dates", "");
-  const [notes, setNotes] = useShared("notes", "");
-  const [checked, setChecked] = useShared<Set<string>>("checked", new Set());
-  const [pending, setPending] = useShared("pending", false);
-  const [error, setError] = useShared("error", "");
-  const [sent, setSent] = useShared("sent", false);
-  const lock = useSubmitLock();
+  const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
+  const { organization, setOrganization, location, setLocation } = usePreview();
+  const [dates, setDates] = useState("");
+  const [notes, setNotes] = useState("");
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [sent, setSent] = useState(false);
+  const lock = useRef(false);
   const toggle = (item: string) =>
     setChecked((prev) => {
       const next = new Set(prev);

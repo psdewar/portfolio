@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import BookLayout from "./BookLayout";
 import { BookForm, PreviewPoster } from "./BookPair";
-import { FormStoreProvider } from "./FormStore";
+import { PosterPreviewProvider } from "./PosterPreview";
 
 export const metadata: Metadata = {
   title: { absolute: "Book Peyt Spencer" },
@@ -14,13 +14,12 @@ export const revalidate = 300;
 
 export default function BookPage() {
   return (
-    <FormStoreProvider>
+    <PosterPreviewProvider>
       <BookLayout
         poster={<PreviewPoster />}
-        form={<BookForm id="confirm-form" />}
-        formBottom={<BookForm id="confirm-form-bottom" />}
+        form={<BookForm />}
         bio
       />
-    </FormStoreProvider>
+    </PosterPreviewProvider>
   );
 }

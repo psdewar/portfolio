@@ -2,51 +2,28 @@
 
 import { useEffect, useState } from "react";
 
-// Floating bottom-right button: appears once the first target is scrolled past and no target
-// is on screen; jumps to the nearest one.
-export default function ScrollToTarget({ targetIds, label }: { targetIds: string[]; label: string }) {
-  const [visible, setVisible] = useState<string[]>([]);
-  const [pastFirst, setPastFirst] = useState(false);
-  const key = targetIds.join("|");
+// Floating bottom-right button: appears once the target is scrolled above the viewport and
+// hides while it is on screen.
+export default function ScrollToTarget({ targetId, label }: { targetId: string; label: string }) {
+  const [onScreen, setOnScreen] = useState(false);
+  const [pastTarget, setPastTarget] = useState(false);
 
   useEffect(() => {
-    const io = new IntersectionObserver((entries) => {
-      setVisible((prev) => {
-        const next = new Set(prev);
-        for (const e of entries) {
-          if (e.isIntersecting) next.add(e.target.id);
-          else next.delete(e.target.id);
-          if (!e.isIntersecting && e.target.id === targetIds[0]) setPastFirst(e.boundingClientRect.top < 0);
-        }
-        return [...next];
-      });
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      setOnScreen(e.isIntersecting);
+      if (!e.isIntersecting) setPastTarget(e.boundingClientRect.top < 0);
     });
-    for (const id of key.split("|")) {
-      const el = document.getElementById(id);
-      if (el) io.observe(el);
-    }
+    io.observe(el);
     return () => io.disconnect();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [targetId]);
 
-  const show = pastFirst && visible.length === 0;
+  const show = pastTarget && !onScreen;
 
   const go = () => {
-    const mid = window.innerHeight / 2;
-    let best: HTMLElement | null = null;
-    let bestDist = Infinity;
-    for (const id of targetIds) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      const dist = Math.abs((r.top + r.bottom) / 2 - mid);
-      if (dist < bestDist) {
-        best = el;
-        bestDist = dist;
-      }
-    }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    best?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    document.getElementById(targetId)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
 
   return (

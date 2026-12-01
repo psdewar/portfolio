@@ -21,17 +21,14 @@ const CAPTIONS: Record<string, string> = {
   "concert-ftgu-intro": "Lyle, WA · Guest appearance",
 };
 
-// `form` and `formBottom` mirror one another (ids confirm-form and confirm-form-bottom); the poster pins beside the first.
 export default async function BookLayout({
   poster,
   form,
-  formBottom,
   bio = false,
   story = false,
 }: {
   poster: ReactNode;
   form: ReactNode;
-  formBottom: ReactNode;
   bio?: boolean;
   story?: boolean;
 }) {
@@ -121,10 +118,9 @@ export default async function BookLayout({
           {form}
           <StopsWall />
           {story && <StorySection />}
-          {formBottom}
         </div>
       </div>
-      <ScrollToTarget targetIds={["confirm-form", "confirm-form-bottom"]} label="Book me for an hour" />
+      <ScrollToTarget targetId="confirm-form" label="Book me for an hour" />
     </div>
   );
 }
