@@ -8,6 +8,7 @@ export type CleanPamphletShow = {
   venue?: string | null;
   venueLabel?: string | null;
   address?: string | null;
+  hideHost?: boolean | null;
   doorTime?: string | null;
   doorLabel?: string | null;
   doorsOpen?: string | null;
@@ -21,6 +22,7 @@ export type CleanShowsProps = Pick<
   | "venue"
   | "posterLine"
   | "address"
+  | "hideHost"
   | "doorTime"
   | "doorLabel"
   | "nights"
@@ -28,13 +30,14 @@ export type CleanShowsProps = Pick<
 >;
 
 const venueOverride = (s: CleanPamphletShow): string => {
+  if (s.hideHost) return "";
   const label = s.venueLabel ? collapseLines(s.venueLabel).trim() : "";
   return label && label !== getPosterLocationText(s) ? label : "";
 };
 
 const venueKey = (s: CleanPamphletShow): string =>
   venueOverride(s) ||
-  [s.venue, s.city, s.region]
+  [s.hideHost ? "" : s.venue, s.city, s.region]
     .map((p) => (p ?? "").trim().toLowerCase())
     .join("|");
 
@@ -66,7 +69,9 @@ export function cleanShowsProps(
         ...(rest.length
           ? { dates: [head.date, ...rest.map((s) => s.date)] }
           : {}),
-        venue: venueOverride(head) || head.venue?.trim() || "",
+        venue: head.hideHost
+          ? ""
+          : venueOverride(head) || head.venue?.trim() || "",
         city: head.city,
         region: head.region,
       })),
@@ -76,9 +81,10 @@ export function cleanShowsProps(
     date: first.date,
     city: first.city,
     region: first.region,
-    venue: first.venue ?? undefined,
+    venue: first.hideHost ? undefined : (first.venue ?? undefined),
     posterLine: venueOverride(first) || undefined,
-    address: first.address ?? undefined,
+    address: first.hideHost ? undefined : (first.address ?? undefined),
+    ...(first.hideHost ? { hideHost: true } : {}),
     ...doorsOf(first, doorsOpenOverride),
     ...(sorted.length > 1
       ? {

@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { POSTER_CLEAN_CSS, fitBand, PC_MAX_LEG_ROWS, PC_ALL_DATES_LINE, SUBTITLE_LINE_1, SUBTITLE_LINE_2 } from "../lib/poster-clean";
+import { POSTER_CLEAN_CSS, fitBand, planCityPlacement, PC_MAX_LEG_ROWS, PC_ALL_DATES_LINE, SUBTITLE_LINE_1, SUBTITLE_LINE_2 } from "../lib/poster-clean";
 import { posterAspect } from "../lib/poster-formats";
 import { formatEventDate, formatEventDates, formatMonthDayLong } from "../lib/dates";
 import { getDoorLabel } from "../lib/shows-shared";
@@ -75,12 +75,10 @@ export default function PosterClean({
   const rawStreet = address?.trim() || "";
   const leadNum = (v: string) => v.match(/^\d+/)?.[0];
   const venueIsStreet = !invite && !!leadNum(rawVenue) && (!rawStreet || leadNum(rawStreet) === leadNum(rawVenue));
-  const venueLine = venueIsStreet ? rawStreet || rawVenue : rawVenue;
-  const streetLine = venueIsStreet ? "" : rawStreet;
-  const addressLine = [streetLine, cityLine].filter(Boolean).join(", ");
+  const venueLine = hideHost ? cityLine : venueIsStreet ? rawStreet || rawVenue : rawVenue;
+  const streetLine = hideHost || venueIsStreet ? "" : rawStreet;
   const tagLine = tags?.trim() || "";
-  const showVenue = !hideHost && (!!venueLine || !!invite);
-  const showAddress = !hideHost && (!!addressLine || !!invite);
+  const showVenue = !!venueLine || (!hideHost && !!invite);
   const nightList = nights && nights.length >= 2 ? [...nights].sort((x, y) => x.date.localeCompare(y.date)) : null;
   const nightDoors = (n: PosterNight) => (n.doorLabel || n.doorTime ? (n.doorLabel || `Doors ${n.doorTime}`).replace(/^doors open at (.+)$/i, "Doors $1") : "");
   const mixedDoors = !!nightList && new Set(nightList.map((n) => (n.doorLabel || n.doorTime ? getDoorLabel(n) : ""))).size > 1;
@@ -91,7 +89,13 @@ export default function PosterClean({
   const rightLen = nightRows.length
     ? Math.max(...nightRows.map((r) => r.date.length)) + Math.max(...nightRows.map((r) => r.doors.length)) + 3
     : Math.max(dateLine.length, doorsLine.length);
-  const fit = fitBand(rightLen, nightRows.length ? nightRows.length : 1, venueLine, streetLine, cityLine);
+  const rightRowCount = nightRows.length || (date || nightList ? (doorsLine ? 2 : 1) : 0);
+  const autoPlan = !invite && !hideHost && !!cityLine && !!rightRowCount ? planCityPlacement(rightLen, rightRowCount, venueLine, streetLine, cityLine) : null;
+  const cityToRight = autoPlan === "right";
+  const addressLine = hideHost ? "" : [streetLine, cityToRight ? "" : cityLine].filter(Boolean).join(", ");
+  const showAddress = !hideHost && (!!addressLine || !!invite);
+  const twoColForced = autoPlan === "left" || autoPlan === "right";
+  const fit = twoColForced ? { stacked: false, venue: 1, address: 1 } : fitBand(rightLen, nightRows.length ? nightRows.length : 1, venueLine, streetLine, hideHost ? "" : cityLine);
   const cellStyle = (r: number) => (r < 1 ? { fontSize: `calc(var(--pc-text) * ${r})` } : undefined);
   const leg = shows && shows.length >= 2 ? shows : null;
   const overflow = !!leg && leg.length > PC_MAX_LEG_ROWS;
@@ -147,14 +151,14 @@ export default function PosterClean({
               )}
               {showAddress && (
                 <p className="pc-address" style={cellStyle(fit.address)}>
-                  {streetLine && (cityLine ? `${streetLine},` : streetLine)}
-                  {streetLine && cityLine && " "}
-                  {cityLine && <span className="pc-city-part">{cityLine}</span>}
+                  {streetLine && (cityLine && !cityToRight ? `${streetLine},` : streetLine)}
+                  {streetLine && cityLine && !cityToRight && " "}
+                  {cityLine && !cityToRight && <span className="pc-city-part">{cityLine}</span>}
                   {!streetLine && !cityLine && invite && <span className="pc-chip">Your address</span>}
                 </p>
               )}
             </div>
-            {(date || nightList || invite) && (
+            {(date || nightList || invite || cityToRight) && (
               <div className="pc-right-col">
                 {nightRows.length ? (
                   <div className="pc-nights">
@@ -171,6 +175,7 @@ export default function PosterClean({
                     {doorsLine && <p className="pc-right">{doorsLine}</p>}
                   </>
                 )}
+                {cityToRight && <p className="pc-right">{cityLine}</p>}
               </div>
             )}
           </div>

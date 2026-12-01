@@ -10,6 +10,8 @@ const PC_CONTENT_W = 100 - 2 * 5.5;
 const PC_COLUMN_GAP = 4;
 const PC_ADV = 0.573;
 const PC_ADV_MEAN = 0.52;
+const PC_ADV_WRAP = 0.55;
+const PC_ADV_RIGHT = 0.49;
 const PC_MIN_RATIO = 0.8;
 const PC_QR_W = 22;
 const PC_QR_PAD_X = 0.9;
@@ -57,6 +59,33 @@ export function fitBand(rightLen: number, rightLines: number, venue: string, str
   return { stacked, ...shrinkToBudget(venue.length, street, city, PC_CONTENT_W, Math.max(2, PC_MAX_LEFT_LINES - rightLines)) };
 }
 
+const wrapLines = (text: string, width: number) => {
+  if (!text) return 0;
+  const charW = PC_ADV_WRAP * PC_TEXT;
+  let lines = 1;
+  let used = 0;
+  for (const word of text.split(/\s+/)) {
+    const w = word.length * charW;
+    const next = used ? used + charW + w : w;
+    if (used && next > width) {
+      lines += 1;
+      used = w;
+    } else used = next;
+  }
+  return lines;
+};
+
+export function planCityPlacement(rightLen: number, rightRows: number, venue: string, street: string, city: string): "left" | "right" | "stacked" {
+  const rightW = (len: number) => (len ? len * PC_ADV_RIGHT * PC_TEXT + PC_COLUMN_GAP : 0);
+  const leftW = PC_CONTENT_W - rightW(rightLen);
+  const whole = street ? `${street}, ${city}` : city;
+  const addrLines = wrapLines(whole, leftW) === 1 ? 1 : wrapLines(street, leftW) + 1;
+  if (rightRows <= PC_MAX_LEFT_LINES && wrapLines(venue, leftW) + addrLines <= 3) return "left";
+  const leftW2 = PC_CONTENT_W - rightW(Math.max(rightLen, city.length));
+  if (rightRows + 1 <= PC_MAX_LEFT_LINES && wrapLines(venue, leftW2) + wrapLines(street, leftW2) <= PC_MAX_LEFT_LINES) return "right";
+  return "stacked";
+}
+
 export const PC_MAX_LEG_ROWS = 4;
 export const PC_ALL_DATES_LINE = "All dates at peytspencer.com/rsvp";
 
@@ -91,6 +120,9 @@ export const POSTER_CLEAN_CSS = `
 .pc-stacked .pc-nights { justify-content: start; }
 .pc-stacked .pc-nights-date { text-align: left; margin-left: -0.0206em; }
 .pc-stacked .pc-nights-doors { text-align: left; margin-right: 0; }
+.pc-nights + .pc-right { margin-top: calc(var(--pc-text) * 0.35); }
+.pc-stacked .pc-right-col { flex-wrap: wrap; column-gap: 2cqw; }
+.pc-stacked .pc-nights + .pc-right { flex-basis: 100%; text-align: left; margin-left: -0.0206em; margin-right: 0; }
 .pc-stacked .pc-right + .pc-right { margin-top: 0; margin-left: 0; margin-right: -0.0549em; }
 .pc-venue { margin-left: -0.0206em; font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-text); text-wrap: balance; }
 .pc-address { margin-left: -0.0428em; margin-top: calc(var(--pc-text) * 0.35); font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-muted); }

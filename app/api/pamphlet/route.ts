@@ -238,7 +238,7 @@ export async function GET(request: NextRequest) {
 
   type PamphletShow = Pick<
     Show,
-    "date" | "city" | "region" | "venue" | "venueLabel" | "doorTime" | "doorLabel" | "address"
+    "date" | "city" | "region" | "venue" | "venueLabel" | "doorTime" | "doorLabel" | "address" | "hideHost"
   > & { dateLabel?: string | null; doorsOpen?: string | null };
 
   type ShowOverride = {

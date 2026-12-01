@@ -1542,6 +1542,7 @@ function PosterEditor({
           venue: g.show!.venue,
           venueLabel: venueLabels[g.show!.slug] || undefined,
           address: g.show!.address,
+          hideHost: g.show!.hideHost,
           doorTime: g.show!.doorTime,
           doorLabel: g.show!.doorLabel,
           doorsOpen: doorsByShow[g.show!.slug],
