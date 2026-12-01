@@ -96,18 +96,17 @@ export default async function BookLayout({
 
       <div className="flex flex-col gap-10 split:flex-row-reverse split:items-start split:gap-12">
         <PosterPanel>{poster}</PosterPanel>
-        <div className="min-w-0 split:w-[min(36rem,52%)] split:flex-none">{form}</div>
-      </div>
-
-      <div className="flex min-w-0 flex-col gap-10 pb-[max(2rem,var(--player-h,0px))] split:w-[min(36rem,52%)]">
-        {bio && (
-          <p className="text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-            {BIO} <StoryLink paragraphs={paragraphs} label="Read more about me" />
-          </p>
-        )}
-        <StopsWall />
-        {story && <StorySection />}
-        {formBottom}
+        <div className="flex min-w-0 flex-col gap-10 pb-[max(2rem,var(--player-h,0px))] split:w-[min(36rem,52%)] split:flex-none">
+          {form}
+          {bio && (
+            <p className="text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
+              {BIO} <StoryLink paragraphs={paragraphs} label="Read more about me" />
+            </p>
+          )}
+          <StopsWall />
+          {story && <StorySection />}
+          {formBottom}
+        </div>
       </div>
       <ScrollToTarget targetIds={["confirm-form", "confirm-form-bottom"]} label="Book me for an hour" />
     </div>
