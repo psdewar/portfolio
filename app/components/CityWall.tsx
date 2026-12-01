@@ -28,7 +28,7 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
         style={bebas}
       >
         {cities.map((c, i) => (
-          <li key={c.name} className="flex min-h-11 items-center">
+          <li key={c.name} className="flex min-h-11 items-center text-neutral-700 dark:text-neutral-300">
             {c.items.length > 0 ? (
               <button
                 type="button"

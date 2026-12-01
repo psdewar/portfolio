@@ -112,13 +112,11 @@ export default async function BookLayout({
 
       <VideoRow clips={clips} />
 
-      <div className="flex flex-col gap-10 split:flex-row-reverse split:items-start split:gap-12">
-        <PosterPanel>{poster}</PosterPanel>
-        <div className="flex min-w-0 flex-col gap-10 pb-[max(2rem,var(--player-h,0px))] split:w-[min(36rem,52%)] split:flex-none">
-          {form}
-          <StopsWall />
-          {story && <StorySection />}
-        </div>
+      <div className="grid gap-10 pb-[max(2rem,var(--player-h,0px))] split:grid-cols-[min(36rem,52%)_minmax(0,1fr)] split:grid-rows-[auto_1fr] split:gap-x-12">
+        <div className="split:col-start-2 split:row-start-1"><PosterPanel>{poster}</PosterPanel></div>
+        <div className="min-w-0 split:col-start-1 split:row-span-2 split:row-start-1">{form}</div>
+        <div className="min-w-0 split:col-start-2 split:row-start-2 split:max-w-[calc((100dvh-3rem)*0.7727)]"><StopsWall /></div>
+        {story && <div className="min-w-0 split:col-span-2"><StorySection /></div>}
       </div>
       <ScrollToTarget targetId="confirm-form" label="Book me for an hour" />
     </div>
