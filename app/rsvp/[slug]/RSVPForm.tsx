@@ -732,6 +732,10 @@ export default function RSVPForm({
                     )}
                   </li>
                 </ul>
+
+                <p className="leading-snug text-[color:var(--z-fg3)]" style={{ fontSize: TYPE.body }}>
+                  My Path of Growth and the Principles That Connect Us
+                </p>
               </div>
             )}
           </div>
