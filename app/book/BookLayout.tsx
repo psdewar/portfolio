@@ -8,7 +8,7 @@ import { getTourCounts } from "../lib/shows";
 import { storyParagraphs } from "../data/story";
 import VideoRow, { type RowClip } from "../components/VideoRow";
 import { ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
-import { ACCENT_BG, ACCENT_TEXT, BOOK_CTA } from "./book-tokens";
+import { ACCENT_BG, ACCENT_TEXT, BOOK_CTA, CONTROL_RADIUS } from "./book-tokens";
 import PosterPanel from "./PosterPanel";
 
 const BIO =
@@ -100,7 +100,7 @@ export default async function BookLayout({
             <div className="mt-6 flex lg:mt-0">
               <a
                 href="#confirm-form"
-                className={`inline-flex min-h-11 items-center ${ACCENT_BG} px-5 font-semibold text-white`}
+                className={`inline-flex min-h-11 items-center ${CONTROL_RADIUS} ${ACCENT_BG} px-5 font-semibold text-white`}
               >
                 {BOOK_CTA}
               </a>

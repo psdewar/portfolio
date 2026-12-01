@@ -602,6 +602,9 @@ export function Lightbox({
   const startY = useRef<number | null>(null);
   const startT = useRef(0);
   const [full, setFull] = useState<string | null>(null);
+  const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
+
+  useEffect(() => setNatural(null), [item.key]);
 
   useEffect(() => {
     if (item.video) {
@@ -617,6 +620,16 @@ export function Lightbox({
       on = false;
     };
   }, [item.key, item.video]);
+
+  // Captioned photos keep their own aspect, fit 90vw x 80vh and never upscale past native size.
+  const fit = !!caption && !isVideo;
+  const dims = natural ?? (item.w && item.h ? { w: item.w, h: item.h } : null);
+  const fitStyle = fit && dims
+    ? {
+        aspectRatio: `${dims.w} / ${dims.h}`,
+        width: `min(90vw, calc(80vh * ${dims.w / dims.h}), ${natural ? `${natural.w}px` : "100vw"})`,
+      }
+    : undefined;
 
   useScrollLock();
 
@@ -702,8 +715,12 @@ export function Lightbox({
             src={(isVideo ? item.src : full ?? item.src) ?? undefined}
             alt=""
             onClick={(e) => e.stopPropagation()}
-            className={`max-h-[90vh] max-w-[92vw] object-contain shadow-2xl ${square ? "" : "rounded-lg"}`}
-            style={{ animation: "momentRise .25s ease both" }}
+            onLoad={(e) => {
+              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+              if (fit && full) setNatural({ w, h });
+            }}
+            className={`${fit ? "" : "max-h-[90vh] max-w-[92vw]"} object-contain shadow-2xl ${square ? "" : "rounded-lg"}`}
+            style={{ animation: "momentRise .25s ease both", ...fitStyle }}
           />
         )}
         {caption && (

@@ -17,7 +17,7 @@ export default async function StopsWall() {
     const label = labels[name];
     const pick = LINKED[label];
     const own = pick ? moments.filter((m) => m.city === label && m.key === pick) : [];
-    return { name, label, items: own };
+    return { name, items: own };
   });
   return (
     <section>

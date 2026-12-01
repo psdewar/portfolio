@@ -1,9 +1,9 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { ACCENT_BG, ACCENT_FOCUS } from "../../book/book-tokens";
+import { ACCENT_BG, ACCENT_FOCUS, CONTROL_RADIUS } from "../../book/book-tokens";
 import { HOUR_NOTE } from "../../lib/hour-note";
 
 export const FIELD =
-  "block min-h-11 w-full border border-gray-300 px-3 py-2 text-base bg-white text-gray-900 " +
+  `block min-h-11 w-full ${CONTROL_RADIUS} border border-gray-300 px-3 py-2 text-base bg-white text-gray-900 ` +
   `placeholder:text-gray-400 ${ACCENT_FOCUS} ` +
   "dark:border-gray-600 dark:bg-gray-800 dark:text-white";
 
@@ -80,7 +80,7 @@ export function SubmitButton({
   return (
     <button
       {...props}
-      className={`min-h-11 ${ACCENT_BG} px-6 py-2.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`min-h-11 ${CONTROL_RADIUS} ${ACCENT_BG} px-6 py-2.5 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     />
   );
 }
