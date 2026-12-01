@@ -17,7 +17,7 @@ export function verifySlug(slug: string, sig: string | undefined): boolean {
 }
 
 export function confirmPath(slug: string): string {
-  return `/host/${slug}?sig=${signSlug(slug)}`;
+  return `/book/${slug}?sig=${signSlug(slug)}`;
 }
 
 export function supporterPortalPath(email: string): string {

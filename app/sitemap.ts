@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "/live", priority: 0.8 },
     { path: "/support", priority: 0.8 },
     { path: "/rsvp", priority: 0.8 },
+    { path: "/book", priority: 0.7 },
     { path: "/hire", priority: 0.6 },
     { path: "/learn", priority: 0.6 },
     { path: "/resume", priority: 0.6 },
