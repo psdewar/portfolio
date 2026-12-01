@@ -5,7 +5,6 @@ import { headers } from "next/headers";
 import { checkRateLimit, getClientIP } from "../api/shared/rate-limit";
 import { isEmailValid } from "../lib/email";
 import { SUPPORT_ITEMS } from "../lib/sponsor";
-import { PLACE_KINDS } from "./kinds";
 
 
 export interface BookingRequest {
@@ -13,10 +12,8 @@ export interface BookingRequest {
   email: string;
   phone: string;
   organization: string;
-  kind: string;
   location: string;
   dates: string;
-  audience: string;
   notes: string;
   website: string;
   items: string[];
@@ -43,13 +40,8 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
   if (f.phone.replace(/\D/g, "").length < 7)
     return { ok: false, error: "Enter a phone number where I can reach you." };
   if (!f.organization) return { ok: false, error: "Enter your organization." };
-  if (!(PLACE_KINDS as readonly string[]).includes(f.kind))
-    return { ok: false, error: "Choose the kind of place from the list." };
   if (!f.location) return { ok: false, error: "Enter the city and state." };
   if (!f.dates) return { ok: false, error: "Enter at least one date you are considering." };
-  const audience = Number(f.audience);
-  if (!Number.isInteger(audience) || audience < 1)
-    return { ok: false, error: "Enter the expected audience as a whole number, like 120." };
 
   const ip = getClientIP(new Request("http://localhost", { headers: await headers() }));
   if (!checkRateLimit(ip, "booking").allowed)
@@ -66,10 +58,8 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
     ["Email", f.email],
     ["Phone", f.phone],
     ["Organization", f.organization],
-    ["Kind of place", f.kind],
     ["City and state", f.location],
     ["Dates", f.dates],
-    ["Expected audience", String(audience)],
     ["Can contribute", items.join(", ") || "None checked"],
     ["Anything else", f.notes || "None"],
   ];

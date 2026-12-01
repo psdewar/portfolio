@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import SingleCard from "../host/[slug]/SingleCard";
 import StoryReadMore from "./StoryReadMore";
 import StopsWall from "./StopsWall";
@@ -10,10 +11,23 @@ import { storyParagraphs } from "../data/story";
 export default async function ArtistIntro({
   tourStops = true,
   skipVideoIds = [],
+  story = true,
+  singlesLast = false,
+  after,
 }: {
   tourStops?: boolean;
   skipVideoIds?: VideoId[];
+  story?: boolean;
+  // Moves the singles to the end; `after` renders between the tour stops and the singles.
+  singlesLast?: boolean;
+  after?: ReactNode;
 }) {
+  const singles = (
+    <section>
+      <h3 className="text-xs text-neutral-400 uppercase tracking-wider mb-2">My latest singles</h3>
+      <SingleCard />
+    </section>
+  );
   const paragraphs = storyParagraphs(await getTourCounts());
   const ids = ENERGY_VIDEO_IDS.filter((id) => !skipVideoIds.includes(id));
   const wide = ids.map((id) => ({ id, meta: getVideoMetadata(id) })).find((c) => c.meta?.srcLandscape && c.meta.thumbnailLandscape);
@@ -39,21 +53,20 @@ export default async function ArtistIntro({
         )}
       </section>
 
-      <section>
-        <h3 className="text-xs text-neutral-400 uppercase tracking-wider mb-2">
-          My latest singles
-        </h3>
-        <SingleCard />
-      </section>
+      {!singlesLast && singles}
 
-      <section>
-        <h3 className="text-xs text-neutral-400 uppercase tracking-wider mb-2">My story</h3>
-        <div className="space-y-4 text-base leading-relaxed text-neutral-700 dark:text-neutral-300 max-w-prose">
-          <StoryReadMore paragraphs={paragraphs} />
-        </div>
-      </section>
+      {story && (
+        <section>
+          <h3 className="text-xs text-neutral-400 uppercase tracking-wider mb-2">My story</h3>
+          <div className="space-y-4 text-base leading-relaxed text-neutral-700 dark:text-neutral-300 max-w-prose">
+            <StoryReadMore paragraphs={paragraphs} />
+          </div>
+        </section>
+      )}
 
       {tourStops && <StopsWall />}
+      {after}
+      {singlesLast && singles}
     </>
   );
 }

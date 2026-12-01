@@ -3,7 +3,6 @@ import Image from "next/image";
 import RequestForm from "./RequestForm";
 import ArtistIntro from "../components/ArtistIntro";
 import ScrollToTarget from "../components/ScrollToTarget";
-import HostAvatar from "../host/HostAvatar";
 import { posterAspect } from "../lib/poster-formats";
 
 export const metadata: Metadata = {
@@ -29,21 +28,10 @@ const H3 = "text-xs text-neutral-400 uppercase tracking-wider mb-2";
 export default async function BookPage() {
   return (
     <div>
-      <div className="mb-6 lg:flex lg:items-center lg:gap-6">
-        <div className="hidden lg:block shrink-0">
-          <HostAvatar />
-        </div>
+      <div className="mb-6">
         <div className="min-w-0">
           <h2 className="text-2xl sm:text-3xl font-medium tracking-tight">Book a show</h2>
-          <div className="flex items-center gap-4 mt-3 lg:mt-2">
-            <div className="lg:hidden shrink-0">
-              <HostAvatar />
-            </div>
-            <p className="text-neutral-500 dark:text-neutral-400 min-w-0">
-              Pick what you can help with, add your contact, and I&apos;ll call you to talk through
-              dates and fees. Scroll down for clips of me live, my latest singles, and my story.
-            </p>
-          </div>
+          <p className="mt-2 text-neutral-500 dark:text-neutral-400">An hour of uplifting hip-hop for all ages.</p>
         </div>
       </div>
 
@@ -80,8 +68,10 @@ export default async function BookPage() {
             bring my own equipment, need under half an hour to set up, and stay afterward to connect
             and take photos.
             </p>
-          <ArtistIntro />
-
+          <ArtistIntro
+            story={false}
+            singlesLast
+            after={
           <section>
             <h3 className={H3}>I bring</h3>
             <ul className="space-y-1.5 text-base text-neutral-700 dark:text-neutral-300">
@@ -91,6 +81,8 @@ export default async function BookPage() {
             </ul>
             <p className="mt-3 max-w-prose text-base text-neutral-700 dark:text-neutral-300">{NEED}</p>
           </section>
+            }
+          />
         </div>
       </div>
       <ScrollToTarget targetId="confirm-form" label="Scroll up to book" direction="up" spacer />

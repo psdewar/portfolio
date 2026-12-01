@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { requestBooking } from "./actions";
-import { PLACE_KINDS } from "./kinds";
 import ContributionChecklist from "../components/ContributionChecklist";
 import {
   ContactFields,
@@ -36,10 +35,8 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
       const res = await requestBooking({
         ...contact,
         organization: d.organization,
-        kind: d.kind,
         location: d.location,
         dates: d.dates,
-        audience: d.audience,
         notes: d.notes,
         website: d.website,
         items: [...checked],
@@ -67,21 +64,8 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
       <Field label="Organization">
         <input name="organization" autoComplete="organization" required className={FIELD} />
       </Field>
-      <Field label="Kind of place">
-        <select name="kind" required defaultValue="" className={FIELD}>
-          <option value="" disabled>
-            Choose one
-          </option>
-          {PLACE_KINDS.map((k) => (
-            <option key={k}>{k}</option>
-          ))}
-        </select>
-      </Field>
       <Field label="City and state">
         <input name="location" autoComplete="address-level2" required className={FIELD} />
-      </Field>
-      <Field label="Expected audience">
-        <input name="audience" type="number" inputMode="numeric" min={1} required className={FIELD} />
       </Field>
       <div>
         <Field label="Dates you're considering">
