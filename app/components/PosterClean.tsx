@@ -64,7 +64,7 @@ export default function PosterClean({
   const showAddress = !hideHost && (!!addressLine || !!invite);
   const dateLine = date ? formatEventDate(date) : "";
   const doorsLine = date ? getDoorLabel({ doorLabel, doorTime }) : "";
-  const fit = fitBand(dateLine, venueLine, doorsLine, addressLine);
+  const fit = fitBand(dateLine, venueLine, doorsLine, streetLine, cityLine);
   const cellStyle = (r: number) => (r < 1 ? { fontSize: `calc(var(--pc-text) * ${r})` } : undefined);
   const withQr = !!date && showQr !== false;
   const rsvpPath = slug ? `/rsvp/${slug}` : "/rsvp";
@@ -101,9 +101,9 @@ export default function PosterClean({
             )}
             {showAddress && (
               <p className="pc-address" style={cellStyle(fit.address)}>
-                {streetLine && <>{streetLine}</>}
-                {streetLine && cityLine && ", "}
-                {cityLine && <>{cityLine}</>}
+                {streetLine && (cityLine ? `${streetLine},` : streetLine)}
+                {streetLine && cityLine && " "}
+                {cityLine && <span className="pc-city-part">{cityLine}</span>}
                 {!streetLine && !cityLine && invite && <span className="pc-chip">Your address</span>}
               </p>
             )}

@@ -24,28 +24,38 @@ const linesAt = (len: number, leftW: number, ratio: number) =>
 
 export type BandFit = { stacked: boolean; venue: number; address: number };
 
-function shrinkToBudget(venueLen: number, addressLen: number, width: number, budget: number) {
+const addressLines = (street: string, city: string, width: number, ratio: number) => {
+  const whole = street && city ? `${street}, ${city}` : street || city;
+  if (!street || !city) return linesAt(whole.length, width, ratio);
+  const one = linesAt(whole.length, width, ratio);
+  return one === 1 ? 1 : linesAt(street.length + 1, width, ratio) + linesAt(city.length, width, ratio);
+};
+
+function shrinkToBudget(venueLen: number, street: string, city: string, width: number, budget: number) {
   const out = { venue: 1, address: 1 };
-  const lens = { venue: venueLen, address: addressLen };
-  const total = () => linesAt(lens.venue, width, out.venue) + linesAt(lens.address, width, out.address);
-  while (total() > budget) {
-    const key = linesAt(lens.venue, width, out.venue) >= linesAt(lens.address, width, out.address) ? "venue" : "address";
+  const venueLines = () => linesAt(venueLen, width, out.venue);
+  const addrLines = () => addressLines(street, city, width, out.address);
+  while (venueLines() + addrLines() > budget) {
+    const key = venueLines() >= addrLines() ? "venue" : "address";
     if (out[key] <= PC_MIN_RATIO) break;
-    const n = linesAt(lens[key], width, out[key]);
-    const fit = floor3(((n - 1) * width) / (lens[key] * PC_ADV * PC_TEXT));
-    out[key] = Math.max(PC_MIN_RATIO, Math.min(fit, floor3(out[key] - 0.001)));
+    const n = key === "venue" ? venueLines() : addrLines();
+    const len = key === "venue" ? venueLen : Math.max(street.length + 1, city.length);
+    const fit = floor3(((n - 1) * width) / (len * PC_ADV * PC_TEXT));
+    const next = key === "address" && n > 2 ? floor3(out.address - 0.02) : fit;
+    out[key] = Math.max(PC_MIN_RATIO, Math.min(next, floor3(out[key] - 0.001)));
   }
   return out;
 }
 
-export function fitBand(date: string, venue: string, doors: string, address: string): BandFit {
+export function fitBand(date: string, venue: string, doors: string, street: string, city: string): BandFit {
   const rightLen = Math.max(date.length, doors.length);
   const leftW = PC_CONTENT_W - (rightLen ? rightLen * PC_ADV_MEAN * PC_TEXT + PC_COLUMN_GAP : 0);
   const oneLine = (len: number) => len * PC_ADV_MEAN * PC_TEXT <= leftW;
-  const stacked = !oneLine(venue.length) || !oneLine(address.length);
+  const addressLen = street && city ? street.length + city.length + 2 : street.length + city.length;
+  const stacked = !oneLine(venue.length) || !oneLine(addressLen);
   if (!stacked) return { stacked, venue: 1, address: 1 };
   const whenLines = date || doors ? 1 : 0;
-  return { stacked, ...shrinkToBudget(venue.length, address.length, PC_CONTENT_W, PC_MAX_LEFT_LINES - whenLines) };
+  return { stacked, ...shrinkToBudget(venue.length, street, city, PC_CONTENT_W, PC_MAX_LEFT_LINES - whenLines) };
 }
 
 export const PC_QR_CAPTION_SIZE = 1.568;
@@ -70,11 +80,12 @@ export const POSTER_CLEAN_CSS = `
 .pc-date { color: var(--band-text); }
 .pc-stacked { flex-direction: column; row-gap: calc(var(--pc-text) * 0.35); }
 .pc-stacked .pc-left { width: 100%; flex: none; }
-.pc-stacked .pc-right-col { order: -1; display: flex; column-gap: 2em; font-size: var(--pc-text); }
+.pc-stacked .pc-right-col { order: -1; display: flex; justify-content: space-between; width: 100%; }
 .pc-stacked .pc-right { margin-right: 0; margin-left: -0.0206em; text-align: left; }
-.pc-stacked .pc-right + .pc-right { margin-top: 0; margin-left: 0; }
+.pc-stacked .pc-right + .pc-right { margin-top: 0; margin-left: 0; margin-right: -0.0549em; }
 .pc-venue { margin-left: -0.0206em; font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-text); text-wrap: balance; }
-.pc-address { margin-left: -0.0428em; margin-top: calc(var(--pc-text) * 0.35); font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-muted); text-wrap: balance; }
+.pc-address { margin-left: -0.0428em; margin-top: calc(var(--pc-text) * 0.35); font-weight: 500; font-size: var(--pc-text); line-height: 1.25; color: var(--band-muted); }
+.pc-city-part { white-space: nowrap; }
 .pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: ${PC_QR_W}cqw; padding: 0.98cqw ${PC_QR_PAD_X}cqw ${(4 * PC_QR_MODULE + 0.72).toFixed(2)}cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
 .pc-qr-img { display: block; width: 100%; aspect-ratio: 1; }
 .pc-qr-tag { margin-top: ${(PC_QR_PAD_X - 0.44).toFixed(2)}cqw; text-align: center; font-weight: 700; font-size: ${PC_QR_CAPTION_SIZE}cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
