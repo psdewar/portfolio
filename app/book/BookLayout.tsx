@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { Mrs_Saint_Delafield } from "next/font/google";
-import LatestSingles from "../components/LatestSingles";
 import ScrollToTarget from "../components/ScrollToTarget";
 import StopsWall from "../components/StopsWall";
 import StorySection from "../components/StorySection";
@@ -101,7 +100,6 @@ export default function BookLayout({
       <div className="flex min-w-0 flex-col gap-10 pb-[max(2rem,var(--player-h,0px))] split:w-[min(36rem,52%)]">
         {bio && <p className="text-base leading-relaxed text-neutral-700 dark:text-neutral-300">{BIO}</p>}
         <StopsWall />
-        <LatestSingles />
         {story && <StorySection />}
         {formBottom}
       </div>

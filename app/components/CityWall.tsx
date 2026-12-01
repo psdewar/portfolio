@@ -24,11 +24,11 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
   return (
     <>
       <ul
-        className="flex flex-wrap gap-x-[0.3em] text-[20px] lg:text-[24px] uppercase leading-[1]"
+        className="flex flex-wrap gap-x-[0.5em] text-[22px] lg:text-[26px] uppercase leading-[1]"
         style={bebas}
       >
         {cities.map((c, i) => (
-          <li key={c.name}>
+          <li key={c.name} className="flex min-h-11 items-center">
             {c.items.length > 0 ? (
               <button
                 type="button"
@@ -37,7 +37,7 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
                   trigger.current = e.currentTarget;
                   setOpen({ city: i, index: 0 });
                 }}
-                className="rounded-sm uppercase text-blue-600 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
+                className="min-h-11 rounded-sm uppercase text-blue-600 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
               >
                 {c.name}
               </button>
