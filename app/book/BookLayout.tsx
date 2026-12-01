@@ -68,14 +68,14 @@ export default function BookLayout({
             <div className="flex items-baseline gap-[0.1em] whitespace-nowrap text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[clamp(4rem,8vw,9rem)]">
               Up
               {/* Flex baseline is the first line, so lift one line to seat the second on UP's baseline. */}
-              <span className="block -translate-y-[0.95em] text-[0.42em] leading-[0.95] tracking-[0.02em] text-blue-600 dark:text-blue-400">
+              <span className="-mb-[0.95em] block -translate-y-[0.95em] text-[0.42em] leading-[0.95] tracking-[0.02em] text-blue-600 dark:text-blue-400">
                 Concert
                 <br />
                 Series
               </span>
             </div>
           </div>
-          <p className="mt-4 text-lg text-neutral-600 dark:text-neutral-300">by Peyt Spencer</p>
+          <p className="text-lg text-neutral-600 dark:text-neutral-300">by Peyt Spencer</p>
           <div className="relative mt-6 flex items-center gap-1">
             <a
               href="#confirm-form"

@@ -3,10 +3,10 @@ import { POSTER_DIMS } from "../lib/poster-formats";
 
 const { W, H } = POSTER_DIMS.pdf;
 
-// Scrolls with the page beside the form on desktop; leads the page on phones, left-aligned.
+// Pinned beside the form on desktop until the form ends; leads the page on phones, left-aligned.
 export default function PosterPanel({ children }: { children: ReactNode }) {
   return (
-    <div className="split:min-w-0 split:flex-1 split:self-start">
+    <div className="split:sticky split:top-6 split:min-w-0 split:flex-1 split:self-start">
       <div
         className="relative w-full max-w-[360px] split:max-w-[calc((100dvh-3rem)*0.7727)]"
         style={{ aspectRatio: `${W} / ${H}` }}
