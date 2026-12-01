@@ -4,7 +4,6 @@ import { type FormEvent } from "react";
 import { useShared, useSubmitLock } from "./FormStore";
 import { requestBooking } from "./actions";
 import ContributionChecklist from "../components/ContributionChecklist";
-import IBring from "./IBring";
 import { HONORARIUM_ITEM } from "../lib/sponsor";
 import {
   ContactFields,
@@ -108,7 +107,7 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <IBring />
+      <p className="text-base text-neutral-700 dark:text-neutral-300">I bring my own equipment.</p>
       <div>
         <div className={`mb-1 ${LABEL}`}>What you can help with (optional)</div>
         <ContributionChecklist checked={checked} onToggle={toggle} limit={itemLimit} omit={[HONORARIUM_ITEM]} />

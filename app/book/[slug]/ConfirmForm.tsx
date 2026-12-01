@@ -10,7 +10,6 @@ import { DOOR_TIMES } from "../../lib/door-times";
 import { useGoogleMaps, createAutocomplete } from "../../lib/maps";
 import { resolveLocation } from "../../lib/location";
 import { SUPPORT_ITEMS, SPECIAL_ITEMS, DRAFT_DEFAULT_ITEMS } from "../../lib/sponsor";
-import IBring from "../IBring";
 import ContributionChecklist from "../../components/ContributionChecklist";
 import {
   ContactFields,
@@ -282,7 +281,7 @@ export default function ConfirmForm({
           phoneRequired={false}
           namePlaceholder="Your name or organization"
         />
-        <IBring />
+        <p className="text-base text-neutral-700 dark:text-neutral-300">I bring my own equipment.</p>
         <div>
           <h3 className={`mb-1 ${LABEL}`}>Your contributions</h3>
           <ContributionChecklist checked={checked} onToggle={toggleItem} locked={locked} />

@@ -3,7 +3,6 @@
 import Poster from "../components/Poster";
 import { PAY_WHAT_YOU_CAN_TAG } from "../lib/poster-defaults";
 import { useShared } from "./FormStore";
-import { BRING } from "./IBring";
 import RequestForm from "./RequestForm";
 
 function splitLocation(raw: string) {
@@ -30,10 +29,12 @@ export function PreviewPoster() {
   );
 }
 
+const CHECKLIST_LIMIT = 4;
+
 export function BookForm({ id }: { id: string }) {
   return (
     <div id={id} className="scroll-mt-6 rounded-lg bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900">
-      <RequestForm itemLimit={BRING.length} />
+      <RequestForm itemLimit={CHECKLIST_LIMIT} />
     </div>
   );
 }
