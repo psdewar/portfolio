@@ -9,8 +9,8 @@ export const POSTER_CLEAN_CSS = `
 .pc-top { position: absolute; top: 0; left: 0; right: 0; z-index: 2; padding: 4.5cqw 5.5cqw 0; }
 .pc-lockup { display: block; height: 3.6cqw; width: auto; margin-left: -0.027cqw; }
 .pc-lockup text { font-family: var(--font-fira-sans), "Fira Sans", sans-serif; }
-.pc-title { margin: 2cqw 0 0 -0.0535em; font-weight: 800; font-size: 8.25cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
-.pc-sub { margin: 3cqw 0 0 -0.073em; max-width: 40.5cqw; font-weight: 500; font-size: 3cqw; line-height: 1.35; color: var(--slate); }
+.pc-title { margin: 2.62cqw 0 0 -0.0535em; font-weight: 800; font-size: 8.25cqw; line-height: 0.88; letter-spacing: -0.02em; color: var(--ink); white-space: nowrap; }
+.pc-sub { margin: 2.35cqw 0 0 -0.073em; max-width: 40.5cqw; font-weight: 500; font-size: 3cqw; line-height: 1.35; color: var(--slate); }
 .pc-photo { position: absolute; left: 0; top: -20.5cqw; width: 100cqw; height: auto; display: block; }
 .pc-band { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4cqw; row-gap: 0.8cqw; align-items: start; margin-top: auto; padding: 2.3cqw 5.5cqw; background: var(--ink); color: var(--band-text); }
 .pc-city { grid-column: 1; grid-row: 1; align-self: baseline; margin-left: -0.0438em; font-weight: 800; font-size: 5cqw; line-height: 1; color: var(--band-text); white-space: nowrap; }
