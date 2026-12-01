@@ -90,35 +90,23 @@ export default function PosterClean({
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
+        {(date || invite) && <p className="pc-date">{date ? formatEventDate(date) : null}</p>}
+        {(date || invite) && <p className="pc-doors">{date ? getDoorLabel({ doorLabel, doorTime }) : null}</p>}
+        {tagLine && <p className="pc-tags">{tagLine}</p>}
         {showCity && (
           <p className="pc-city">
             <Field value={cityLine} placeholder="Your city" invite={invite} />
           </p>
         )}
-        {hideHost ? (
-          (date || tagLine) && (
-            <div className="pc-when">
-              {date && <p className="pc-date">{formatEventDate(date)}</p>}
-              {date && <p className="pc-doors">{getDoorLabel({ doorLabel, doorTime })}</p>}
-              {tagLine && <p className="pc-tags">{tagLine}</p>}
-            </div>
-          )
-        ) : (
-          <>
-            {date && <p className="pc-date">{formatEventDate(date)}</p>}
-            {showVenue && (
-              <p className="pc-venue">
-                <Field value={venueLine} placeholder="Your venue" invite={invite} />
-              </p>
-            )}
-            {date && <p className="pc-doors">{getDoorLabel({ doorLabel, doorTime })}</p>}
-            {showAddress && (
-              <p className="pc-address">
-                <Field value={addressLine} placeholder="Street address" invite={invite} />
-              </p>
-            )}
-            {tagLine && <p className="pc-tags">{tagLine}</p>}
-          </>
+        {showVenue && (
+          <p className="pc-venue">
+            <Field value={venueLine} placeholder="Your venue" invite={invite} />
+          </p>
+        )}
+        {showAddress && (
+          <p className="pc-address">
+            <Field value={addressLine} placeholder="Street address" invite={invite} />
+          </p>
         )}
         {withQr && (
           <div className="pc-qr">
