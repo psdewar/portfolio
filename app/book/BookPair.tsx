@@ -13,7 +13,7 @@ export function PreviewPoster() {
       invite
       showQr
       venue={(location.venue ?? "").trim() || organization.trim()}
-      address={location.address}
+      address={location.address ?? undefined}
       date={date || undefined}
       doorTime={doorTime || undefined}
       city={location.city ?? ""}
