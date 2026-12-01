@@ -1,4 +1,4 @@
-import { POSTER_CLEAN_CSS, FTGU_SUBTITLE } from "../lib/poster-clean";
+import { POSTER_CLEAN_CSS, SUBTITLE_LINE_1, SUBTITLE_LINE_2 } from "../lib/poster-clean";
 import { posterAspect } from "../lib/poster-formats";
 import { formatEventDate } from "../lib/dates";
 import { getDoorLabel } from "../lib/shows-shared";
@@ -80,7 +80,11 @@ export default function PosterClean({
           </text>
         </svg>
         <h1 className="pc-title">FROM THE GROUND UP</h1>
-        <p className="pc-sub">{FTGU_SUBTITLE}</p>
+        <p className="pc-sub">
+          {SUBTITLE_LINE_1}
+          <br />
+          {SUBTITLE_LINE_2}
+        </p>
       </div>
       <img className="pc-photo" src={photoSrc} alt="" />
       <div className="pc-band">
