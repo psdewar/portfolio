@@ -55,6 +55,42 @@ export function VenueField({ pickerRef }: { pickerRef: RefObject<HTMLDivElement>
   );
 }
 
+const pickerFieldClass = (filled: boolean) =>
+  `${FIELD} group-focus-within:border-blue-600 ${filled ? "" : "text-gray-400"}`;
+
+// Native date input hidden over a styled field showing the long-form date.
+export function DatePicker({
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  ariaLabel: string;
+}) {
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <div className="group relative">
+      <p aria-hidden="true" className={pickerFieldClass(!!value)}>
+        {value ? formatLongDate(value) : "Pick a date"}
+      </p>
+      <input
+        type="date"
+        value={value}
+        min={today}
+        onChange={(e) => {
+          const val = e.target.value;
+          if (val && val < today) return;
+          onChange(val);
+        }}
+        onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+        aria-label={ariaLabel}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
+      />
+    </div>
+  );
+}
+
 export function DateDoorFields({
   date,
   onDate,
@@ -72,32 +108,13 @@ export function DateDoorFields({
   hint?: string;
   rowRef?: RefObject<HTMLDivElement>;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
-  const fakeField = (filled: boolean) =>
-    `${FIELD} group-focus-within:border-blue-600 ${filled ? "" : "text-gray-400"}`;
+  const fakeField = (filled: boolean) => pickerFieldClass(filled);
   return (
     <div>
       <div ref={rowRef} className="grid grid-cols-2 gap-4">
         <div className="min-w-0">
           <span className={`mb-1 block ${LABEL}`}>Date</span>
-          <div className="group relative">
-            <p aria-hidden="true" className={fakeField(!!date)}>
-              {date ? formatLongDate(date) : "Pick a date"}
-            </p>
-            <input
-              type="date"
-              value={date}
-              min={today}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val && val < today) return;
-                onDate(val);
-              }}
-              onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
-              aria-label="Event date"
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
-            />
-          </div>
+          <DatePicker value={date} onChange={onDate} ariaLabel="Event date" />
         </div>
         <div className="min-w-0">
           <span className={`mb-1 block ${LABEL}`}>Doors open</span>

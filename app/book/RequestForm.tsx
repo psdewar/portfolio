@@ -16,13 +16,15 @@ import {
   SubmitButton,
   type Contact,
 } from "../components/booking/fields";
-import { DateDoorFields, VenueField, useVenuePicker } from "../components/booking/PlaceDateFields";
+import { DateDoorFields, DatePicker, VenueField, useVenuePicker } from "../components/booking/PlaceDateFields";
+
+const MAX_OTHER_DATES = 3;
 
 export default function RequestForm({ itemLimit }: { itemLimit: number }) {
   const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
   const { organization, setOrganization, setLocation, date, setDate, doorTime, setDoorTime } = usePreview();
   const venue = useVenuePicker({ onChange: setLocation });
-  const [dates, setDates] = useState("");
+  const [otherDates, setOtherDates] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(false);
@@ -56,7 +58,7 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
         region: resolved.loc.region || "",
         date,
         doorTime,
-        dates,
+        otherDates: otherDates.filter(Boolean),
         notes,
         website,
         items: [...checked],
@@ -95,10 +97,36 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
       </Field>
       <VenueField pickerRef={venue.ref} />
       <DateDoorFields date={date} onDate={setDate} doorTime={doorTime} onDoorTime={setDoorTime} />
-      <div>
-        <Field label="Other dates that work (optional)">
-          <input name="dates" value={dates} onChange={(e) => setDates(e.target.value)} className={FIELD} />
-        </Field>
+      <div className="grid justify-items-start gap-3">
+        {otherDates.map((d, i) => (
+          <div key={i} className="flex w-full items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <span className={`mb-1 block ${LABEL}`}>Other date {i + 1}</span>
+              <DatePicker
+                value={d}
+                ariaLabel={`Other date ${i + 1}`}
+                onChange={(v) => setOtherDates((prev) => prev.map((x, j) => (j === i ? v : x)))}
+              />
+            </div>
+            <button
+              type="button"
+              aria-label={`Remove date ${i + 1}`}
+              onClick={() => setOtherDates((prev) => prev.filter((_, j) => j !== i))}
+              className="min-h-11 min-w-11 px-2 text-left text-base font-medium text-blue-600 hover:underline dark:text-blue-400"
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+        {otherDates.length < MAX_OTHER_DATES && (
+          <button
+            type="button"
+            onClick={() => setOtherDates((prev) => [...prev, ""])}
+            className="min-h-11 text-left text-base font-medium text-blue-600 hover:underline dark:text-blue-400"
+          >
+            Add another date
+          </button>
+        )}
       </div>
       <div>
         <Field label="Anything else (optional)">
