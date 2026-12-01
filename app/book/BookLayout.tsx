@@ -53,25 +53,25 @@ export default async function BookLayout({
       {/* Same container math as VideoRow, so the photo and text column share its edges. */}
       <div style={{ containerType: "inline-size" }}>
         <section
-          className="grid gap-10 lg:grid-cols-[calc(var(--row-h)*16/9)_minmax(0,1fr)] lg:items-start lg:gap-3"
+          className="grid gap-10 lg:grid-cols-[calc(var(--row-h)*16/9)_minmax(0,1fr)] lg:gap-3"
           style={
             {
               "--row-h": "calc((100cqw - 36px) / 3.465)",
-              "--title": "min(calc((100cqw - var(--row-h) * 16 / 9 - 12px) / 4.4), calc((var(--row-h) - 124px) / 1.76))",
+              "--title": "calc((100cqw - var(--row-h) * 16 / 9 - 12px) / 4.4)",
             } as React.CSSProperties
           }
         >
-          <div className="relative h-[40svh] min-h-[240px] overflow-hidden rounded-lg lg:h-[var(--row-h)] lg:min-h-0">
+          <div className="relative aspect-square overflow-hidden rounded-lg">
             <Image
               src="/images/home/new-era-1.jpg"
               alt="Peyt Spencer seated on a couch"
               fill
               priority
               sizes="(min-width: 1024px) 40vw, 100vw"
-              className="object-cover object-[50%_85%]"
+              className="object-cover object-[50%_76%]"
             />
           </div>
-          <div className="flex flex-col items-start lg:h-[var(--row-h)] lg:justify-between">
+          <div className="flex flex-col items-start lg:justify-between">
             <div>
               <div className="leading-[0.88]">
                 <div className="-mt-[0.06em] text-[clamp(1.4rem,3.4vw,2.6rem)] font-bold uppercase tracking-[0.06em] text-blue-600 dark:text-blue-400">
