@@ -70,6 +70,8 @@ export const POSTER_CLEAN_CSS = `
 .pc-venue, .pc-address { text-wrap: balance; }
 .pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: ${PC_QR_W}cqw; padding: 0 ${PC_QR_PAD_X}cqw ${(4 * PC_QR_MODULE - 0.35).toFixed(2)}cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
 .pc-qr-img { display: block; width: 100%; aspect-ratio: 1; }
+.pc-qr-tag { margin-top: ${(PC_QR_PAD_X - 0.3).toFixed(2)}cqw; text-align: center; font-weight: 700; font-size: ${PC_QR_CAPTION_SIZE}cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
+.pc-qr-tag + .pc-qr-cap { margin-top: 0; }
 .pc-qr-cap { margin-top: -${(3 * PC_QR_MODULE).toFixed(2)}cqw; text-align: center; font-weight: 500; font-size: ${PC_QR_CAPTION_SIZE}cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
 .pc-chip { display: inline-block; line-height: 1; padding: 0 1.2cqw; border-radius: 0.8cqw; background: rgba(255,255,255,0.10); border: 0.15cqw dashed rgba(255,255,255,0.45); color: inherit; }
 .pc-city .pc-chip { margin-left: 0.0438em; }

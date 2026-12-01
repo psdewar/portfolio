@@ -64,7 +64,7 @@ export default function PosterClean({
   const showAddress = !hideHost && (!!addressLine || !!invite);
   const dateLine = date ? formatEventDate(date) : "";
   const doorsLine = date ? getDoorLabel({ doorLabel, doorTime }) : "";
-  const { venue: venueFit, address: addressFit } = fitBand(venueLine, doorsLine, addressLine, tagLine);
+  const { venue: venueFit, address: addressFit } = fitBand(venueLine, doorsLine, addressLine, "");
   const cellStyle = (r: number) => (r < 1 ? { fontSize: `calc(var(--pc-text) * ${r})` } : undefined);
   const withQr = !!date && showQr !== false;
   const rsvpPath = slug ? `/rsvp/${slug}` : "/rsvp";
@@ -112,19 +112,17 @@ export default function PosterClean({
             {(date || invite) && <p className="pc-right">{doorsLine || null}</p>}
           </div>
         )}
-        {(showAddress || tagLine) && (
+        {showAddress && (
           <div className="pc-row">
-            {showAddress && (
-              <p className="pc-address" style={{ ...cellStyle(addressFit.ratio), whiteSpace: addressFit.wrap ? "normal" : "nowrap" }}>
-                <Field value={addressLine} placeholder="Street address" invite={invite} />
-              </p>
-            )}
-            {tagLine && <p className="pc-right">{tagLine}</p>}
+            <p className="pc-address" style={{ ...cellStyle(addressFit.ratio), whiteSpace: addressFit.wrap ? "normal" : "nowrap" }}>
+              <Field value={addressLine} placeholder="Street address" invite={invite} />
+            </p>
           </div>
         )}
         {withQr && (
           <div className="pc-qr">
             <img className="pc-qr-img" src={qr} alt="" />
+            {tagLine && <p className="pc-qr-tag">{tagLine} at</p>}
             <p className="pc-qr-cap">peytspencer.com/rsvp</p>
           </div>
         )}
