@@ -17,28 +17,41 @@ const PC_QR_MODULE = (PC_QR_W - 2 * PC_QR_PAD_X) / 66;
 
 const floor3 = (n: number) => Math.floor(n * 1000) / 1000;
 
-const rawFit = (left: string, right: string) =>
-  left
-    ? (PC_CONTENT_W - (right ? right.length * PC_ADV * PC_TEXT + PC_COLUMN_GAP : 0)) / (left.length * PC_ADV * PC_TEXT)
-    : 1;
+const PC_ADV_BOLD = 0.644;
+const PC_CITY_SIZE = 4.25;
+const PC_MAX_LEFT_LINES = 4;
 
-type Cell = { ratio: number; wrap: boolean };
+const rawFit = (left: string, right: string, adv = PC_ADV, size = PC_TEXT) =>
+  left ? (PC_CONTENT_W - (right ? right.length * PC_ADV * PC_TEXT + PC_COLUMN_GAP : 0)) / (left.length * adv * size) : 1;
 
-export function fitBand(venue: string, doors: string, address: string, tag: string): { venue: Cell; address: Cell } {
-  const rv = rawFit(venue, doors);
-  const ra = rawFit(address, tag);
-  const full: Cell = { ratio: 1, wrap: false };
-  const one = (r: number): Cell =>
-    r >= 1
-      ? full
-      : r >= PC_WRAP_MIN_RAW
-        ? { ratio: 1, wrap: true }
-        : { ratio: floor3(Math.max(PC_MIN_RATIO, r)), wrap: r < PC_MIN_RATIO };
-  if (rv >= 1 && ra >= 1) return { venue: full, address: full };
-  if (rv >= 1) return { venue: full, address: one(ra) };
-  if (ra >= 1) return { venue: one(rv), address: full };
-  const shrink = (r: number): Cell => ({ ratio: floor3(Math.max(PC_MIN_RATIO, r)), wrap: r < PC_MIN_RATIO });
-  return { venue: shrink(rv), address: shrink(ra) };
+export type Cell = { ratio: number; wrap: boolean };
+
+const full: Cell = { ratio: 1, wrap: false };
+const shrinkCell = (r: number): Cell =>
+  r >= 1 ? full : { ratio: floor3(Math.max(PC_MIN_RATIO, r)), wrap: r < PC_MIN_RATIO };
+const wrapCell = (r: number): Cell => (r >= PC_WRAP_MIN_RAW ? { ratio: 1, wrap: true } : { ratio: PC_MIN_RATIO, wrap: true });
+
+export function fitBand(
+  city: string,
+  date: string,
+  venue: string,
+  doors: string,
+  address: string,
+): { city: Cell; venue: Cell; address: Cell } {
+  const cityCell = shrinkCell(rawFit(city, date, PC_ADV_BOLD, PC_CITY_SIZE));
+  const budget = PC_MAX_LEFT_LINES - 3 - (cityCell.wrap ? 1 : 0);
+  const cells: { key: "venue" | "address"; raw: number }[] = [
+    { key: "venue", raw: rawFit(venue, doors) },
+    { key: "address", raw: rawFit(address, "") },
+  ];
+  const out: { venue: Cell; address: Cell } = { venue: full, address: full };
+  cells
+    .filter((c) => c.raw < 1)
+    .sort((x, y) => x.raw - y.raw)
+    .forEach((c, i) => {
+      out[c.key] = i < budget ? wrapCell(c.raw) : shrinkCell(c.raw);
+    });
+  return { city: cityCell, ...out };
 }
 
 export const PC_QR_CAPTION_SIZE = 1.568;
@@ -64,6 +77,7 @@ export const POSTER_CLEAN_CSS = `
 .pc-venue { margin-left: -0.0206em; font-weight: 500; font-size: var(--pc-text); line-height: calc(var(--pc-text) * 1.6); white-space: nowrap; color: var(--band-text); }
 .pc-address { margin-left: -0.0428em; font-weight: 500; font-size: var(--pc-text); line-height: calc(var(--pc-text) * 1.6); color: var(--band-muted); }
 .pc-wrap { white-space: normal; }
+.pc-city.pc-wrap { line-height: 1.1; text-wrap: balance; }
 .pc-venue, .pc-address { text-wrap: balance; }
 .pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: ${PC_QR_W}cqw; padding: 0.98cqw ${PC_QR_PAD_X}cqw ${(4 * PC_QR_MODULE + 0.72).toFixed(2)}cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
 .pc-qr-img { display: block; width: 100%; aspect-ratio: 1; }

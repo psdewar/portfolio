@@ -64,8 +64,9 @@ export default function PosterClean({
   const showAddress = !hideHost && (!!addressLine || !!invite);
   const dateLine = date ? formatEventDate(date) : "";
   const doorsLine = date ? getDoorLabel({ doorLabel, doorTime }) : "";
-  const { venue: venueFit, address: addressFit } = fitBand(venueLine, doorsLine, addressLine, "");
+  const { city: cityFit, venue: venueFit, address: addressFit } = fitBand(cityLine, dateLine, venueLine, doorsLine, addressLine);
   const cellStyle = (r: number) => (r < 1 ? { fontSize: `calc(var(--pc-text) * ${r})` } : undefined);
+  const cityStyle = cityFit.ratio < 1 ? { fontSize: `calc(4.25cqw * ${cityFit.ratio})` } : undefined;
   const withQr = !!date && showQr !== false;
   const rsvpPath = slug ? `/rsvp/${slug}` : "/rsvp";
   const qr = qrSrc ?? `/api/qr?d=${encodeURIComponent(rsvpPath)}`;
@@ -95,7 +96,7 @@ export default function PosterClean({
         {(showCity || date || invite) && (
           <div className="pc-row">
             {showCity && (
-              <p className="pc-city">
+              <p className={cityFit.wrap ? "pc-city pc-wrap" : "pc-city"} style={cityStyle}>
                 <Field value={cityLine} placeholder="Your city" invite={invite} />
               </p>
             )}
