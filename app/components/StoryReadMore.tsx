@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ACCENT_OUTLINE } from "../book/book-tokens";
 import { storyFullText, type StoryParagraph } from "../data/story";
 import { StoryModal } from "./ReadMyStory";
 
@@ -22,7 +23,7 @@ export function StoryLink({ paragraphs, label, lead, className }: { paragraphs: 
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={`group block w-full cursor-pointer rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 ${className ?? ""}`}
+        className={`group block w-full cursor-pointer text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${ACCENT_OUTLINE} ${className ?? ""}`}
       >
         {lead}{" "}
         <span className={`group-hover:decoration-current ${LINK_STYLE}`}>{label}</span>

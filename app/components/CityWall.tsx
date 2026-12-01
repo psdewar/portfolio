@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Lightbox } from "../moments/MomentsGallery";
+import { ACCENT_LINK, ACCENT_OUTLINE } from "../book/book-tokens";
 import type { GalleryItem } from "../api/shared/moments";
 
 export interface WallCity {
@@ -37,7 +38,7 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
                   trigger.current = e.currentTarget;
                   setOpen({ city: i, index: 0 });
                 }}
-                className="min-h-11 rounded-sm uppercase text-blue-600 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:text-blue-400 dark:hover:text-blue-300"
+                className={`min-h-11 uppercase ${ACCENT_LINK} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${ACCENT_OUTLINE}`}
               >
                 {c.name}
               </button>
@@ -49,6 +50,7 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
       </ul>
       {open && (
         <Lightbox
+          square
           items={items}
           index={open.index}
           onClose={close}

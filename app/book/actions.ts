@@ -5,6 +5,9 @@ import { headers } from "next/headers";
 import { checkRateLimit, getClientIP } from "../api/shared/rate-limit";
 import { isEmailValid } from "../lib/email";
 import { SUPPORT_ITEMS } from "../lib/sponsor";
+import { DOOR_TIMES } from "../lib/door-times";
+import { formatLongDate } from "../lib/dates";
+import { locationError } from "../lib/location";
 
 
 export interface BookingRequest {
@@ -12,7 +15,12 @@ export interface BookingRequest {
   email: string;
   phone: string;
   organization: string;
-  location: string;
+  venue: string;
+  address: string;
+  city: string;
+  region: string;
+  date: string;
+  doorTime: string;
   dates: string;
   notes: string;
   website: string;
@@ -40,8 +48,11 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
   if (f.phone.replace(/\D/g, "").length < 7)
     return { ok: false, error: "Enter a phone number where I can reach you." };
   if (!f.organization) return { ok: false, error: "Enter your organization." };
-  if (!f.location) return { ok: false, error: "Enter the city and state." };
-  if (!f.dates) return { ok: false, error: "Enter at least one date you are considering." };
+  const placeError = locationError(f);
+  if (placeError) return { ok: false, error: placeError };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date) || f.date < new Date().toISOString().slice(0, 10))
+    return { ok: false, error: "Pick a date that has not passed." };
+  if (!DOOR_TIMES.includes(f.doorTime)) return { ok: false, error: "Pick a door time." };
 
   const ip = getClientIP(new Request("http://localhost", { headers: await headers() }));
   if (!checkRateLimit(ip, "booking").allowed)
@@ -58,8 +69,12 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
     ["Email", f.email],
     ["Phone", f.phone],
     ["Organization", f.organization],
-    ["City and state", f.location],
-    ["Dates", f.dates],
+    ["Venue", f.venue || "None"],
+    ["Address", f.address || "None"],
+    ["City and state", `${f.city}, ${f.region}`],
+    ["Date", formatLongDate(f.date)],
+    ["Doors open", f.doorTime],
+    ["Other dates", f.dates || "None"],
     ["Can contribute", items.join(", ") || "None checked"],
     ["Anything else", f.notes || "None"],
   ];
@@ -70,7 +85,7 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
       to: RECIPIENT,
       from: { email: SENDER, name: "Peyt Spencer" },
       replyTo: f.email,
-      subject: `Book me for an hour: ${f.organization} (${f.location})`,
+      subject: `Book me for an hour: ${f.organization} (${f.city}, ${f.region})`,
       text: rows.map(([k, v]) => `${k}: ${v}`).join("\n"),
       html: `<table cellpadding="6" style="font-family:sans-serif;font-size:15px">${rows
         .map(([k, v]) => `<tr><td><b>${k}</b></td><td>${esc(v)}</td></tr>`)

@@ -748,7 +748,7 @@ function Poster({
                       <span className="fill-in">Venue or address</span>
                     </div>
                   ) : null}
-                  {!preview && (
+                  {(!preview || doorTime) && (
                     <div className="detail-value">
                       {invite ? (
                         <>

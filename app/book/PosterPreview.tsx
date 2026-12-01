@@ -1,22 +1,31 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import type { LocationFields } from "../lib/location";
 
 type Preview = {
   organization: string;
   setOrganization: (v: string) => void;
-  location: string;
-  setLocation: (v: string) => void;
+  location: LocationFields;
+  setLocation: (v: LocationFields) => void;
+  date: string;
+  setDate: (v: string) => void;
+  doorTime: string;
+  setDoorTime: (v: string) => void;
 };
 
 const PreviewContext = createContext<Preview | null>(null);
 
-// Carries the two fields the poster previews from the form to the poster on the other side of the page.
+// Carries what the form fills in (organization, place, date, doors) to the poster on the other side of the page.
 export function PosterPreviewProvider({ children }: { children: ReactNode }) {
   const [organization, setOrganization] = useState("");
-  const [location, setLocation] = useState("");
+  const [location, setLocation] = useState<LocationFields>({});
+  const [date, setDate] = useState("");
+  const [doorTime, setDoorTime] = useState("");
   return (
-    <PreviewContext.Provider value={{ organization, setOrganization, location, setLocation }}>
+    <PreviewContext.Provider
+      value={{ organization, setOrganization, location, setLocation, date, setDate, doorTime, setDoorTime }}
+    >
       {children}
     </PreviewContext.Provider>
   );

@@ -28,7 +28,7 @@ function Tile({ clip }: { clip: RowClip }) {
   return (
     <figure className="m-0 flex shrink-0 snap-start flex-col gap-2">
     <div
-      className="relative h-[300px] overflow-hidden lg:h-[calc((100cqw-36px)/3.465)] rounded-lg bg-black"
+      className="relative h-[300px] overflow-hidden lg:h-[calc((100cqw-36px)/3.465)] bg-black"
       style={{ aspectRatio: clip.landscape ? "16 / 9" : "9 / 16" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -53,7 +53,7 @@ function Tile({ clip }: { clip: RowClip }) {
           className="group absolute inset-0"
         >
           <span className="absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.6)_0%,rgba(0,0,0,0)_46%)]" />
-          <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white/90 bg-black/45 text-white transition-[background-color,border-color,transform] duration-200 group-hover:scale-[1.06] group-hover:border-[#d4a553] group-hover:bg-[#d4a553]">
+          <span className="absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center border-2 border-white/90 bg-black/45 text-white transition-[background-color,border-color,transform] duration-200 group-hover:scale-[1.06] group-hover:border-[#d4a553] group-hover:bg-[#d4a553]">
             <PlayIcon size={22} weight="fill" className="ml-[2px]" />
           </span>
         </button>

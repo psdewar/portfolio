@@ -581,7 +581,9 @@ export function Lightbox({
   group,
   onClose,
   onStep,
+  square,
 }: {
+  square?: boolean;
   items: GalleryItem[];
   index: number;
   group?: { stop?: { city: string; visit?: string; place?: string }; tiles: Array<{ index: number }> };
@@ -687,7 +689,7 @@ export function Lightbox({
             autoPlay
             playsInline
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[92vw] rounded-lg shadow-2xl"
+            className={`max-h-[90vh] max-w-[92vw] shadow-2xl ${square ? "" : "rounded-lg"}`}
             style={{ animation: "momentRise .25s ease both" }}
           />
         ) : (
@@ -696,7 +698,7 @@ export function Lightbox({
             src={(isVideo ? item.src : full ?? item.src) ?? undefined}
             alt=""
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[92vw] rounded-lg object-contain shadow-2xl"
+            className={`max-h-[90vh] max-w-[92vw] object-contain shadow-2xl ${square ? "" : "rounded-lg"}`}
             style={{ animation: "momentRise .25s ease both" }}
           />
         )}
@@ -716,7 +718,7 @@ export function Lightbox({
         type="button"
         onClick={onClose}
         aria-label="Close"
-        className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+        className={`absolute right-4 top-4 flex h-10 w-10 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white/20 ${square ? "" : "rounded-full"}`}
       >
         <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
@@ -731,7 +733,7 @@ export function Lightbox({
               onStep(-1);
             }}
             aria-label="Previous moment"
-            className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+            className={`absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white/20 ${square ? "" : "rounded-full"}`}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M15 6l-6 6 6 6" />
@@ -744,7 +746,7 @@ export function Lightbox({
               onStep(1);
             }}
             aria-label="Next moment"
-            className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+            className={`absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white/20 ${square ? "" : "rounded-full"}`}
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M9 6l6 6-6 6" />

@@ -8,7 +8,7 @@ import { getTourCounts } from "../lib/shows";
 import { storyParagraphs } from "../data/story";
 import VideoRow, { type RowClip } from "../components/VideoRow";
 import { ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
-import HourInfo from "./HourInfo";
+import { ACCENT_BG, ACCENT_TEXT } from "./book-tokens";
 import PosterPanel from "./PosterPanel";
 
 const BIO =
@@ -58,7 +58,7 @@ export default async function BookLayout({
             } as React.CSSProperties
           }
         >
-          <div className="relative aspect-square overflow-hidden rounded-lg lg:self-start">
+          <div className="relative aspect-square overflow-hidden lg:self-start">
             <Image
               src="/images/home/new-era-1.jpg"
               alt="Peyt Spencer seated on a couch"
@@ -71,7 +71,7 @@ export default async function BookLayout({
           <div className="flex flex-col items-start lg:justify-between">
             <div>
               <div className="leading-[0.88]">
-                <div className="-mt-[0.06em] text-[clamp(1.4rem,3.4vw,2.6rem)] font-bold uppercase tracking-[0.06em] text-blue-600 dark:text-blue-400">
+                <div className={`-mt-[0.06em] text-[clamp(1.4rem,3.4vw,2.6rem)] font-bold uppercase tracking-[0.06em] ${ACCENT_TEXT}`}>
                   From The
                 </div>
                 <div className="mt-1 text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[length:var(--title)]">
@@ -80,7 +80,7 @@ export default async function BookLayout({
                 <div className="flex items-baseline gap-[0.1em] whitespace-nowrap text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[length:var(--title)]">
                   Up
                   {/* Flex baseline is the first line, so lift one line to seat the second on UP's baseline. */}
-                  <span className="-mb-[0.95em] block -translate-y-[0.95em] text-[0.42em] leading-[0.95] tracking-[0.02em] text-blue-600 dark:text-blue-400">
+                  <span className={`-mb-[0.95em] block -translate-y-[0.95em] text-[0.42em] leading-[0.95] tracking-[0.02em] ${ACCENT_TEXT}`}>
                     Concert
                     <br />
                     Series
@@ -97,14 +97,13 @@ export default async function BookLayout({
                 className="mt-4 max-w-[60ch] text-base leading-relaxed text-neutral-700 lg:mt-0 lg:text-[16.5px] dark:text-neutral-300"
               />
             )}
-            <div className="relative mt-6 flex items-center gap-1 lg:mt-0">
+            <div className="mt-6 flex lg:mt-0">
               <a
                 href="#confirm-form"
-                className="inline-flex min-h-11 items-center rounded-[var(--btn-r)] bg-blue-600 px-5 font-semibold text-white hover:bg-blue-700"
+                className={`inline-flex min-h-11 items-center ${ACCENT_BG} px-5 font-semibold text-white`}
               >
                 Book me for an hour
               </a>
-              <HourInfo />
             </div>
           </div>
         </section>

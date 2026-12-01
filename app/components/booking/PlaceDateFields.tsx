@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { CaretDownIcon } from "@phosphor-icons/react";
+import { formatLongDate } from "../../lib/dates";
+import { DOOR_TIMES } from "../../lib/door-times";
+import { useGoogleMaps, createAutocomplete, type PlaceResult } from "../../lib/maps";
+import { parseTypedLocation, resolveLocation, type LocationFields } from "../../lib/location";
+import { Field, FIELD, LABEL } from "./fields";
+
+const VENUE_PLACEHOLDER = "Cafe Zoe, Menlo Park, CA";
+
+// Google Places picker for the venue. `onChange` reports the picked place, or the typed text parsed best-effort.
+export function useVenuePicker({
+  enabled = true,
+  onChange,
+}: { enabled?: boolean; onChange?: (loc: LocationFields) => void } = {}) {
+  const [place, setPlace] = useState<PlaceResult>({ venue: "", address: "", city: "", region: "", country: "US" });
+  const ref = useRef<HTMLDivElement>(null);
+  const mapsReady = useGoogleMaps();
+  const notify = useRef(onChange);
+  notify.current = onChange;
+
+  useEffect(() => {
+    if (!enabled || !mapsReady || !ref.current) return;
+    const input = createAutocomplete(
+      ref.current,
+      (r) => {
+        setPlace(r);
+        input.value = [r.venue, r.city, r.region].filter(Boolean).join(", ");
+        notify.current?.(r);
+      },
+      { inputClassName: FIELD },
+    );
+    input.placeholder = VENUE_PLACEHOLDER;
+    input.addEventListener("input", () => {
+      setPlace((p) => ({ ...p, city: "", region: "" }));
+      const text = input.value.trim();
+      notify.current?.(parseTypedLocation(text) ?? { venue: "", address: "", city: text, region: "" });
+    });
+  }, [enabled, mapsReady]);
+
+  // Typing without picking a suggestion still counts: the typed text is parsed as the location.
+  const resolve = () => resolveLocation(place, ref.current?.querySelector("input")?.value ?? "");
+  return { place, ref, resolve };
+}
+
+export function VenueField({ pickerRef }: { pickerRef: RefObject<HTMLDivElement> }) {
+  return (
+    <Field label="Venue or address">
+      <div ref={pickerRef}>
+        <input type="text" placeholder={VENUE_PLACEHOLDER} className={FIELD} />
+      </div>
+    </Field>
+  );
+}
+
+export function DateDoorFields({
+  date,
+  onDate,
+  doorTime,
+  onDoorTime,
+  isBlocked,
+  hint,
+  rowRef,
+}: {
+  date: string;
+  onDate: (v: string) => void;
+  doorTime: string;
+  onDoorTime: (v: string) => void;
+  isBlocked?: (t: string) => boolean;
+  hint?: string;
+  rowRef?: RefObject<HTMLDivElement>;
+}) {
+  const today = new Date().toISOString().slice(0, 10);
+  const fakeField = (filled: boolean) =>
+    `${FIELD} group-focus-within:border-blue-600 ${filled ? "" : "text-gray-400"}`;
+  return (
+    <div>
+      <div ref={rowRef} className="grid grid-cols-2 gap-4">
+        <div className="min-w-0">
+          <span className={`mb-1 block ${LABEL}`}>Date</span>
+          <div className="group relative">
+            <p aria-hidden="true" className={fakeField(!!date)}>
+              {date ? formatLongDate(date) : "Pick a date"}
+            </p>
+            <input
+              type="date"
+              value={date}
+              min={today}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val && val < today) return;
+                onDate(val);
+              }}
+              onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+              aria-label="Event date"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
+            />
+          </div>
+        </div>
+        <div className="min-w-0">
+          <span className={`mb-1 block ${LABEL}`}>Doors open</span>
+          <div className="group relative">
+            <p
+              aria-hidden="true"
+              className={`${fakeField(!!doorTime)} flex items-center justify-between gap-2`}
+            >
+              <span>{doorTime || "Pick a time"}</span>
+              <CaretDownIcon size={14} className="shrink-0 text-gray-400" />
+            </p>
+            <select
+              value={doorTime}
+              onChange={(e) => onDoorTime(e.target.value)}
+              aria-label="Doors open"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
+            >
+              <option value="" disabled>
+                Pick a time
+              </option>
+              {DOOR_TIMES.map((t) => (
+                <option key={t} value={t} disabled={isBlocked?.(t)}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+      {hint && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}
+    </div>
+  );
+}

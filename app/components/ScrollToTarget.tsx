@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ACCENT_BG } from "../book/book-tokens";
 
 // Floating bottom-right button: appears once the target is scrolled above the viewport and
 // hides while it is on screen.
@@ -37,7 +38,7 @@ export default function ScrollToTarget({ targetId, label }: { targetId: string; 
       <button
         onClick={go}
         tabIndex={show ? 0 : -1}
-        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 items-center rounded-full bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg transition-opacity hover:bg-blue-700 touch-manipulation`}
+        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 items-center ${ACCENT_BG} px-5 py-3 text-sm font-semibold text-white shadow-lg transition-opacity touch-manipulation`}
       >
         {label}
       </button>

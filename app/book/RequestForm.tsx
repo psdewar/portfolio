@@ -10,14 +10,17 @@ import {
   Field,
   FIELD,
   FormError,
+  HourNote,
   LABEL,
   SubmitButton,
   type Contact,
 } from "../components/booking/fields";
+import { DateDoorFields, VenueField, useVenuePicker } from "../components/booking/PlaceDateFields";
 
 export default function RequestForm({ itemLimit }: { itemLimit: number }) {
   const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
-  const { organization, setOrganization, location, setLocation } = usePreview();
+  const { organization, setOrganization, setLocation, date, setDate, doorTime, setDoorTime } = usePreview();
+  const venue = useVenuePicker({ onChange: setLocation });
   const [dates, setDates] = useState("");
   const [notes, setNotes] = useState("");
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -36,6 +39,9 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
     e.preventDefault();
     if (lock.current) return;
     const website = String(new FormData(e.currentTarget).get("website") ?? "");
+    const resolved = venue.resolve();
+    if (resolved.loc === null) return setError(resolved.error);
+    if (!date || !doorTime) return setError("Pick a date and door time.");
     lock.current = true;
     setPending(true);
     setError("");
@@ -43,7 +49,12 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
       const res = await requestBooking({
         ...contact,
         organization,
-        location,
+        venue: resolved.loc.venue || "",
+        address: resolved.loc.address || "",
+        city: resolved.loc.city || "",
+        region: resolved.loc.region || "",
+        date,
+        doorTime,
         dates,
         notes,
         website,
@@ -69,6 +80,7 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
+      <HourNote />
       <ContactFields value={contact} onChange={setContact} />
       <Field label="Organization">
         <input
@@ -80,19 +92,11 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
           className={FIELD}
         />
       </Field>
-      <Field label="City and state">
-        <input
-          name="location"
-          autoComplete="address-level2"
-          required
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          className={FIELD}
-        />
-      </Field>
+      <VenueField pickerRef={venue.ref} />
+      <DateDoorFields date={date} onDate={setDate} doorTime={doorTime} onDoorTime={setDoorTime} />
       <div>
-        <Field label="Dates you're considering">
-          <input name="dates" required value={dates} onChange={(e) => setDates(e.target.value)} className={FIELD} />
+        <Field label="Other dates that work (optional)">
+          <input name="dates" value={dates} onChange={(e) => setDates(e.target.value)} className={FIELD} />
         </Field>
       </div>
       <div>
@@ -106,7 +110,6 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <p className="text-base text-neutral-700 dark:text-neutral-300">I bring my own equipment.</p>
       <div>
         <div className={`mb-1 ${LABEL}`}>What you can help with (optional)</div>
         <ContributionChecklist checked={checked} onToggle={toggle} limit={itemLimit} omit={[HONORARIUM_ITEM]} />
