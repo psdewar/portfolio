@@ -61,7 +61,7 @@ export default async function BookLayout({
             } as React.CSSProperties
           }
         >
-          <div className="relative aspect-square overflow-hidden rounded-lg">
+          <div className="relative aspect-square overflow-hidden rounded-lg lg:self-start">
             <Image
               src="/images/home/new-era-1.jpg"
               alt="Peyt Spencer seated on a couch"
@@ -92,6 +92,11 @@ export default async function BookLayout({
               </div>
               <p className="text-lg text-neutral-600 dark:text-neutral-300">by Peyt Spencer</p>
             </div>
+            {bio && (
+              <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-neutral-700 lg:mt-0 lg:text-[16.5px] dark:text-neutral-300">
+                {BIO} <StoryLink paragraphs={paragraphs} label="Read more about me" />
+              </p>
+            )}
             <div className="relative mt-6 flex items-center gap-1 lg:mt-0">
               <a
                 href="#confirm-form"
@@ -111,11 +116,6 @@ export default async function BookLayout({
         <PosterPanel>{poster}</PosterPanel>
         <div className="flex min-w-0 flex-col gap-10 pb-[max(2rem,var(--player-h,0px))] split:w-[min(36rem,52%)] split:flex-none">
           {form}
-          {bio && (
-            <p className="text-base leading-relaxed text-neutral-700 dark:text-neutral-300">
-              {BIO} <StoryLink paragraphs={paragraphs} label="Read more about me" />
-            </p>
-          )}
           <StopsWall />
           {story && <StorySection />}
           {formBottom}

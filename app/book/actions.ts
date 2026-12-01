@@ -70,7 +70,7 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
       to: RECIPIENT,
       from: { email: SENDER, name: "Peyt Spencer" },
       replyTo: f.email,
-      subject: `Booking request: ${f.organization} (${f.location})`,
+      subject: `Book me for an hour: ${f.organization} (${f.location})`,
       text: rows.map(([k, v]) => `${k}: ${v}`).join("\n"),
       html: `<table cellpadding="6" style="font-family:sans-serif;font-size:15px">${rows
         .map(([k, v]) => `<tr><td><b>${k}</b></td><td>${esc(v)}</td></tr>`)
@@ -79,7 +79,7 @@ export async function requestBooking(input: BookingRequest): Promise<BookingResu
     });
   } catch (err) {
     console.error("[book] send failed:", err);
-    return { ok: false, error: "Your request did not send. Please try again in a minute." };
+    return { ok: false, error: "Your booking did not send. Please try again in a minute." };
   }
   return { ok: true };
 }
