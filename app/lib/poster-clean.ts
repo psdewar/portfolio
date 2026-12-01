@@ -68,7 +68,7 @@ export const POSTER_CLEAN_CSS = `
 .pc-address { margin-left: -0.0428em; font-weight: 500; font-size: var(--pc-text); line-height: calc(var(--pc-text) * 1.6); color: var(--band-muted); }
 .pc-wrap { white-space: normal; }
 .pc-venue, .pc-address { text-wrap: balance; }
-.pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: ${PC_QR_W}cqw; padding: 0 ${PC_QR_PAD_X}cqw ${(4 * PC_QR_MODULE - 0.35).toFixed(2)}cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
+.pc-qr { position: absolute; right: 5.5cqw; bottom: 100%; display: grid; width: ${PC_QR_W}cqw; padding: 0.98cqw ${PC_QR_PAD_X}cqw ${(4 * PC_QR_MODULE + 0.47).toFixed(2)}cqw; background: #fff; border-radius: 0.6cqw 0.6cqw 0 0; }
 .pc-qr-img { display: block; width: 100%; aspect-ratio: 1; }
 .pc-qr-tag { margin-top: ${(PC_QR_PAD_X - 0.3).toFixed(2)}cqw; text-align: center; font-weight: 700; font-size: ${PC_QR_CAPTION_SIZE}cqw; line-height: 1.2; color: var(--ink); white-space: nowrap; }
 .pc-qr-tag + .pc-qr-cap { margin-top: 0; }
