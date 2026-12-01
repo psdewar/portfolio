@@ -1,3 +1,4 @@
+import { SECTION_LABEL } from "./section-label";
 import CityWall from "./CityWall";
 import { getBookingCities, STATED_SHOWS } from "./cities";
 import { getFeaturedGalleryItems, type GalleryItem } from "../api/shared/moments";
@@ -24,7 +25,7 @@ export default async function StopsWall() {
   });
   return (
     <section>
-      <h3 className="text-xs text-neutral-400 uppercase tracking-wider mb-2">
+      <h3 className={SECTION_LABEL}>
         Tour stops · {STATED_SHOWS} concerts
       </h3>
       <CityWall cities={wall} />

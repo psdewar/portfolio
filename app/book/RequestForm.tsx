@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { requestBooking } from "./actions";
 import ContributionChecklist from "../components/ContributionChecklist";
+import { HONORARIUM_ITEM } from "../lib/sponsor";
 import {
   ContactFields,
   Field,
@@ -85,7 +86,7 @@ export default function RequestForm({ itemLimit }: { itemLimit: number }) {
       </div>
       <div>
         <div className={`mb-1 ${LABEL}`}>What you can help with (optional)</div>
-        <ContributionChecklist checked={checked} onToggle={toggle} limit={itemLimit} />
+        <ContributionChecklist checked={checked} onToggle={toggle} limit={itemLimit} omit={[HONORARIUM_ITEM]} />
       </div>
       <div>
         <SubmitButton type="submit" disabled={pending} className="w-full">

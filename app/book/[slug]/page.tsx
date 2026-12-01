@@ -6,11 +6,10 @@ import { getHostForShow } from "../../lib/sponsors";
 import { posterLineForShow } from "../../fund/legs";
 import { verifySlug } from "../../lib/confirm";
 import { PAY_WHAT_YOU_CAN_TAG } from "../../lib/poster-defaults";
+import { formatEventDateShort } from "../../lib/dates";
+import BookLayout from "../BookLayout";
 import ConfirmForm from "./ConfirmForm";
-import ArtistIntro from "../../components/ArtistIntro";
-import ScrollToTarget from "../../components/ScrollToTarget";
 import PosterScrollOverlay from "./PosterScrollOverlay";
-import HostAvatar from "../HostAvatar";
 import { posterAspect } from "../../lib/poster-formats";
 
 export async function generateMetadata({
@@ -100,40 +99,23 @@ export default async function ConfirmPage({
     redirect(show.visibility === "private" ? "/rsvp" : `/rsvp/${slug}`);
   }
 
-  const location = needsLocation
-    ? ""
-    : isResidence(show)
-      ? "your home"
-      : show.venue || `${show.city}, ${show.region}`;
   // The publish note only holds while the show is still a draft.
   const showsPublishNote = isShowDraft(show) && show.visibility !== "private";
   const hasSplit = host.items.includes("50/50 donation split");
 
-  return (
-    <div>
-      <div className="mb-6 lg:flex lg:items-center lg:gap-6">
-        <div className="hidden lg:block shrink-0">
-          <HostAvatar />
-        </div>
-        <div className="min-w-0">
-          <h2 className="text-2xl sm:text-3xl font-medium tracking-tight">
-            Let&apos;s put on a show{location ? ` at ${location}` : ""}
-          </h2>
-          <div className="flex items-center gap-4 mt-3 lg:mt-2">
-            <div className="lg:hidden shrink-0">
-              <HostAvatar />
-            </div>
-            <p className="text-neutral-500 dark:text-neutral-400 min-w-0">
-              {needsLocation
-                ? "Tell me where and when, pick what you can contribute, and drop your contact below. Scroll down for clips of me live, my latest singles, and my story."
-                : "Pick what you can contribute, add your contact, and confirm the date below. Scroll down for clips of me live, my latest singles, and my story."}
-            </p>
-          </div>
-        </div>
-      </div>
+  // Same wording as ConfirmForm's own submit button.
+  const cta =
+    show.visibility === "private"
+      ? `Confirm ${show.date ? formatEventDateShort(show.date) : "the date"}`
+      : "Confirm and publish";
 
-      <div data-balance-columns className="flex flex-col lg:flex-row gap-8 lg:items-start">
-        <div className="lg:w-1/2 lg:shrink-0 space-y-6">
+  return (
+    <BookLayout
+      cta={cta}
+      scrollLabel={cta}
+      story
+      form={
+        <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-12">
           <div
             className="relative -mx-5 w-[calc(100%+2.5rem)] max-w-none sm:mx-auto sm:w-full sm:max-w-[320px] lg:mx-0 lg:max-w-none"
             style={{ aspectRatio: posterAspect() }}
@@ -169,12 +151,7 @@ export default async function ConfirmPage({
             )}
           </div>
         </div>
-
-        <div className="flex-1 min-w-0 w-full space-y-8">
-          <ArtistIntro />
-        </div>
-      </div>
-      <ScrollToTarget targetId="confirm-form" label="Scroll up to confirm" direction="up" spacer />
-    </div>
+      }
+    />
   );
 }

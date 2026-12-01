@@ -18,6 +18,7 @@ type Props = {
   readOnly?: boolean;
   compact?: boolean;
   limit?: number;
+  omit?: string[];
   className?: string;
 };
 
@@ -82,6 +83,7 @@ export default function ContributionChecklist({
   readOnly = false,
   compact = false,
   limit,
+  omit = [],
   className = "",
 }: Props) {
   const size = compact ? 16 : 20;
@@ -92,7 +94,7 @@ export default function ContributionChecklist({
   );
 
   if (limit !== undefined) {
-    const all = [...CORE_ITEMS, ...COVER_ITEMS];
+    const all = [...CORE_ITEMS, ...COVER_ITEMS].filter((item) => !omit.includes(item));
     const shown = expanded ? all : all.slice(0, limit);
     const hidden = all.length - shown.length;
     return (

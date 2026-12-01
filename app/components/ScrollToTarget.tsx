@@ -1,21 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 
-const HIDDEN = "lg:hidden";
-const PILL = "bg-neutral-900 dark:bg-white text-white dark:text-neutral-900";
+// Floating button at the bottom-right that appears once the target has scrolled out of view.
+const PILL = "bg-blue-600 hover:bg-blue-700 text-white";
 
 export default function ScrollToTarget({
   targetId,
   label,
   direction,
-  spacer,
 }: {
   targetId: string;
   label: string;
   direction: "up" | "down";
-  spacer?: boolean;
 }) {
   const [show, setShow] = useState(false);
 
@@ -40,14 +37,11 @@ export default function ScrollToTarget({
     });
   };
 
-  const Icon = direction === "up" ? ArrowUpIcon : ArrowDownIcon;
-
   return (
     <>
-      {spacer && <div aria-hidden className={`${HIDDEN} h-20`} />}
       <div
         aria-hidden={!show}
-        className={`${HIDDEN} pointer-events-none fixed inset-x-0 z-40 flex justify-center px-4 transition-opacity duration-200 ${
+        className={`pointer-events-none fixed right-0 z-40 flex justify-end px-4 transition-opacity duration-200 ${
           show ? "opacity-100" : "opacity-0"
         }`}
         style={{ bottom: "max(1rem, var(--player-h, 0px), env(safe-area-inset-bottom))" }}
@@ -55,9 +49,8 @@ export default function ScrollToTarget({
         <button
           onClick={go}
           tabIndex={show ? 0 : -1}
-          className={`${show ? "pointer-events-auto" : ""} inline-flex items-center gap-2 rounded-full ${PILL} font-semibold text-sm px-5 py-3 shadow-lg hover:opacity-90 transition-opacity touch-manipulation`}
+          className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 items-center rounded-full ${PILL} font-semibold text-sm px-5 py-3 shadow-lg hover:opacity-90 transition-opacity touch-manipulation`}
         >
-          <Icon size={16} weight="bold" />
           {label}
         </button>
       </div>

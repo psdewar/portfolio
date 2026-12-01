@@ -24,7 +24,7 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
   return (
     <>
       <ul
-        className="flex flex-wrap gap-x-[0.3em] text-[18px] lg:text-[20px] uppercase leading-[1]"
+        className="flex flex-wrap gap-x-[0.3em] text-[20px] lg:text-[24px] uppercase leading-[1]"
         style={bebas}
       >
         {cities.map((c, i) => (
