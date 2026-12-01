@@ -2,23 +2,26 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import ScrollToTarget from "../components/ScrollToTarget";
 import StopsWall from "../components/StopsWall";
-import { StoryLink } from "../components/StoryReadMore";
+import { StoryButton } from "../components/StoryReadMore";
 import StorySection from "../components/StorySection";
 import { getTourCounts } from "../lib/shows";
 import { storyParagraphs } from "../data/story";
-import VideoRow, { type RowClip } from "../components/VideoRow";
+import { Tile, VerticalStrip, type RowClip } from "../components/VideoRow";
+import BookSingles from "./BookSingles";
 import { ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
-import { ACCENT_BG, ACCENT_TEXT, BOOK_CTA, CONTROL_RADIUS } from "./book-tokens";
-import PosterPanel from "./PosterPanel";
+import { ACCENT_BG, ACCENT_TEXT, BOOK_CTA, CONTROL_RADIUS, ROW_GAP_AFTER_CAPTION } from "./book-tokens";
+import PosterPanel, { MobilePoster } from "./PosterPanel";
+import FormCtaLink from "./FormCtaLink";
 
 const BIO =
-  "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft to be a full-time artist, and I'm touring the U.S. and Canada to present my rap concert for all ages, From The Ground Up. In 2026, I did 29 shows in 24 cities, including public schools, coffee shops, community centers, libraries and living rooms. I bring my own equipment, need under half an hour to set up, and stay afterward to connect and take photos.";
+  "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft to be a full-time artist, and I'm touring the U.S. and Canada to present my rap concert for all ages, From The Ground Up. In 2026, I did 29 shows in 24 cities, including public schools, coffee shops, community centers, libraries, and living rooms.";
 
 const CAPTIONS: Record<string, string> = {
   "concert-where-i-wanna-be": "Hemingway, SC",
+  "concert-where-i-wanna-be-title": "Carvers Bay Early College & Career High School",
   "concert-fulton-md": "Fulton, MD",
-  "concert-so-gone-mexico": "Tulum, Mexico · Guest appearance",
-  "concert-ftgu-intro": "Lyle, WA · Guest appearance",
+  "concert-so-gone-mexico": "Tulum, Mexico · Wedding",
+  "concert-ftgu-intro": "Lyle, WA · Youth retreat",
 };
 
 export default async function BookLayout({
@@ -38,41 +41,43 @@ export default async function BookLayout({
     if (!m) return [];
     const caption = CAPTIONS[id] ?? "";
     if (m.srcLandscape && m.thumbnailLandscape)
-      return [{ id, src: m.srcLandscape, poster: m.thumbnailLandscape, title: m.title, caption, landscape: true }];
+      return [{ id, src: m.srcLandscape, poster: m.thumbnailLandscape, title: m.title, caption, captionTitle: CAPTIONS[`${id}-title`], landscape: true }];
     return [{ id, src: m.src, poster: m.thumbnail ?? "", title: m.title, caption }];
   });
-  clips.sort((a, b) => Number(!!b.landscape) - Number(!!a.landscape));
+  const wide = clips.find((c) => c.landscape);
+  const tall = clips.filter((c) => !c.landscape);
   return (
     <div
-      className="flex flex-col gap-10"
-      style={{ fontFamily: "var(--font-parkinsans), var(--font-instrument), sans-serif" }}
+      className={`flex flex-col gap-10 lg:gap-x-[var(--grid-gap)] ${ROW_GAP_AFTER_CAPTION}`}
+      style={{ fontFamily: "var(--font-parkinsans), var(--font-instrument), sans-serif", "--grid-gap": "12px" } as React.CSSProperties}
     >
+      <div className="flex flex-col gap-10 lg:gap-[var(--grid-gap)]">
       {/* Same container math as VideoRow, so the photo and text column share its edges. */}
       <div style={{ containerType: "inline-size" }}>
         <section
-          className="grid gap-10 lg:grid-cols-[calc(var(--row-h)*16/9)_minmax(0,1fr)] lg:gap-3"
+          className="grid gap-10 lg:grid-cols-[calc(var(--row-h)*16/9)_minmax(0,1fr)] lg:gap-[var(--grid-gap)]"
           style={
             {
-              "--row-h": "calc((100cqw - 36px) / 3.465)",
-              "--title": "calc((100cqw - var(--row-h) * 16 / 9 - 12px) / 4.4)",
+              "--row-h": "calc((100cqw - 3 * var(--grid-gap)) / 3.465)",
+              "--title": "calc((100cqw - var(--row-h) * 16 / 9 - var(--grid-gap)) / 4.4)",
             } as React.CSSProperties
           }
         >
-          <div className="relative aspect-square overflow-hidden lg:self-start">
+          <div className="relative -mx-5 aspect-square overflow-hidden sm:mx-0 lg:self-start">
             <Image
-              src="/images/home/new-era-1.jpg"
-              alt="Peyt Spencer seated on a couch"
+              src="/Jan23OpenMicNight-08_Original.jpg"
+              alt="Peyt Spencer performing at the mic"
               fill
               priority
               sizes="(min-width: 1024px) 40vw, 100vw"
-              className="object-cover object-[50%_76%]"
+              className="object-cover object-[60%_20%] lg:object-[60%_35%]"
             />
           </div>
-          <div className="flex flex-col items-start lg:justify-between">
+          <div className="flex flex-col lg:items-start lg:justify-between">
             <div>
               <div className="leading-[0.88]">
-                <div className={`-mt-[0.06em] text-[clamp(1.4rem,3.4vw,2.6rem)] font-bold uppercase tracking-[0.06em] ${ACCENT_TEXT}`}>
-                  From The
+                <div className="text-[clamp(3rem,15vw,9rem)] font-extrabold lg:text-[length:var(--title)]">
+                  <div className={`whitespace-nowrap text-[0.42em] uppercase leading-[0.95] tracking-[0.02em] ${ACCENT_TEXT}`}>From The</div>
                 </div>
                 <div className="mt-1 text-[clamp(3rem,15vw,9rem)] font-extrabold uppercase tracking-[-0.01em] lg:text-[length:var(--title)]">
                   Ground
@@ -90,32 +95,51 @@ export default async function BookLayout({
               <p className="text-lg text-neutral-600 dark:text-neutral-300">by Peyt Spencer</p>
             </div>
             {bio && (
-              <StoryLink
-                paragraphs={paragraphs}
-                label="Read more about me"
-                lead={BIO}
-                className="mt-4 max-w-[60ch] text-base leading-relaxed text-neutral-700 lg:mt-0 lg:text-[16.5px] dark:text-neutral-300"
-              />
+              <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-neutral-700 lg:mt-0 lg:text-[16.5px] dark:text-neutral-300">
+                {BIO}
+              </p>
             )}
-            <div className="mt-6 flex lg:mt-0">
-              <a
-                href="#confirm-form"
-                className={`inline-flex min-h-11 items-center ${CONTROL_RADIUS} ${ACCENT_BG} px-5 font-semibold text-white`}
+            <div className="mt-6 flex flex-col gap-[var(--grid-gap,12px)] lg:mt-0 lg:flex-row">
+              <FormCtaLink
+                targetId="confirm-form"
+                className={`inline-flex min-h-11 w-full items-center justify-center lg:w-auto lg:justify-start ${CONTROL_RADIUS} ${ACCENT_BG} px-5 font-semibold text-white`}
               >
                 {BOOK_CTA}
-              </a>
+              </FormCtaLink>
+              {bio && (
+                <StoryButton
+                  paragraphs={paragraphs}
+                  label="Read more about me"
+                  className={`inline-flex min-h-11 w-full cursor-pointer items-center justify-center bg-neutral-100 px-5 font-semibold text-black hover:bg-neutral-200 dark:bg-white dark:text-black dark:hover:bg-neutral-200 lg:w-auto lg:justify-start ${CONTROL_RADIUS}`}
+                />
+              )}
             </div>
           </div>
         </section>
       </div>
 
-      <VideoRow clips={clips} />
+      <div style={{ containerType: "inline-size" }}>
+        <div
+          className={`grid gap-10 lg:grid-cols-[calc(var(--row-h)*16/9)_minmax(0,1fr)] lg:gap-x-[var(--grid-gap)] ${ROW_GAP_AFTER_CAPTION}`}
+          style={{ "--row-h": "calc((100cqw - 3 * var(--grid-gap)) / 3.465)" } as React.CSSProperties}
+        >
+          {wide && <Tile clip={wide} />}
+          <BookSingles />
+          <StopsWall />
+          <VerticalStrip clips={tall} />
+        </div>
+      </div>
+      </div>
 
-      <div className="grid gap-10 pb-[max(2rem,var(--player-h,0px))] split:grid-cols-[min(36rem,52%)_minmax(0,1fr)] split:grid-rows-[auto_1fr] split:gap-x-12">
-        <div className="split:col-start-2 split:row-start-1"><PosterPanel>{poster}</PosterPanel></div>
-        <div className="min-w-0 split:col-start-1 split:row-span-2 split:row-start-1">{form}</div>
-        <div className="min-w-0 split:col-start-2 split:row-start-2 split:max-w-[calc((100dvh-3rem)*0.7727)]"><StopsWall /></div>
+      <div style={{ containerType: "inline-size" }}>
+      <div
+        className="grid gap-10 pb-[max(2rem,var(--player-h,0px))] split:grid-cols-[calc((100cqw-3*var(--grid-gap))/3.465*16/9)_minmax(0,1fr)] split:gap-[var(--grid-gap)]"
+      >
+        <div className="hidden split:col-start-2 split:row-start-1 split:block"><div className="split:sticky split:top-7 split:self-start"><PosterPanel>{poster}</PosterPanel></div></div>
+        <div className="min-w-0 split:col-start-1 split:row-start-1">{form}</div>
+        <div className="split:hidden"><MobilePoster>{poster}</MobilePoster></div>
         {story && <div className="min-w-0 split:col-span-2"><StorySection /></div>}
+      </div>
       </div>
       <ScrollToTarget targetId="confirm-form" label={BOOK_CTA} />
     </div>

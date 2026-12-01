@@ -7,7 +7,8 @@ import RequestForm from "./RequestForm";
 
 // The poster previews the venue, city, date and doors as the visitor fills them in.
 export function PreviewPoster() {
-  const { organization, location, date, doorTime } = usePreview();
+  const { organization, location, date, doorTime, otherDates } = usePreview();
+  const nights = date ? [{ date, doorTime: doorTime || undefined }, ...otherDates.filter((o) => o.date).map((o) => ({ date: o.date, doorTime: o.doors || undefined }))] : [];
   return (
     <PosterClean
       invite
@@ -16,6 +17,7 @@ export function PreviewPoster() {
       address={location.address ?? undefined}
       date={date || undefined}
       doorTime={doorTime || undefined}
+      nights={nights.length >= 2 ? nights : undefined}
       city={location.city ?? ""}
       region={location.region ?? ""}
       tags={POSTER_TAG}
@@ -23,12 +25,10 @@ export function PreviewPoster() {
   );
 }
 
-const CHECKLIST_LIMIT = 4;
-
 export function BookForm() {
   return (
-    <div id="confirm-form" className="scroll-mt-6 bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900">
-      <RequestForm itemLimit={CHECKLIST_LIMIT} />
+    <div id="confirm-form" className="-mx-5 scroll-mt-6 bg-neutral-100 p-5 sm:mx-0 sm:p-6 dark:bg-neutral-900">
+      <RequestForm />
     </div>
   );
 }

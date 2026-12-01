@@ -94,7 +94,7 @@ export default function ContributionChecklist({
   );
 
   if (limit !== undefined) {
-    const all = [...CORE_ITEMS, ...COVER_ITEMS].filter((item) => !omit.includes(item));
+    const all = [HONORARIUM_ITEM, ...CORE_ITEMS.filter((i) => i !== HONORARIUM_ITEM), ...COVER_ITEMS].filter((item) => !omit.includes(item));
     const shown = expanded ? all : all.slice(0, limit);
     const hidden = all.length - shown.length;
     return (

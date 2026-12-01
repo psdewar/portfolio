@@ -6,6 +6,7 @@ import { formatLongDate } from "../../lib/dates";
 import { DOOR_TIMES } from "../../lib/door-times";
 import { useGoogleMaps, createAutocomplete, type PlaceResult } from "../../lib/maps";
 import { parseTypedLocation, resolveLocation, type LocationFields } from "../../lib/location";
+import { openPicker } from "../../lib/open-picker";
 import { Field, FIELD, LABEL } from "./fields";
 
 const VENUE_PLACEHOLDER = "Cafe Zoe, Menlo Park, CA";
@@ -14,7 +15,8 @@ const VENUE_PLACEHOLDER = "Cafe Zoe, Menlo Park, CA";
 export function useVenuePicker({
   enabled = true,
   onChange,
-}: { enabled?: boolean; onChange?: (loc: LocationFields) => void } = {}) {
+  placeholder = VENUE_PLACEHOLDER,
+}: { enabled?: boolean; onChange?: (loc: LocationFields) => void; placeholder?: string } = {}) {
   const [place, setPlace] = useState<PlaceResult>({ venue: "", address: "", city: "", region: "", country: "US" });
   const ref = useRef<HTMLDivElement>(null);
   const mapsReady = useGoogleMaps();
@@ -32,7 +34,7 @@ export function useVenuePicker({
       },
       { inputClassName: FIELD },
     );
-    input.placeholder = VENUE_PLACEHOLDER;
+    input.placeholder = placeholder;
     input.addEventListener("input", () => {
       setPlace((p) => ({ ...p, city: "", region: "" }));
       const text = input.value.trim();
@@ -45,11 +47,17 @@ export function useVenuePicker({
   return { place, ref, resolve };
 }
 
-export function VenueField({ pickerRef }: { pickerRef: RefObject<HTMLDivElement> }) {
+export function VenueField({
+  pickerRef,
+  placeholder = VENUE_PLACEHOLDER,
+}: {
+  pickerRef: RefObject<HTMLDivElement>;
+  placeholder?: string;
+}) {
   return (
     <Field label="Venue or address">
       <div ref={pickerRef}>
-        <input type="text" placeholder={VENUE_PLACEHOLDER} className={FIELD} />
+        <input type="text" placeholder={placeholder} className={FIELD} />
       </div>
     </Field>
   );
@@ -83,10 +91,46 @@ export function DatePicker({
           if (val && val < today) return;
           onChange(val);
         }}
-        onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+        onClick={(e) => openPicker(e.currentTarget)}
         aria-label={ariaLabel}
         className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
       />
+    </div>
+  );
+}
+
+export function DoorTimePicker({
+  value,
+  onChange,
+  ariaLabel = "Doors open",
+  isBlocked,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  ariaLabel?: string;
+  isBlocked?: (t: string) => boolean;
+}) {
+  return (
+    <div className="group relative">
+      <p aria-hidden="true" className={`${pickerFieldClass(!!value)} flex items-center justify-between gap-2`}>
+        <span className="min-w-0 truncate whitespace-nowrap">{value || "Pick a time"}</span>
+        <CaretDownIcon size={14} className="shrink-0 text-gray-400" />
+      </p>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={ariaLabel}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
+      >
+        <option value="" disabled>
+          Pick a time
+        </option>
+        {DOOR_TIMES.map((t) => (
+          <option key={t} value={t} disabled={isBlocked?.(t)}>
+            {t}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -108,7 +152,6 @@ export function DateDoorFields({
   hint?: string;
   rowRef?: RefObject<HTMLDivElement>;
 }) {
-  const fakeField = (filled: boolean) => pickerFieldClass(filled);
   return (
     <div>
       <div ref={rowRef} className="grid grid-cols-2 gap-4">
@@ -118,30 +161,7 @@ export function DateDoorFields({
         </div>
         <div className="min-w-0">
           <span className={`mb-1 block ${LABEL}`}>Doors open</span>
-          <div className="group relative">
-            <p
-              aria-hidden="true"
-              className={`${fakeField(!!doorTime)} flex items-center justify-between gap-2`}
-            >
-              <span>{doorTime || "Pick a time"}</span>
-              <CaretDownIcon size={14} className="shrink-0 text-gray-400" />
-            </p>
-            <select
-              value={doorTime}
-              onChange={(e) => onDoorTime(e.target.value)}
-              aria-label="Doors open"
-              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus:outline-none"
-            >
-              <option value="" disabled>
-                Pick a time
-              </option>
-              {DOOR_TIMES.map((t) => (
-                <option key={t} value={t} disabled={isBlocked?.(t)}>
-                  {t}
-                </option>
-              ))}
-            </select>
-          </div>
+          <DoorTimePicker value={doorTime} onChange={onDoorTime} isBlocked={isBlocked} />
         </div>
       </div>
       {hint && <p className="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{hint}</p>}

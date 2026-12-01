@@ -15,6 +15,7 @@ import { useGoogleMaps, createAutocomplete } from "../lib/maps";
 import { parseTypedLocation, resolveLocation } from "../lib/location";
 import { formatLongDate } from "../lib/dates";
 import { DOOR_TIMES } from "../lib/door-times";
+import { openPicker } from "../lib/open-picker";
 
 function parseDoorTimeMinutes(t: string): number | null {
   const m = t.match(/^(\d{1,2}):(\d{2})(AM|PM)$/i);
@@ -618,7 +619,7 @@ export default function SponsorForm({
                             if (val < new Date().toISOString().slice(0, 10)) return;
                             setEventDates((prev) => prev.map((x, j) => (j === i ? val : x)));
                           }}
-                          onClick={(e) => (e.target as HTMLInputElement).showPicker?.()}
+                          onClick={(e) => openPicker(e.currentTarget)}
                           disabled={readOnly}
                           aria-label={`Event date${eventDates.length > 1 ? ` ${i + 1}` : ""}`}
                           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer focus:outline-none"

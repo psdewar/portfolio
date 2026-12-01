@@ -577,6 +577,14 @@ function Tile({
   );
 }
 
+/** Percent of the source, so one value serves the thumbnail and the full-size file. */
+export interface Crop {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export function Lightbox({
   items,
   index,
@@ -585,7 +593,11 @@ export function Lightbox({
   onStep,
   square,
   caption,
+  crop,
+  navPlacement = "sides",
 }: {
+  crop?: Crop;
+  navPlacement?: "sides" | "caption";
   square?: boolean;
   caption?: string;
   items: GalleryItem[];
@@ -624,12 +636,17 @@ export function Lightbox({
   // Captioned photos keep their own aspect, fit 90vw x 80vh and never upscale past native size.
   const fit = !!caption && !isVideo;
   const dims = natural ?? (item.w && item.h ? { w: item.w, h: item.h } : null);
+  const shown = fit && dims && crop
+    ? { w: (dims.w * crop.w) / 100, h: (dims.h * crop.h) / 100, cap: natural ? `${(natural.w * crop.w) / 100}px` : "100vw" }
+    : null;
   const fitStyle = fit && dims
     ? {
-        aspectRatio: `${dims.w} / ${dims.h}`,
-        width: `min(90vw, calc(80vh * ${dims.w / dims.h}), ${natural ? `${natural.w}px` : "100vw"})`,
+        aspectRatio: `${shown?.w ?? dims.w} / ${shown?.h ?? dims.h}`,
+        width: `min(var(--lb-w, 90vw), calc(80vh * ${(shown?.w ?? dims.w) / (shown?.h ?? dims.h)}), ${shown?.cap ?? (natural ? `${natural.w}px` : "100vw")})`,
       }
     : undefined;
+
+  const inCaption = navPlacement === "caption" && !!caption;
 
   useScrollLock();
 
@@ -685,9 +702,9 @@ export function Lightbox({
       onTouchEnd={onTouchEnd}
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 backdrop-blur-sm"
+      className={`fixed inset-0 z-[100] flex items-center justify-center backdrop-blur-sm ${fit ? "p-0 [--lb-w:100vw] sm:p-4 sm:[--lb-w:90vw]" : "p-4"}`}
       style={{
-        backgroundColor: `rgba(0,0,0,${(0.92 * (1 - fade)).toFixed(3)})`,
+        backgroundColor: `rgba(0,0,0,${((inCaption ? 1 : 0.92) * (1 - fade)).toFixed(3)})`,
         animation: "momentFade .2s ease both",
       }}
     >
@@ -710,21 +727,47 @@ export function Lightbox({
             style={{ animation: "momentRise .25s ease both" }}
           />
         ) : (
-          <img
-            key={item.key}
-            src={(isVideo ? item.src : full ?? item.src) ?? undefined}
-            alt=""
-            onClick={(e) => e.stopPropagation()}
-            onLoad={(e) => {
-              const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-              if (fit && full) setNatural({ w, h });
-            }}
-            className={`${fit ? "" : "max-h-[90vh] max-w-[92vw]"} object-contain shadow-2xl ${square ? "" : "rounded-lg"}`}
-            style={{ animation: "momentRise .25s ease both", ...fitStyle }}
-          />
+          <div
+            className={shown ? "relative overflow-hidden shadow-2xl" : "contents"}
+            style={shown ? { animation: "momentRise .25s ease both", ...fitStyle } : undefined}
+          >
+            <img
+              key={item.key}
+              src={(isVideo ? item.src : full ?? item.src) ?? undefined}
+              alt=""
+              onClick={(e) => e.stopPropagation()}
+              onLoad={(e) => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
+                if (fit && full) setNatural({ w, h });
+              }}
+              className={shown ? "absolute max-w-none" : `${fit ? "" : "max-h-[90vh] max-w-[92vw]"} object-contain shadow-2xl ${square ? "" : "rounded-lg"}`}
+              style={
+                shown && crop
+                  ? { width: `${10000 / crop.w}%`, height: `${10000 / crop.h}%`, left: `${(-crop.x * 100) / crop.w}%`, top: `${(-crop.y * 100) / crop.h}%` }
+                  : { animation: "momentRise .25s ease both", ...fitStyle }
+              }
+            />
+          </div>
         )}
-        {caption && (
-          <div className="pointer-events-none absolute inset-x-0 -bottom-8 flex justify-center">
+        {caption && inCaption && (
+          <>
+            <div className="absolute inset-x-0 bottom-full flex h-11 items-center justify-between">
+              <div className="pointer-events-none pl-5 lg:pl-0">
+                <Stop city={caption} plain />
+              </div>
+              <CloseButton onClose={onClose} className="mr-2 lg:-mr-3" />
+            </div>
+            <div className="absolute inset-x-0 top-full flex h-11 items-center justify-center">
+              <StepButton dir={-1} onStep={onStep} />
+              <span aria-live="polite" className="min-w-[4.5rem] text-center text-base font-bold tabular-nums text-white/60" style={{ fontFamily: "var(--font-parkinsans), sans-serif" }}>
+                {index + 1} / {items.length}
+              </span>
+              <StepButton dir={1} onStep={onStep} />
+            </div>
+          </>
+        )}
+        {caption && !inCaption && (
+          <div className="pointer-events-none absolute inset-x-0 -bottom-8 flex items-center justify-start px-5 sm:px-0">
             <Stop city={caption} plain />
           </div>
         )}
@@ -740,17 +783,19 @@ export function Lightbox({
           </div>
         )}
       </div>
-      <button
-        type="button"
-        onClick={onClose}
-        aria-label="Close"
-        className={`absolute right-4 top-4 flex h-10 w-10 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white/20 ${square ? "" : "rounded-full"}`}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
-      </button>
-      {items.length > 1 && (
+      {!inCaption && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className={`absolute right-4 top-4 flex h-10 w-10 items-center justify-center bg-white/10 text-white transition-colors hover:bg-white/20 ${square ? "" : "rounded-full"}`}
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      )}
+      {items.length > 1 && !inCaption && (
         <>
           <button
             type="button"
@@ -781,5 +826,38 @@ export function Lightbox({
         </>
       )}
     </div>
+  );
+}
+
+function StepButton({ dir, onStep }: { dir: 1 | -1; onStep: (dir: 1 | -1) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onStep(dir);
+      }}
+      aria-label={dir === 1 ? "Next photo" : "Previous photo"}
+      className={`pointer-events-auto flex h-11 w-11 shrink-0 items-center justify-center text-white`}
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d={dir === 1 ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6"} />
+      </svg>
+    </button>
+  );
+}
+
+function CloseButton({ onClose, className }: { onClose: () => void; className: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Close"
+      className={`flex h-11 w-11 shrink-0 items-center justify-center text-white ${className}`}
+    >
+      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
   );
 }

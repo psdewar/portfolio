@@ -33,6 +33,23 @@ export function StoryLink({ paragraphs, label, lead, className }: { paragraphs: 
   );
 }
 
+export function StoryButton({ paragraphs, label, className }: { paragraphs: StoryParagraph[]; label: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setOpen(false);
+    buttonRef.current?.focus({ preventScroll: true });
+  };
+  return (
+    <>
+      <button ref={buttonRef} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className={className}>
+        {label}
+      </button>
+      <StoryModal open={open} onClose={close} paragraphs={paragraphs} />
+    </>
+  );
+}
+
 export default function StoryReadMore({ paragraphs }: { paragraphs: StoryParagraph[] }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);

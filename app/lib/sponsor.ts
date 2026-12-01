@@ -1,6 +1,6 @@
 export const HONORARIUM_ITEM = "Artist honorarium";
 export const HONORARIUM_DEFINITION =
-  "Monetary gift that recognizes my concert. Any amount goes a long way.";
+  "Monetary gift that recognizes my concert.";
 
 export const SPECIAL_ITEMS = ["Sandwich board outside your venue", "50/50 donation split"];
 

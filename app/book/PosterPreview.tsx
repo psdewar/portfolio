@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { LocationFields } from "../lib/location";
 
 type Preview = {
@@ -12,6 +12,8 @@ type Preview = {
   setDate: (v: string) => void;
   doorTime: string;
   setDoorTime: (v: string) => void;
+  otherDates: { date: string; doors: string }[];
+  setOtherDates: Dispatch<SetStateAction<{ date: string; doors: string }[]>>;
 };
 
 const PreviewContext = createContext<Preview | null>(null);
@@ -22,9 +24,10 @@ export function PosterPreviewProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState<LocationFields>({});
   const [date, setDate] = useState("");
   const [doorTime, setDoorTime] = useState("");
+  const [otherDates, setOtherDates] = useState<{ date: string; doors: string }[]>([]);
   return (
     <PreviewContext.Provider
-      value={{ organization, setOrganization, location, setLocation, date, setDate, doorTime, setDoorTime }}
+      value={{ organization, setOrganization, location, setLocation, date, setDate, doorTime, setDoorTime, otherDates, setOtherDates }}
     >
       {children}
     </PreviewContext.Provider>

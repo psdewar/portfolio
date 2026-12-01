@@ -59,6 +59,7 @@ import {
 import { buildZip } from "../../lib/zip";
 import { useDebouncedSave } from "../../hooks/useDebouncedSave";
 import { POSTER_TAG, DEFAULT_TAGLINE } from "../../lib/poster-defaults";
+import { openPicker } from "../../lib/open-picker";
 import {
   type PosterFormat,
   POSTER_FORMATS,
@@ -3847,7 +3848,7 @@ function ShowGroupCard({
                       setEditingDate(true);
                       requestAnimationFrame(() => {
                         dateInputRef.current?.focus();
-                        dateInputRef.current?.showPicker?.();
+                        if (dateInputRef.current) openPicker(dateInputRef.current);
                       });
                     }}
                     className="text-base text-neutral-900 dark:text-white font-medium hover:text-[#d4a553] dark:hover:text-[#e0b860] transition-colors"

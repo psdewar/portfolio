@@ -154,7 +154,7 @@ function Poster({
 
   const loc = getPosterLocation({ venueLabel, venue, address, city, region, hideHost }, posterLine);
   const hasLocation = !!(loc.label || loc.prefix || loc.cityRegion);
-  const dateText = date ? formatEventDate(date) : preview ? INVITE_HEADLINE : "";
+  const dateText = date ? formatEventDate(date) : preview ? "Your venue" : "";
   // Long weekday + month combos ("Saturday, September 12, 2026") wrap at full size.
   const longDate = dateText.length >= 25;
 

@@ -102,7 +102,7 @@ export default async function ConfirmPage({
   const hasSplit = host.items.includes("50/50 donation split");
 
   const panel = (
-    <div id="confirm-form" className="scroll-mt-6 bg-neutral-100 p-5 sm:p-6 dark:bg-neutral-900">
+    <div id="confirm-form" className="-mx-5 scroll-mt-6 bg-neutral-100 p-5 sm:mx-0 sm:p-6 dark:bg-neutral-900">
       <ConfirmForm
         slug={slug}
         sig={sig!}

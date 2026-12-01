@@ -74,6 +74,10 @@ export function formatMonthDayLong(iso: string): string {
   });
 }
 
+export function formatMonthYear(iso: string): string {
+  return parseLocalDate(iso).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+}
+
 export function formatLongDate(iso: string): string {
   return parseLocalDate(iso).toLocaleDateString("en-US", {
     month: "long",
