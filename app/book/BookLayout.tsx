@@ -12,7 +12,7 @@ import HourInfo from "./HourInfo";
 import PosterPanel from "./PosterPanel";
 
 const BIO =
-  "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft to be a full-time artist, and I'm touring North America with From The Ground Up, an hour of uplifting hip-hop for all ages. In 2026, I did 29 shows in 24 cities, including public schools, coffee shops, community centers, libraries and living rooms. I bring my own equipment, need under half an hour to set up, and stay afterward to connect and take photos.";
+  "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft to be a full-time artist, and I'm touring the U.S. and Canada to present my rap concert for all ages, From The Ground Up. In 2026, I did 29 shows in 24 cities, including public schools, coffee shops, community centers, libraries and living rooms. I bring my own equipment, need under half an hour to set up, and stay afterward to connect and take photos.";
 
 const CAPTIONS: Record<string, string> = {
   "concert-where-i-wanna-be": "Hemingway, SC",
@@ -93,9 +93,12 @@ export default async function BookLayout({
               <p className="text-lg text-neutral-600 dark:text-neutral-300">by Peyt Spencer</p>
             </div>
             {bio && (
-              <p className="mt-4 max-w-[60ch] text-base leading-relaxed text-neutral-700 lg:mt-0 lg:text-[16.5px] dark:text-neutral-300">
-                {BIO} <StoryLink paragraphs={paragraphs} label="Read more about me" />
-              </p>
+              <StoryLink
+                paragraphs={paragraphs}
+                label="Read more about me"
+                lead={BIO}
+                className="mt-4 max-w-[60ch] text-base leading-relaxed text-neutral-700 lg:mt-0 lg:text-[16.5px] dark:text-neutral-300"
+              />
             )}
             <div className="relative mt-6 flex items-center gap-1 lg:mt-0">
               <a

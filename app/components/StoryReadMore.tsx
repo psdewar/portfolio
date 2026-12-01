@@ -7,8 +7,8 @@ import { StoryModal } from "./ReadMyStory";
 const LINK_STYLE =
   "font-semibold text-neutral-900 underline decoration-neutral-400 underline-offset-4 dark:text-white dark:decoration-neutral-600";
 
-// Inline trigger for running text; padding and negative margin give a 44px tap target without changing line height.
-export function StoryLink({ paragraphs, label }: { paragraphs: StoryParagraph[]; label: string }) {
+// Whole-paragraph trigger: the lead text and the label open the modal together.
+export function StoryLink({ paragraphs, label, lead, className }: { paragraphs: StoryParagraph[]; label: string; lead: string; className?: string }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const close = () => {
@@ -22,9 +22,10 @@ export function StoryLink({ paragraphs, label }: { paragraphs: StoryParagraph[];
         type="button"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
-        className={`-my-3 inline-block py-3 hover:decoration-current ${LINK_STYLE}`}
+        className={`group block w-full cursor-pointer rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 ${className ?? ""}`}
       >
-        {label}
+        {lead}{" "}
+        <span className={`group-hover:decoration-current ${LINK_STYLE}`}>{label}</span>
       </button>
       <StoryModal open={open} onClose={close} paragraphs={paragraphs} />
     </>
