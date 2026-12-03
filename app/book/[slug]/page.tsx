@@ -31,7 +31,7 @@ export async function generateMetadata({
     title,
     description,
     robots,
-    openGraph: { title, description, images: [{ url: image, width: 1224, height: 1584 }] },
+    openGraph: { title, description, images: [{ url: image, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }

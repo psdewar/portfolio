@@ -8,7 +8,6 @@ import { canAccess, type AdminRole } from "../lib/admin-roles";
 
 const adminPages = [
   { segment: "hosts", title: "Hosts", href: "/admin/hosts" },
-  { segment: "requests", title: "Requests", href: "/admin/requests" },
   { segment: "livestream", title: "Livestream", href: "/admin/livestream" },
   { segment: "audience", title: "Stay connected", href: "/admin/audience" },
   { segment: "moments", title: "Moments", href: "/admin/moments" },

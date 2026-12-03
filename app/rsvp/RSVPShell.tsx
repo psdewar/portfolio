@@ -205,6 +205,7 @@ export default function RSVPShell({
           eventName={selected.eventName}
           address={selected.address}
           tags={selected.tags}
+          taglineSuffix={selected.taglineSuffix}
           fundDefault={selected.fundDefault}
           posterLine={selected.posterLine}
           posterImg={selected.posterImg}

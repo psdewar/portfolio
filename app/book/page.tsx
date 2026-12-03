@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import BookLayout from "./BookLayout";
 import { BookForm, PreviewPoster } from "./BookPair";
+import { OPEN_INVITE_SLUG } from "../lib/shows-shared";
+import { signSlug } from "../lib/confirm";
 import { PosterPreviewProvider } from "./PosterPreview";
 
 export const metadata: Metadata = {
@@ -17,7 +19,7 @@ export default function BookPage() {
     <PosterPreviewProvider>
       <BookLayout
         poster={<PreviewPoster />}
-        form={<BookForm />}
+        form={<BookForm slug={OPEN_INVITE_SLUG} sig={signSlug(OPEN_INVITE_SLUG)} />}
         bio
       />
     </PosterPreviewProvider>

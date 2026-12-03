@@ -9,18 +9,7 @@ export const ACCENT_OUTLINE = "focus-visible:outline-blue-600";
 export const ROW_GAP_AFTER_CAPTION = "lg:gap-y-8";
 
 export const BOOK_CTA = "Bring my concert to you";
-export const SUBMIT_LABEL = "Send request";
-
-export const PAYMENT_OPTIONS = [
-  {
-    value: "honorarium",
-    label: "Artist honorarium",
-    email: "Honorarium",
-  },
-  { value: "audience", label: "Ticket sales" },
-  { value: "both", label: "Both" },
-  { value: "unsure", label: "Open to recommendations" },
-] as { value: string; label: string; email?: string }[];
+export const SUBMIT_LABEL = "Book the concert";
 
 // Things you touch get a small radius; things you look at stay square.
 export const CONTROL_RADIUS = "rounded-[4px]";

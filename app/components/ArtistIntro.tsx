@@ -23,17 +23,17 @@ export default async function ArtistIntro({
         {wide?.meta ? (
           <>
             <div className="lg:hidden">
-              <EnergyVideos videoIds={ids} />
+              <EnergyVideos title="My Energy" videoIds={ids} />
             </div>
             <div className="hidden lg:block">
               <div className="mb-3">
                 <WideClip src={wide.meta.srcLandscape!} poster={wide.meta.thumbnailLandscape!} title={wide.meta.title} />
               </div>
-              <EnergyVideos videoIds={ids.filter((id) => id !== wide.id)} />
+              <EnergyVideos title="My Energy" videoIds={ids.filter((id) => id !== wide.id)} />
             </div>
           </>
         ) : (
-          <EnergyVideos videoIds={ids} />
+          <EnergyVideos title="My Energy" videoIds={ids} />
         )}
       </section>
 

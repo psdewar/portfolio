@@ -36,6 +36,7 @@ export type PosterCleanProps = {
   invite?: boolean;
   slug?: string;
   showQr?: boolean;
+  alwaysQr?: boolean;
   photoSrc?: string;
   qrSrc?: string;
 };
@@ -64,6 +65,7 @@ export default function PosterClean({
   invite,
   slug,
   showQr,
+  alwaysQr,
   photoSrc = "/images/home/new-era-1.jpg",
   qrSrc,
 }: PosterCleanProps) {
@@ -104,7 +106,7 @@ export default function PosterClean({
     place: [sh.city, sh.region].map((v) => v?.trim()).filter(Boolean).join(", "),
     venue: sh.venue.trim(),
   }));
-  const withQr = (!!date || !!nightList || !!leg) && showQr !== false;
+  const withQr = alwaysQr || ((!!date || !!nightList || !!leg) && showQr !== false);
   const rsvpPath = slug ? `/rsvp/${slug}` : "/rsvp";
   const qr = qrSrc ?? `/api/qr?d=${encodeURIComponent(rsvpPath)}`;
 

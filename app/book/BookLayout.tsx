@@ -19,7 +19,7 @@ const BIO =
 const CAPTIONS: Record<string, string> = {
   "concert-where-i-wanna-be": "Hemingway, SC",
   "concert-where-i-wanna-be-title": "Carvers Bay Early College & Career High School",
-  "concert-fulton-md": "Fulton, MD",
+  "concert-fulton-md": "Fulton, MD · House party",
   "concert-so-gone-mexico": "Tulum, Mexico · Wedding",
   "concert-ftgu-intro": "Lyle, WA · Youth retreat",
 };

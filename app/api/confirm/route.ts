@@ -10,7 +10,11 @@ import {
 import { verifySlug } from "../../lib/confirm";
 import { isEmailValid } from "../../lib/email";
 import { locationError } from "../../lib/location";
+import { CORE_ITEMS, COVER_ITEMS, TICKET_SALES_ITEM } from "../../lib/sponsor";
+import { DOOR_TIMES } from "../../lib/door-times";
+import { isRealIsoDate } from "../../lib/dates";
 import { isAdminAuthorized } from "../shared/admin-auth";
+import { checkRateLimit, getClientIP } from "../shared/rate-limit";
 import { CHORUS_TOKEN, chorusFetch } from "../../lib/chorus";
 import { checkSpacing, conflictBody, deleteSponsors, loadBookingContext, resolveLeg } from "../../lib/booking";
 
@@ -93,7 +97,7 @@ export async function POST(request: NextRequest) {
   if (!CHORUS_TOKEN) return NextResponse.json({ error: "Not configured" }, { status: 500 });
 
   try {
-    const {
+    let {
       slug,
       sig,
       name,
@@ -107,19 +111,52 @@ export async function POST(request: NextRequest) {
       region,
       country,
       items,
+      website,
     } = await request.json();
-    const nextItems = Array.isArray(items)
-      ? Array.from(new Set(items.filter((item): item is string => typeof item === "string")))
-      : undefined;
     // The host confirms via a signed link; the artist can confirm their own drafts
     // straight from the admin (cookie auth), so no signature roundtrip is needed there.
-    const authorized = slug && ((await isAdminAuthorized(request)) || verifySlug(slug, sig));
+    const admin = await isAdminAuthorized(request);
+    const authorized = slug && (admin || verifySlug(slug, sig));
     if (!authorized) {
       return NextResponse.json({ error: "Invalid or expired link" }, { status: 403 });
+    }
+    // Public /book (the open invite, no signed draft behind it): honeypot (silent success) and a per-IP limit.
+    // /book allows up to 4 dates, so the limit leaves room for a retry or a shared IP.
+    const openPublic = !admin && slug === OPEN_INVITE_SLUG;
+    if (openPublic) {
+      if (website) return NextResponse.json({ ok: true, slug });
+      const rate = checkRateLimit(getClientIP(request), "booking", { windowMs: 10 * 60 * 1000, maxRequests: 12 });
+      if (!rate.allowed) {
+        return NextResponse.json({ error: "Too many requests. Try again in a few minutes." }, { status: 429 });
+      }
     }
     if (!name?.trim() || !isEmailValid(email || "")) {
       return NextResponse.json({ error: "Add your name and a valid email." }, { status: 400 });
     }
+
+    // Public /book posts to the open invite with no signed draft behind it, so validate on the server
+    // the way the old booking action did; per-draft links and admin keep their draft fallbacks.
+    if (openPublic) {
+      const cap = (v: unknown) => String(v ?? "").trim().slice(0, 200);
+      name = cap(name);
+      email = cap(email);
+      phone = cap(phone);
+      date = cap(date);
+      doorTime = cap(doorTime);
+      venue = cap(venue);
+      address = cap(address);
+      city = cap(city);
+      region = cap(region);
+      country = cap(country).slice(0, 2) || "US";
+      items = [...CORE_ITEMS, ...COVER_ITEMS, TICKET_SALES_ITEM].filter((item) => Array.isArray(items) && items.includes(item));
+      const bad = (error: string) => NextResponse.json({ error }, { status: 400 });
+      if (phone.replace(/\D/g, "").length < 7) return bad("Enter a phone number where I can reach you.");
+      if (!isRealIsoDate(date) || date < new Date().toISOString().slice(0, 10)) return bad("Pick a date that has not passed.");
+      if (!DOOR_TIMES.includes(doorTime)) return bad("Pick a door time.");
+    }
+    const nextItems = Array.isArray(items)
+      ? Array.from(new Set(items.filter((item): item is string => typeof item === "string")))
+      : undefined;
 
     const show = await getShowBySlug(slug);
     if (!show) return NextResponse.json({ error: "Show not found" }, { status: 404 });

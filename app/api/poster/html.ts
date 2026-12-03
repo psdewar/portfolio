@@ -139,7 +139,10 @@ export function cleanPosterPhoto(): string {
   return inlineAsset("images/home/new-era-1.jpg", "image/jpeg");
 }
 
-export async function cleanPosterDocument(props: PosterCleanProps): Promise<string> {
+export async function cleanPosterDocument({
+  hideDetails,
+  ...props
+}: PosterCleanProps & { hideDetails?: boolean }): Promise<string> {
   const { W } = POSTER_DIMS.pdf;
   const { renderToStaticMarkup } = await import("react-dom/server");
   const body = renderToStaticMarkup(createElement(PosterClean, props));
@@ -152,6 +155,7 @@ export async function cleanPosterDocument(props: PosterCleanProps): Promise<stri
     :root { --font-parkinsans: "Parkinsans"; --font-fira-sans: "Fira Sans"; }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { width: ${W}px; }
+    ${hideDetails ? ".pc-band { display: none; }" : ""}
   </style>
 </head>
 <body>${body}</body>
@@ -174,6 +178,7 @@ function cleanPosterHtml(show: PosterShow, opts: PosterOptions): Promise<string>
     invite: opts.invite,
     slug: show.slug,
     showQr: true,
+    hideDetails: opts.hideDetails,
     photoSrc: opts.bgImgSrc || cleanPosterPhoto(),
     qrSrc: qrDataUrl(show.slug ? `/rsvp/${show.slug}` : "/rsvp"),
   });

@@ -4,9 +4,6 @@ import { getShows, isTourConcert } from "../lib/shows";
 const YEAR_START = "2026-01-01";
 const YEAR_CUTOFF = "2026-11-30";
 
-export const STATED_SHOWS = 29;
-export const STATED_CITIES = 24;
-
 export async function getBookingCities(): Promise<{ shows: number; cities: string[]; labels: Record<string, string>; dates: Record<string, string> }> {
   const shows = (await getShows())
     .filter((s) => isTourConcert(s) && s.city)

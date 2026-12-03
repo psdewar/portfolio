@@ -15,7 +15,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!show) return {};
 
   const title = `RSVP - ${show.city}, ${show.region} | From The Ground Up`;
-  const description = `RSVP for From The Ground Up in ${show.city}, ${show.region}. A rap concert and a conversation by Microsoft alum Peyt Spencer. ${ADMISSION_LINE}.`;
+  const tail = show.tags ?? ADMISSION_LINE;
+  const description = `RSVP for From The Ground Up in ${show.city}, ${show.region}. A rap concert and a conversation by Microsoft alum Peyt Spencer. ${tail}.`;
 
   return {
     alternates: { canonical: `/rsvp/${slug}` },
@@ -27,8 +28,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: [
         {
           url: `https://peytspencer.com/api/og/rsvp/${slug}`,
-          width: 1224,
-          height: 1584,
+          width: 1200,
+          height: 630,
         },
       ],
     },

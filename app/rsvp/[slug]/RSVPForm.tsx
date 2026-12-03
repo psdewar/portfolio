@@ -113,6 +113,7 @@ interface RSVPFormProps {
   eventName?: string | null;
   address?: string | null;
   tags?: string | null;
+  taglineSuffix?: string | null;
   fundDefault?: number | null;
   posterLine?: string | null;
   posterImg?: string | null;
@@ -135,6 +136,8 @@ interface FormErrors {
 }
 
 
+const RSVP_TAGLINE = "My Path of Growth and the Principles That Connect Us";
+
 export default function RSVPForm({
   eventId,
   date,
@@ -148,6 +151,7 @@ export default function RSVPForm({
   eventName,
   address,
   tags,
+  taglineSuffix,
   fundDefault,
   posterLine,
   posterImg,
@@ -735,11 +739,11 @@ export default function RSVPForm({
                 </ul>
 
                 <p className="leading-snug text-[color:var(--z-fg3)]" style={{ fontSize: TYPE.body }}>
-                  {ADMISSION_LINE}
+                  {tags ?? ADMISSION_LINE}
                 </p>
 
                 <p className="leading-snug text-[color:var(--z-fg3)]" style={{ fontSize: TYPE.body }}>
-                  My Path of Growth and the Principles That Connect Us
+                  {taglineSuffix?.replace(/\n/g, " ") ?? RSVP_TAGLINE}
                 </p>
               </div>
             )}

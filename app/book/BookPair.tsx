@@ -7,13 +7,13 @@ import RequestForm from "./RequestForm";
 
 // The poster previews the venue, city, date and doors as the visitor fills them in.
 export function PreviewPoster() {
-  const { organization, location, date, doorTime, otherDates } = usePreview();
+  const { location, date, doorTime, otherDates } = usePreview();
   const nights = date ? [{ date, doorTime: doorTime || undefined }, ...otherDates.filter((o) => o.date).map((o) => ({ date: o.date, doorTime: o.doors || undefined }))] : [];
   return (
     <PosterClean
       invite
-      showQr
-      venue={(location.venue ?? "").trim() || organization.trim()}
+      alwaysQr
+      venue={(location.venue ?? "").trim()}
       address={location.address ?? undefined}
       date={date || undefined}
       doorTime={doorTime || undefined}
@@ -25,10 +25,10 @@ export function PreviewPoster() {
   );
 }
 
-export function BookForm() {
+export function BookForm({ slug, sig }: { slug: string; sig: string }) {
   return (
     <div id="confirm-form" className="-mx-5 scroll-mt-6 bg-neutral-100 p-5 sm:mx-0 sm:p-6 dark:bg-neutral-900">
-      <RequestForm />
+      <RequestForm slug={slug} sig={sig} />
     </div>
   );
 }

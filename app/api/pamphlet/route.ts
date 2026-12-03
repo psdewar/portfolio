@@ -407,14 +407,15 @@ export async function GET(request: NextRequest) {
       printBg,
     );
   const html =
-    format === "pdf"
+    format === "pdf" && !blank && !placeholders.length
       ? await cleanPosterDocument({
           ...cleanShowsProps(
-            selected.filter((s) => !placeholders.includes(s)),
+            showDoors ? selected : selected.map((s) => ({ ...s, doorsOpen: "" })),
             doorsOpenOverride,
           ),
           tags: searchParams.get("tags") ?? (pamphletTags || POSTER_TAG),
-          showQr: true,
+          showQr,
+          hideDetails: searchParams.get("details") === "0",
           photoSrc: cleanPosterPhoto(),
           qrSrc: qrDataUrl("/rsvp"),
         })

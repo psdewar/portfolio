@@ -87,7 +87,7 @@ export function createAutocomplete(
 
   const list = document.createElement("ul");
   list.className =
-    "absolute z-50 left-0 right-0 top-full mt-1 max-h-52 overflow-y-auto bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg py-1 hidden";
+    "absolute z-50 left-0 right-0 top-full mt-1 max-h-52 overflow-y-auto bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg py-1 hidden [input:disabled~&]:hidden";
 
   wrapper.appendChild(input);
   wrapper.appendChild(list);

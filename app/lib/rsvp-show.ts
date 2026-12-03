@@ -14,6 +14,7 @@ export type RsvpShow = Pick<
   | "eventName"
   | "address"
   | "tags"
+  | "taglineSuffix"
   | "fundDefault"
   | "posterImg"
   | "bgImg"
@@ -34,6 +35,7 @@ export function toRsvpShow(show: Show & { posterLine?: string | null }): RsvpSho
     eventName: show.eventName,
     address: hideStreet ? null : show.address,
     tags: show.tags,
+    taglineSuffix: show.taglineSuffix,
     fundDefault: show.fundDefault,
     posterImg: show.posterImg,
     bgImg: show.bgImg,

@@ -1,4 +1,5 @@
 export const HONORARIUM_ITEM = "Artist honorarium";
+export const TICKET_SALES_ITEM = "Ticket sales";
 export const HONORARIUM_DEFINITION =
   "Gift paid for the concert itself.";
 

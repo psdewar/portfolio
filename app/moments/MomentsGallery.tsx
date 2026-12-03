@@ -607,7 +607,7 @@ export function Lightbox({
   onStep: (dir: 1 | -1) => void;
 }) {
   const item = items[index];
-  const isVideo = !!item.video || VIDEO_EXT.test(item.key);
+  const isVideo = VIDEO_EXT.test(item.key);
   const [dragY, setDragY] = useState(0);
   const [dragging, setDragging] = useState(false);
   const startX = useRef<number | null>(null);
@@ -619,10 +619,6 @@ export function Lightbox({
   useEffect(() => setNatural(null), [item.key]);
 
   useEffect(() => {
-    if (item.video) {
-      setFull(item.video);
-      return;
-    }
     let on = true;
     setFull(null);
     fetchView(item.key).then((u) => {
@@ -631,7 +627,7 @@ export function Lightbox({
     return () => {
       on = false;
     };
-  }, [item.key, item.video]);
+  }, [item.key]);
 
   // Captioned photos keep their own aspect, fit 90vw x 80vh and never upscale past native size.
   const fit = !!caption && !isVideo;
