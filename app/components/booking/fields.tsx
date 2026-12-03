@@ -1,6 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { ACCENT_BG, ACCENT_FOCUS, CONTROL_RADIUS } from "../../book/book-tokens";
-import { HOUR_NOTE } from "../../lib/hour-note";
 
 export const FIELD =
   `block min-h-11 w-full ${CONTROL_RADIUS} border border-gray-300 px-3 py-2 text-base bg-white text-gray-900 ` +
@@ -91,8 +90,4 @@ export function FormError({ children }: { children: ReactNode }) {
       {children}
     </p>
   );
-}
-
-export function HourNote() {
-  return <p className="text-base text-neutral-700 dark:text-neutral-300">{HOUR_NOTE}</p>;
 }

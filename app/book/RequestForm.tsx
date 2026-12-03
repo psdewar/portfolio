@@ -2,9 +2,10 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ACCENT_LINK, ACCENT_TEXT, BOOK_CTA, SUBMIT_LABEL } from "./book-tokens";
+import { ACCENT_TEXT, BOOK_CTA, SUBMIT_LABEL } from "./book-tokens";
+import { AGREEMENT_ITEMS, AgreementCheckbox, CoverFields, HourParagraph, PaymentFields, PublishNote, toggleIn, VENUE_PLACEHOLDER } from "./BookFormParts";
 import { usePreview } from "./PosterPreview";
-import { CORE_ITEMS, COVER_ITEMS, HONORARIUM_ITEM, TICKET_SALES_ITEM } from "../lib/sponsor";
+import { HONORARIUM_ITEM } from "../lib/sponsor";
 import { isEmailValid } from "../lib/email";
 import { formatLongDate, isRealIsoDate } from "../lib/dates";
 import {
@@ -16,10 +17,7 @@ import {
 } from "../components/booking/fields";
 import { DateDoorFields, DatePicker, DoorTimePicker, VenueField, useVenuePicker } from "../components/booking/PlaceDateFields";
 
-const VENUE_PLACEHOLDER = "Magdalene Carney Institute, West Palm Beach, FL";
 const MAX_OTHER_DATES = 3;
-// What the agreement checkbox stands for: the first two core items (poster, venue space).
-const AGREEMENT_ITEMS = CORE_ITEMS.slice(0, 2);
 
 const NUMBER_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four" };
 type Conflict = { open: string[]; blockers: number };
@@ -43,12 +41,6 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
   const anyBooked = Object.keys(bookedSlugs).length > 0;
   const rowBooked = (d: string, t: string) => !!bookedSlugs[`${d}|${t}`];
   const [conflicts, setConflicts] = useState<Record<number, Conflict>>({});
-  const toggleIn = (set: typeof setChecked) => (item: string) =>
-    set((prev) => {
-      const next = new Set(prev);
-      if (!next.delete(item)) next.add(item);
-      return next;
-    });
   const toggle = toggleIn(setChecked);
   const togglePaid = toggleIn(setPaid);
 
@@ -139,15 +131,7 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{BOOK_CTA}</h2>
-      <label className="flex min-h-11 w-full cursor-pointer items-center gap-2 py-1 text-base text-neutral-700 dark:text-neutral-300">
-        <input
-          type="checkbox"
-          checked={agreed}
-          onChange={(e) => setAgreed(e.target.checked)}
-          className="h-5 w-5 shrink-0 accent-blue-600"
-        />
-        “I agree to spread the word and arrange the venue space.”
-      </label>
+      <AgreementCheckbox checked={agreed} onChange={setAgreed} />
       <ContactFields value={contact} onChange={setContact} namePlaceholder="Your name or organization" />
       <fieldset disabled={anyBooked} className={`min-w-0 border-0 p-0 ${anyBooked ? "opacity-60" : ""}`}>
         <VenueField pickerRef={venue.ref} placeholder={VENUE_PLACEHOLDER} />
@@ -223,54 +207,14 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <fieldset>
-        <legend className="mb-1 text-lg font-semibold text-gray-900 dark:text-white">How will the concert be paid for?</legend>
-        {[HONORARIUM_ITEM, TICKET_SALES_ITEM].map((item) => (
-          <label
-            key={item}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-2 py-1 text-base text-neutral-700 dark:text-neutral-300"
-          >
-            <input
-              type="checkbox"
-              checked={paid.has(item)}
-              onChange={() => togglePaid(item)}
-              className="h-5 w-5 shrink-0 accent-blue-600"
-            />
-            {item}
-          </label>
-        ))}
-      </fieldset>
-      <fieldset>
-        <legend className="mb-1 text-lg font-semibold text-gray-900 dark:text-white">You can also cover</legend>
-        {COVER_ITEMS.map((item) => (
-          <label
-            key={item}
-            className="flex min-h-11 w-full cursor-pointer items-center gap-2 py-1 text-base text-neutral-700 dark:text-neutral-300"
-          >
-            <input
-              type="checkbox"
-              checked={checked.has(item)}
-              onChange={() => toggle(item)}
-              className="h-5 w-5 shrink-0 accent-blue-600"
-            />
-            {item}
-          </label>
-        ))}
-      </fieldset>
+      <PaymentFields checked={paid} onToggle={togglePaid} />
+      <CoverFields checked={checked} onToggle={toggle} />
       <div>
         <SubmitButton type="submit" disabled={pending} className="w-full">
           {pending ? "Booking…" : SUBMIT_LABEL}
         </SubmitButton>
-        <p className="mt-3 text-gray-600 dark:text-gray-300">
-          Booking publishes your concert on{" "}
-          <a href="/rsvp" target="_blank" rel="noopener noreferrer" className={`${ACCENT_LINK} underline`}>
-            peytspencer.com/rsvp
-          </a>{" "}
-          and Eventbrite.
-        </p>
-        <p className="mt-3 text-gray-600 dark:text-gray-300">
-          I bring my own equipment, and setup is under 30 minutes. The concert itself is an hour, then I stay to meet everyone, take photos, and clean up. Plan on about 2.5 hours start to finish.
-        </p>
+        <PublishNote />
+        <HourParagraph />
         {anyBooked && (
           <div className="mt-3 text-gray-700 dark:text-gray-200">
             <p className="font-medium">Already booked. These are locked, and resubmitting sends only the rest.</p>

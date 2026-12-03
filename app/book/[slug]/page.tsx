@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import Poster from "../../components/Poster";
+import PosterClean from "../../components/PosterClean";
 import { getShowBySlug, isShowDraft, isResidence, needsHostLocation } from "../../lib/shows";
 import { getHostForShow } from "../../lib/sponsors";
 import { posterLineForShow } from "../../fund/legs";
 import { verifySlug } from "../../lib/confirm";
 import { POSTER_TAG } from "../../lib/poster-defaults";
+import { resolveImgSrc } from "../../lib/venue-img";
 import BookLayout from "../BookLayout";
 import ConfirmForm from "./ConfirmForm";
 import PosterScrollOverlay from "./PosterScrollOverlay";
@@ -56,31 +57,22 @@ export default async function ConfirmPage({
   const posterLine = await posterLineForShow(show);
 
   const posterEl = (
-    <Poster
-      date={show.date}
+    <PosterClean
       city={show.city}
       region={show.region}
-      venue={show.venue}
-      venueLabel={show.venueLabel}
-      hideHost={show.hideHost}
-      posterLine={posterLine}
+      venue={show.venue ?? undefined}
+      venueLabel={show.venueLabel ?? undefined}
+      posterLine={posterLine || undefined}
+      address={show.address ?? undefined}
+      hideHost={!!show.hideHost || show.visibility === "private"}
+      date={show.date}
       doorTime={show.doorTime}
-      doorLabel={show.doorLabel}
-      address={show.address}
-      taglineSuffix={show.taglineSuffix ?? undefined}
+      doorLabel={show.doorLabel ?? undefined}
       tags={show.tags || POSTER_TAG}
-      posterImg={show.posterImg ?? undefined}
-      bgImg={show.bgImg ?? undefined}
-      venueImg={show.venueImg ?? undefined}
-      venueImgWidth={show.venueImgWidth ?? undefined}
-      venueImgOffsetY={show.venueImgOffsetY ?? undefined}
-      scale={show.locationScale ?? undefined}
-      centerLogo={show.centerLogo ?? undefined}
-      taglineAlign={show.taglineAlign ?? undefined}
       slug={slug}
       showQr
       invite={needsLocation}
-      hideDetails={show.visibility === "private"}
+      photoSrc={resolveImgSrc(show.bgImg ?? "") || undefined}
     />
   );
 
@@ -110,15 +102,9 @@ export default async function ConfirmPage({
         isPrivate={show.visibility === "private"}
         needsLocation={needsLocation}
         date={show.date}
+        publishNote={showsPublishNote}
+        splitNote={hasSplit}
       />
-      {(showsPublishNote || hasSplit) && (
-        <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
-          {(hasSplit ? "I'll split all donations received after the show 50/50. " : "") +
-            (showsPublishNote
-              ? "Confirming publishes the concert on my RSVP page and Eventbrite. Until then, it stays hidden."
-              : "")}
-        </p>
-      )}
     </div>
   );
 

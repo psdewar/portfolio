@@ -1,20 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { isEmailValid } from "../../lib/email";
-import { formatEventDateShort } from "../../lib/dates";
-import { SUPPORT_ITEMS, SPECIAL_ITEMS, DRAFT_DEFAULT_ITEMS } from "../../lib/sponsor";
-import ContributionChecklist from "../../components/ContributionChecklist";
+import { COVER_ITEMS, HONORARIUM_ITEM } from "../../lib/sponsor";
+import { BOOK_CTA, SUBMIT_LABEL } from "../book-tokens";
 import {
-  ContactFields,
-  Field,
-  FormError,
-  HourNote,
-  LABEL,
-  SubmitButton,
-  type Contact,
-} from "../../components/booking/fields";
+  AGREEMENT_ITEMS,
+  AgreementCheckbox,
+  CoverFields,
+  HourParagraph,
+  PAID_ITEMS,
+  PaymentFields,
+  PublishNote,
+  toggleIn,
+  VENUE_PLACEHOLDER,
+} from "../BookFormParts";
+import { ContactFields, FormError, SubmitButton, type Contact } from "../../components/booking/fields";
 import { DateDoorFields, VenueField, useVenuePicker } from "../../components/booking/PlaceDateFields";
 
 const NUMBER_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four" };
@@ -26,6 +28,8 @@ export default function ConfirmForm({
   isPrivate = false,
   needsLocation = false,
   date: initialDate,
+  publishNote = false,
+  splitNote = false,
 }: {
   slug: string;
   sig: string;
@@ -33,6 +37,8 @@ export default function ConfirmForm({
   isPrivate?: boolean;
   needsLocation?: boolean;
   date: string;
+  publishNote?: boolean;
+  splitNote?: boolean;
 }) {
   const router = useRouter();
   const [contact, setContact] = useState<Contact>({
@@ -49,25 +55,22 @@ export default function ConfirmForm({
   const [blockers, setBlockers] = useState(0);
   const dateRowRef = useRef<HTMLDivElement>(null);
 
-  const initialItems = host.items.filter((item) => SUPPORT_ITEMS.includes(item));
-  const [checked, setChecked] = useState<Set<string>>(
-    new Set(host.items.length > 0 ? initialItems : DRAFT_DEFAULT_ITEMS),
+  const [agreed, setAgreed] = useState(true);
+  const hasHostItems = host.items.length > 0;
+  const [paid, setPaid] = useState<Set<string>>(
+    new Set(hasHostItems ? host.items.filter((i) => PAID_ITEMS.includes(i)) : [HONORARIUM_ITEM]),
   );
-  const locked = host.items.filter((item) => SPECIAL_ITEMS.includes(item));
-
-  const toggleItem = (item: string) => {
-    setChecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(item)) next.delete(item);
-      else next.add(item);
-      return next;
-    });
-  };
+  const [covered, setCovered] = useState<Set<string>>(
+    new Set(host.items.filter((i) => COVER_ITEMS.includes(i))),
+  );
+  const locked = host.items.filter((i) => !PAID_ITEMS.includes(i) && !COVER_ITEMS.includes(i) && !AGREEMENT_ITEMS.includes(i));
+  const togglePaid = toggleIn(setPaid);
+  const toggleCovered = toggleIn(setCovered);
   // Re-entry lock: disabled={loading} misses a same-frame double-tap, which would
   // promote the draft twice (two shows, two Eventbrite events). Set synchronously.
   const submitting = useRef(false);
 
-  const picker = useVenuePicker({ enabled: needsLocation });
+  const picker = useVenuePicker({ enabled: needsLocation, placeholder: VENUE_PLACEHOLDER });
   const { venue, address, city, region, country } = picker.place;
 
   useEffect(() => {
@@ -89,18 +92,19 @@ export default function ConfirmForm({
     return () => controller.abort();
   }, [slug, sig, date, needsLocation, venue, address, city, region, country]);
 
-  const handleConfirm = async () => {
+  const handleConfirm = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     if (submitting.current) return;
+    if (!agreed) {
+      setError("Check this to book the concert.");
+      return;
+    }
     if (!name.trim() || !isEmailValid(email)) {
       setError("Add your name and a valid email.");
       return;
     }
     if (!date || !doorTime) {
       setError("Pick a date and door time.");
-      return;
-    }
-    if (checked.size === 0) {
-      setError("Pick at least one way you can contribute.");
       return;
     }
     // Location fields only when the draft was created without one. The host may
@@ -135,7 +139,7 @@ export default function ConfirmForm({
           phone,
           date,
           doorTime,
-          items: [...checked, ...locked],
+          items: [...paid, ...covered, ...AGREEMENT_ITEMS, ...locked],
           ...(needsLocation ? loc : {}),
         }),
       });
@@ -171,43 +175,43 @@ export default function ConfirmForm({
   const dayFullHint = `I'm booked for ${showsPhrase} that day. Pick another day.`;
 
   return (
-    <div>
-      <div className="mb-6 grid gap-4">
-        <HourNote />
-        {needsLocation && <VenueField pickerRef={picker.ref} />}
-        <DateDoorFields
-          date={date}
-          onDate={(v) => {
-            setDate(v);
-            setOpen(null);
-          }}
-          doorTime={doorTime}
-          onDoorTime={setDoorTime}
-          isBlocked={isBlocked}
-          hint={dayFull ? dayFullHint : undefined}
-          rowRef={dateRowRef}
-        />
-        <ContactFields
-          value={contact}
-          onChange={setContact}
-          phoneRequired={false}
-          namePlaceholder="Your name or organization"
-        />
-        <div>
-          <h3 className={`mb-1 ${LABEL}`}>Your contributions</h3>
-          <ContributionChecklist checked={checked} onToggle={toggleItem} locked={locked} />
-        </div>
+    <form onSubmit={handleConfirm} noValidate className="grid gap-4">
+      <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{BOOK_CTA}</h2>
+      <AgreementCheckbox checked={agreed} onChange={setAgreed} />
+      <ContactFields
+        value={contact}
+        onChange={setContact}
+        phoneRequired={false}
+        namePlaceholder="Your name or organization"
+      />
+      {needsLocation && <VenueField pickerRef={picker.ref} placeholder={VENUE_PLACEHOLDER} />}
+      <DateDoorFields
+        date={date}
+        onDate={(v) => {
+          setDate(v);
+          setOpen(null);
+        }}
+        doorTime={doorTime}
+        onDoorTime={setDoorTime}
+        isBlocked={isBlocked}
+        hint={dayFull ? dayFullHint : undefined}
+        rowRef={dateRowRef}
+      />
+      <PaymentFields checked={paid} onToggle={togglePaid} />
+      <CoverFields checked={covered} onToggle={toggleCovered} />
+      <div>
+        <SubmitButton type="submit" disabled={loading} className="w-full">
+          {loading ? "Booking…" : SUBMIT_LABEL}
+        </SubmitButton>
+        {splitNote && (
+          <p className="mt-3 text-gray-600 dark:text-gray-300">
+            I&apos;ll split all donations received after the show 50/50.
+          </p>
+        )}
+        {publishNote && <PublishNote />}
+        <HourParagraph />
+        {error && <FormError>{error}</FormError>}
       </div>
-      <SubmitButton onClick={handleConfirm} disabled={loading} className="w-full">
-        {loading
-          ? isPrivate
-            ? "Confirming…"
-            : "Publishing…"
-          : isPrivate
-            ? `Confirm ${date ? formatEventDateShort(date) : "the date"}`
-            : "Confirm and publish"}
-      </SubmitButton>
-      {error && <FormError>{error}</FormError>}
-    </div>
+    </form>
   );
 }
