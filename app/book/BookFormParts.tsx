@@ -1,5 +1,5 @@
 import type { Dispatch, ReactNode, SetStateAction } from "react";
-import { ACCENT_LINK } from "./book-tokens";
+import { ACCENT_LINK, ACCENT_OUTLINE } from "./book-tokens";
 import { CORE_ITEMS, COVER_ITEMS, HONORARIUM_ITEM, TICKET_SALES_ITEM } from "../lib/sponsor";
 
 // What the agreement checkbox stands for: the first two core items (poster, venue space).
@@ -9,7 +9,7 @@ export const PAID_ITEMS = [HONORARIUM_ITEM, TICKET_SALES_ITEM];
 export const VENUE_PLACEHOLDER = "Magdalene Carney Institute, West Palm Beach, FL";
 
 const ROW = "flex min-h-11 w-full cursor-pointer items-center gap-2 py-1 text-base text-neutral-700 dark:text-neutral-300";
-const BOX = "h-5 w-5 shrink-0 accent-blue-600";
+const BOX = `book-check h-5 w-5 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${ACCENT_OUTLINE}`;
 const LEGEND = "mb-1 text-lg font-semibold text-gray-900 dark:text-white";
 const PARA = "mt-3 text-gray-600 dark:text-gray-300";
 

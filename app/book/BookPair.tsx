@@ -27,7 +27,7 @@ export function PreviewPoster() {
 
 export function BookForm({ slug, sig }: { slug: string; sig: string }) {
   return (
-    <div id="confirm-form" className="-mx-5 scroll-mt-6 bg-neutral-100 p-5 sm:mx-0 sm:p-6 dark:bg-neutral-900">
+    <div id="confirm-form" className="-mx-5 scroll-mt-6 bg-neutral-100 p-5 sm:mx-0 sm:p-6 dark:bg-ftgu-blue-surface">
       <RequestForm slug={slug} sig={sig} />
     </div>
   );

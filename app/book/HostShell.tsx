@@ -10,8 +10,8 @@ const instrumentSans = Instrument_Sans({
 
 export default function HostShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${instrumentSans.variable} font-[family-name:var(--font-instrument)] [&_.fill-in]:rounded-none ${CONTROL_RADIUS_NESTED} [&_ul.shadow-lg]:shadow-none [&_ul.shadow-lg]:border-gray-300 dark:[&_ul.shadow-lg]:border-gray-600`}>
-      <div className="bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white">
+    <div data-scheme="dark" className={`[color-scheme:dark] ${instrumentSans.variable} font-[family-name:var(--font-instrument)] [&_.fill-in]:rounded-none ${CONTROL_RADIUS_NESTED} [&_ul.shadow-lg]:shadow-none [&_ul.shadow-lg]:border-gray-300 dark:[&_ul.shadow-lg]:border-gray-600`}>
+      <div className="book-root bg-white dark:bg-ftgu-blue text-neutral-900 dark:text-white">
         <HostContainer>
           {children}
         </HostContainer>

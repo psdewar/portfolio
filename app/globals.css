@@ -1009,3 +1009,48 @@ html[data-scheme="dark"] .rsvp-root {
   --rsvp-row-hover: color-mix(in srgb, #fff 6%, transparent); --rsvp-row-press: color-mix(in srgb, #fff 12%, transparent); --rsvp-row-press-text: #fff;
 }
 html[data-scheme="dark"] .rsvp-root .rsvp-grain { display: none; }
+
+/* /book only: the page is locked dark (see ForceDark). Poster navy behind everything, including behind the navbar and under the page. */
+html:has(.book-root) { color-scheme: dark; }
+html:has(.book-root),
+html:has(.book-root) body { background-color: theme(colors.ftgu-blue); }
+
+/* /book checkboxes: gold fill, navy check (accent-color cannot set the check color).
+   The check wipes in over 150ms only on a user check; transitions never run on first paint,
+   and unchecking is instant because the transition lives on :checked only. */
+.book-check {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  border: 1.5px solid #f0ede6;
+  border-radius: 4px;
+  background-color: transparent;
+}
+.book-check:checked {
+  background-color: #d4a553;
+  border-color: #d4a553;
+}
+.book-check::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 6.8' fill='none' stroke='%230F1E33' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  clip-path: inset(0 100% 0 0);
+}
+.book-check:checked::after {
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 150ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-check:checked::after { transition: none; }
+}
+
+/* /book singles play/pause glyph (.play-badge in BookSingles): a bare white SVG, no ring, fill or blur,
+   with a soft shadow; it brightens on hover. */
+.book-root .play-badge {
+  opacity: 0.85;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+.book-root .group:hover .play-badge {
+  opacity: 1;
+}

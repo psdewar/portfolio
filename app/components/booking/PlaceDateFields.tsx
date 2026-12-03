@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
+import { ACCENT_FOCUS_WITHIN } from "../../book/book-tokens";
 import { formatLongDate } from "../../lib/dates";
 import { DOOR_TIMES } from "../../lib/door-times";
 import { useGoogleMaps, createAutocomplete, type PlaceResult } from "../../lib/maps";
@@ -64,7 +65,7 @@ export function VenueField({
 }
 
 const pickerFieldClass = (filled: boolean) =>
-  `${FIELD} group-focus-within:border-blue-600 ${filled ? "" : "text-gray-400"}`;
+  `${FIELD} ${ACCENT_FOCUS_WITHIN} ${filled ? "" : "text-gray-400"}`;
 
 // Native date input hidden over a styled field showing the long-form date.
 export function DatePicker({

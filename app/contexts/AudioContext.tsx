@@ -124,6 +124,26 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
   // whenever its audio rendering process wedged: context state "running", element
   // advancing, no sound. Plain media elements are unaffected.
 
+  // One thing plays at a time: a video starting pauses the song and any other video,
+  // and the song starting pauses every video on the page.
+  useEffect(() => {
+    if (!audio) return;
+    const onDocPlay = (e: Event) => {
+      if (!(e.target instanceof HTMLVideoElement)) return;
+      if (!audio.paused) audio.pause();
+      document.querySelectorAll("video").forEach((v) => {
+        if (v !== e.target && !v.paused) v.pause();
+      });
+    };
+    const onAudioPlay = () => document.querySelectorAll("video").forEach((v) => !v.paused && v.pause());
+    document.addEventListener("play", onDocPlay, true);
+    audio.addEventListener("play", onAudioPlay);
+    return () => {
+      document.removeEventListener("play", onDocPlay, true);
+      audio.removeEventListener("play", onAudioPlay);
+    };
+  }, [audio]);
+
   useEffect(() => {
     if (!audio) return;
     let animationId: number;

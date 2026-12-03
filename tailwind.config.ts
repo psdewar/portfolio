@@ -31,6 +31,11 @@ export default {
       colors: {
         lyrist: "#007AFF",
         venmo: "#008CFF",
+        // From The Ground Up series palette. Navy = poster ink (dark /book background, text on gold); gold = CTA fills and every accent on /book.
+        "ftgu-blue": "#0F1E33",
+        "ftgu-blue-surface": "#172A45",
+        "ftgu-gold": { DEFAULT: "#d4a553", light: "#e0b860" },
+        "ftgu-cream": "#f0ede6",
       },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
