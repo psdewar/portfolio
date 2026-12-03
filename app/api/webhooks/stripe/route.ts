@@ -11,7 +11,7 @@ import {
   downloadSlug,
   isTestMode,
 } from "../../shared/products";
-import { savePurchase, isKeepalive, decrementInventory, markEmailSent } from "../../../../lib/supabase-admin";
+import { savePurchase, getPurchaseBySessionId, isKeepalive, decrementInventory, markEmailSent, type Purchase } from "../../../../lib/supabase-admin";
 import { sendDownloadEmail, sendSupporterWelcomeEmail } from "../../../../lib/sendgrid";
 import { supporterClaimPath } from "../../../lib/confirm";
 import PostHogClient from "../../../../lib/posthog";
@@ -45,7 +45,9 @@ export async function POST(request: NextRequest) {
 
   switch (event.type) {
     case "checkout.session.completed":
-      await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session);
+      if (!(await handleCheckoutCompleted(event.data.object as Stripe.Checkout.Session))) {
+        return NextResponse.json({ error: "Failed to save purchase" }, { status: 500 });
+      }
       break;
     case "customer.subscription.created":
     case "customer.subscription.updated":
@@ -55,7 +57,9 @@ export async function POST(request: NextRequest) {
       await handleSubscriptionCancelled(event.data.object as Stripe.Subscription);
       break;
     case "payment_intent.succeeded":
-      await handlePaymentIntentSucceeded(event.data.object as Stripe.PaymentIntent);
+      if (!(await handlePaymentIntentSucceeded(event.data.object as Stripe.PaymentIntent))) {
+        return NextResponse.json({ error: "Failed to save purchase" }, { status: 500 });
+      }
       break;
     case "charge.refunded":
       await handleRefund(event.data.object as Stripe.Charge);
@@ -65,16 +69,16 @@ export async function POST(request: NextRequest) {
   return NextResponse.json({ received: true });
 }
 
-async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent) {
+async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent): Promise<boolean> {
   const metadata = paymentIntent.metadata;
-  if (!metadata) return;
+  if (!metadata) return true;
 
   // Only process in-person payments — online payments are handled by checkout.session.completed
-  if (metadata.channel !== "in-person") return;
+  if (metadata.channel !== "in-person") return true;
 
   // Support comma-separated productIds (new) or single productId (legacy)
   const productIdsRaw = metadata.productIds || metadata.productId;
-  if (!productIdsRaw) return;
+  if (!productIdsRaw) return true;
 
   const productIds = productIdsRaw.split(",").filter(Boolean);
   const allAssets: string[] = [];
@@ -88,13 +92,13 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     }
   }
 
-  if (allAssets.length === 0) return;
+  if (allAssets.length === 0) return true;
 
   const combinedName = productNames.join(" + ");
   const combinedProductId = productIds.join(",");
   const email = metadata.email;
 
-  await savePurchase({
+  const purchase = await savePurchase({
     sessionId: paymentIntent.id,
     email: email || "",
     productId: combinedProductId,
@@ -103,6 +107,7 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
     amountCents: paymentIntent.amount,
     paymentStatus: "paid",
   });
+  if (!purchase) return false;
 
   if (email) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://peytspencer.com";
@@ -121,41 +126,44 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
       console.log(`[Webhook] Download email sent to ${email} for ${combinedName} (in-person)`);
     }
   }
+  return true;
 }
 
-async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
+async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promise<boolean> {
   const metadata = session.metadata;
-  if (!metadata) return;
+  if (!metadata) return true;
 
   const productId = metadata.productId;
   const productType = metadata.productType;
 
   // Ignore keepalive pings
   if (isKeepalive(productId) || isKeepalive(session.id)) {
-    return;
+    return true;
   }
 
-  await trackCheckoutCompleted(session);
+  const product = productId ? getProduct(productId) : null;
+  const digital = !!product && hasDigitalAssets(productId!);
+  const prior = digital ? await getPurchaseBySessionId(session.id) : null;
 
-  const supporterEmail = session.customer_details?.email || session.customer_email;
-  if (isSupporterSession(session) && supporterEmail) {
-    await sendSupporterWelcomeEmail({ to: supporterEmail, claimPath: supporterClaimPath(supporterEmail) });
+  if (digital && !(await handleDigitalFulfillment(session, product, prior))) return false;
+
+  if (!prior) {
+    await trackCheckoutCompleted(session);
+
+    const supporterEmail = session.customer_details?.email || session.customer_email;
+    if (isSupporterSession(session) && supporterEmail) {
+      await sendSupporterWelcomeEmail({ to: supporterEmail, claimPath: supporterClaimPath(supporterEmail) });
+    }
   }
 
   if (metadata.type === "project_funding" || productType === "funding") {
     await updateProjectFunding(session);
-    return;
+    return true;
   }
 
-  const product = productId ? getProduct(productId) : null;
-
   if (product) {
-    if (requiresShipping(product)) {
+    if (requiresShipping(product) && !prior) {
       await handlePhysicalOrder(session, product);
-    }
-
-    if (hasDigitalAssets(productId!)) {
-      await handleDigitalFulfillment(session, product);
     }
   } else {
     if (metadata.trackId) {
@@ -166,6 +174,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
   if (productId === "support-next-concert") {
     await trackRsvpSupportPaid(session);
   }
+  return true;
 }
 
 function checkoutProduct(session: Stripe.Checkout.Session) {
@@ -238,9 +247,10 @@ async function handlePhysicalOrder(
 
 async function handleDigitalFulfillment(
   session: Stripe.Checkout.Session,
-  product: ReturnType<typeof getProduct>
-) {
-  if (!product) return;
+  product: ReturnType<typeof getProduct>,
+  prior: Purchase | null
+): Promise<boolean> {
+  if (!product) return true;
 
   const assets = getDownloadableAssets(product);
   const email = session.customer_details?.email;
@@ -257,7 +267,7 @@ async function handleDigitalFulfillment(
 
   if (email) {
     // Save purchase to database
-    await savePurchase({
+    const purchase = await savePurchase({
       sessionId: session.id,
       email,
       productId: product.id,
@@ -266,6 +276,9 @@ async function handleDigitalFulfillment(
       amountCents: session.amount_total || undefined,
       paymentStatus: "paid",
     });
+    if (!purchase) return false;
+
+    if (prior?.email_sent) return true;
 
     // Send download email automatically
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "https://peytspencer.com";
@@ -294,6 +307,7 @@ async function handleDigitalFulfillment(
       console.error(`[Webhook] Failed to send download email to ${email}`);
     }
   }
+  return true;
 }
 
 async function handleLegacyTrackPurchase(session: Stripe.Checkout.Session) {

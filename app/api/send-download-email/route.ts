@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPurchaseBySessionId, updatePurchaseEmail, markEmailSent, isKeepalive } from "../../../lib/supabase-admin";
+import { getPurchaseBySessionId, markEmailSent, updatePurchaseEmail, isKeepalive } from "../../../lib/supabase-admin";
 import { sendDownloadEmail } from "../../../lib/sendgrid";
 import { downloadTitle, downloadSlug } from "../shared/products";
 
@@ -14,11 +14,6 @@ export async function POST(request: NextRequest) {
     // Ignore keepalive pings
     if (isKeepalive(sessionId)) {
       return NextResponse.json({ error: "Invalid session" }, { status: 400 });
-    }
-
-    // If email provided, update the purchase record first (POS flow: webhook saved with email="")
-    if (email) {
-      await updatePurchaseEmail(sessionId, email);
     }
 
     // Get purchase from Supabase
@@ -37,8 +32,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Payment not completed" }, { status: 400 });
     }
 
-    // Use the email from the request if provided, otherwise from the purchase record
-    const recipientEmail = email || purchase.email;
+    let recipientEmail = purchase.email;
+    if (!recipientEmail && email) {
+      await updatePurchaseEmail(sessionId, email);
+      recipientEmail = email;
+    } else if (email && recipientEmail && email.toLowerCase() !== recipientEmail.toLowerCase()) {
+      return NextResponse.json({ error: "Email does not match this order" }, { status: 403 });
+    }
+
     if (!recipientEmail) {
       return NextResponse.json({ error: "No email address" }, { status: 400 });
     }

@@ -133,30 +133,23 @@ export async function getInventory(): Promise<Record<string, number>> {
 }
 
 export async function decrementInventory(sku: string): Promise<boolean> {
-  const { error } = await supabaseAdmin.rpc("decrement_inventory", { sku_param: sku });
-
-  if (error) {
-    // Fallback to manual decrement if RPC doesn't exist
-    const { error: updateError } = await supabaseAdmin
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data, error } = await supabaseAdmin
       .from("inventory")
-      .update({ quantity: supabaseAdmin.rpc("greatest", { a: 0, b: "quantity - 1" }) })
-      .eq("sku", sku);
+      .select("quantity")
+      .eq("sku", sku)
+      .single();
+    if (error || !data || data.quantity <= 0) return false;
 
-    if (updateError) {
-      // Simple fallback
-      const { data } = await supabaseAdmin
-        .from("inventory")
-        .select("quantity")
-        .eq("sku", sku)
-        .single();
-      if (data && data.quantity > 0) {
-        await supabaseAdmin
-          .from("inventory")
-          .update({ quantity: data.quantity - 1 })
-          .eq("sku", sku);
-      }
-    }
+    const { data: updated, error: updateError } = await supabaseAdmin
+      .from("inventory")
+      .update({ quantity: data.quantity - 1 })
+      .eq("sku", sku)
+      .eq("quantity", data.quantity)
+      .select("sku");
+    if (updateError) return false;
+    if (updated && updated.length > 0) return true;
+    // Zero rows matched: another order changed the count; retry.
   }
-
-  return true;
+  return false;
 }
