@@ -80,6 +80,7 @@ export async function driveMinutes(a: Place, b: Place): Promise<number | null> {
     const seconds = parseInt((await res.json()).routes?.[0]?.duration, 10);
     if (!Number.isFinite(seconds)) return null;
     const minutes = Math.ceil(seconds / 60);
+    if (driveCache.size >= 500) driveCache.delete(driveCache.keys().next().value!);
     driveCache.set(key, minutes);
     return minutes;
   } catch (e) {

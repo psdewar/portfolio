@@ -133,17 +133,29 @@ export async function GET(request: NextRequest) {
 
   const params = request.nextUrl.searchParams;
   const slug = params.get("slug");
-  const authorized =
-    slug && ((await isAdminAuthorized(request)) || verifySlug(slug, params.get("sig") ?? undefined));
+  const admin = await isAdminAuthorized(request);
+  const authorized = slug && (admin || verifySlug(slug, params.get("sig") ?? undefined));
   if (!authorized) {
     return NextResponse.json({ error: "Invalid or expired link" }, { status: 403 });
+  }
+
+  const query: Record<string, string> = Object.fromEntries(params);
+  if (query.date && !isRealIsoDate(query.date)) return NextResponse.json({ error: "Invalid date" }, { status: 400 });
+  if (query.doorTime && !DOOR_TIMES.includes(query.doorTime)) delete query.doorTime;
+  if (!admin && slug === OPEN_INVITE_SLUG) {
+    const rate = checkRateLimit(getClientIP(request), "booking-check", { windowMs: 10 * 60 * 1000, maxRequests: 60 });
+    if (!rate.allowed) {
+      return NextResponse.json({ error: "Too many requests. Try again in a few minutes." }, { status: 429 });
+    }
+    for (const key of ["venue", "address", "city", "region"]) if (key in query) query[key] = query[key].trim().slice(0, 200);
+    if ("country" in query) query.country = query.country.trim().slice(0, 2);
   }
 
   const show = await getShowBySlug(slug);
   if (!show) return NextResponse.json({ error: "Show not found" }, { status: 404 });
 
   const { shows } = await loadBookingContext();
-  const spacing = await openDoorTimes(bookingCandidate(show, Object.fromEntries(params)), shows);
+  const spacing = await openDoorTimes(bookingCandidate(show, query), shows);
   return NextResponse.json(spacing, { headers: { "Cache-Control": "no-store" } });
 }
 
