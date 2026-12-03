@@ -13,6 +13,8 @@ import {
   PAID_ITEMS,
   PaymentFields,
   PublishNote,
+  TABLE_ITEM,
+ 
   toggleIn,
   VENUE_PLACEHOLDER,
 } from "../BookFormParts";
@@ -57,13 +59,14 @@ export default function ConfirmForm({
 
   const [agreed, setAgreed] = useState(true);
   const hasHostItems = host.items.length > 0;
+  const [table, setTable] = useState(!hasHostItems || host.items.includes(TABLE_ITEM));
   const [paid, setPaid] = useState<Set<string>>(
     new Set(hasHostItems ? host.items.filter((i) => PAID_ITEMS.includes(i)) : [HONORARIUM_ITEM]),
   );
   const [covered, setCovered] = useState<Set<string>>(
     new Set(host.items.filter((i) => COVER_ITEMS.includes(i))),
   );
-  const locked = host.items.filter((i) => !PAID_ITEMS.includes(i) && !COVER_ITEMS.includes(i) && !AGREEMENT_ITEMS.includes(i));
+  const locked = host.items.filter((i) => !PAID_ITEMS.includes(i) && !COVER_ITEMS.includes(i) && !AGREEMENT_ITEMS.includes(i) && i !== TABLE_ITEM);
   const togglePaid = toggleIn(setPaid);
   const toggleCovered = toggleIn(setCovered);
   // Re-entry lock: disabled={loading} misses a same-frame double-tap, which would
@@ -139,7 +142,7 @@ export default function ConfirmForm({
           phone,
           date,
           doorTime,
-          items: [...paid, ...covered, ...AGREEMENT_ITEMS, ...locked],
+          items: [...paid, ...covered, ...AGREEMENT_ITEMS, ...(table ? [TABLE_ITEM] : []), ...locked],
           ...(needsLocation ? loc : {}),
         }),
       });
@@ -197,7 +200,7 @@ export default function ConfirmForm({
         hint={dayFull ? dayFullHint : undefined}
         rowRef={dateRowRef}
       />
-      <PaymentFields checked={paid} onToggle={togglePaid} />
+      <PaymentFields checked={paid} onToggle={togglePaid} table={table} onTable={setTable} />
       <CoverFields checked={covered} onToggle={toggleCovered} />
       <div>
         <SubmitButton type="submit" disabled={loading} className="w-full">

@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ACCENT_TEXT, BOOK_CTA, SUBMIT_LABEL } from "./book-tokens";
-import { AGREEMENT_ITEMS, AgreementCheckbox, CoverFields, HourParagraph, PaymentFields, PublishNote, toggleIn, VENUE_PLACEHOLDER } from "./BookFormParts";
+import { AGREEMENT_ITEMS, AgreementCheckbox, CoverFields, HourParagraph, PaymentFields, PublishNote, TABLE_ITEM, toggleIn, VENUE_PLACEHOLDER } from "./BookFormParts";
 import { usePreview } from "./PosterPreview";
 import { HONORARIUM_ITEM } from "../lib/sponsor";
 import { isEmailValid } from "../lib/email";
@@ -30,6 +30,7 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
   const { setLocation, date, setDate, doorTime, setDoorTime, otherDates, setOtherDates } = usePreview();
   const venue = useVenuePicker({ onChange: setLocation, placeholder: VENUE_PLACEHOLDER });
   const [agreed, setAgreed] = useState(true);
+  const [table, setTable] = useState(true);
   const [paid, setPaid] = useState<Set<string>>(new Set([HONORARIUM_ITEM]));
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [pending, setPending] = useState(false);
@@ -92,7 +93,7 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
             phone: contact.phone.trim(),
             date: slots[i].date,
             doorTime: slots[i].doorTime,
-            items: [...paid, ...checked, ...AGREEMENT_ITEMS],
+            items: [...paid, ...checked, ...AGREEMENT_ITEMS, ...(table ? [TABLE_ITEM] : [])],
             venue: resolved.loc.venue || "",
             address: resolved.loc.address || "",
             city: resolved.loc.city || "",
@@ -207,7 +208,7 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <PaymentFields checked={paid} onToggle={togglePaid} />
+      <PaymentFields checked={paid} onToggle={togglePaid} table={table} onTable={setTable} />
       <CoverFields checked={checked} onToggle={toggle} />
       <div>
         <SubmitButton type="submit" disabled={pending} className="w-full">

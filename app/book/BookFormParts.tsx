@@ -1,9 +1,10 @@
-import type { Dispatch, SetStateAction } from "react";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { ACCENT_LINK } from "./book-tokens";
 import { CORE_ITEMS, COVER_ITEMS, HONORARIUM_ITEM, TICKET_SALES_ITEM } from "../lib/sponsor";
 
 // What the agreement checkbox stands for: the first two core items (poster, venue space).
 export const AGREEMENT_ITEMS = CORE_ITEMS.slice(0, 2);
+export const TABLE_ITEM = CORE_ITEMS[2];
 export const PAID_ITEMS = [HONORARIUM_ITEM, TICKET_SALES_ITEM];
 export const VENUE_PLACEHOLDER = "Magdalene Carney Institute, West Palm Beach, FL";
 
@@ -30,7 +31,16 @@ export function AgreementCheckbox({ checked, onChange }: { checked: boolean; onC
   );
 }
 
-function CheckList({ legend, items, checked, onToggle }: { legend: string; items: string[]; checked: Set<string>; onToggle: (item: string) => void }) {
+export function TableCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className={ROW}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className={BOX} />
+      {TABLE_ITEM}
+    </label>
+  );
+}
+
+function CheckList({ legend, items, checked, onToggle, children }: { legend: string; items: string[]; checked: Set<string>; onToggle: (item: string) => void; children?: ReactNode }) {
   return (
     <fieldset>
       <legend className={LEGEND}>{legend}</legend>
@@ -40,12 +50,17 @@ function CheckList({ legend, items, checked, onToggle }: { legend: string; items
           {item}
         </label>
       ))}
+      {children}
     </fieldset>
   );
 }
 
-export function PaymentFields(props: { checked: Set<string>; onToggle: (item: string) => void }) {
-  return <CheckList legend="How will the concert be paid for?" items={PAID_ITEMS} {...props} />;
+export function PaymentFields({ table, onTable, ...props }: { checked: Set<string>; onToggle: (item: string) => void; table: boolean; onTable: (v: boolean) => void }) {
+  return (
+    <CheckList legend="How will the concert be paid for?" items={PAID_ITEMS} {...props}>
+      <TableCheckbox checked={table} onChange={onTable} />
+    </CheckList>
+  );
 }
 
 export function CoverFields(props: { checked: Set<string>; onToggle: (item: string) => void }) {
