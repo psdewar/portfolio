@@ -5,6 +5,8 @@ import { CORE_ITEMS, COVER_ITEMS, HONORARIUM_ITEM, TICKET_SALES_ITEM } from "../
 // What the agreement checkbox stands for: the first two core items (poster, venue space).
 export const AGREEMENT_ITEMS = CORE_ITEMS.slice(0, 2);
 export const TABLE_ITEM = CORE_ITEMS[2];
+// Display label only; TABLE_ITEM stays the stored value.
+export const TABLE_LABEL = "Merch sales and donations";
 export const PAID_ITEMS = [HONORARIUM_ITEM, TICKET_SALES_ITEM];
 export const VENUE_PLACEHOLDER = "Magdalene Carney Institute, West Palm Beach, FL";
 
@@ -35,7 +37,7 @@ export function TableCheckbox({ checked, onChange }: { checked: boolean; onChang
   return (
     <label className={ROW}>
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className={BOX} />
-      {TABLE_ITEM}
+      {TABLE_LABEL}
     </label>
   );
 }
