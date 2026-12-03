@@ -1111,6 +1111,12 @@ video.intro-reel-media.is-playing { opacity: 1; }
             </section>
           )}
 
+          {intro && (
+            <div className="intro-card">
+              <IntroReel videoId="concert-where-i-wanna-be" />
+            </div>
+          )}
+
           {gallery}
 
           <section id="cover" className="bf-section">
@@ -1189,7 +1195,6 @@ video.intro-reel-media.is-playing { opacity: 1; }
                 <p className="intro-caption">
                   Rapper and software engineer from Bellevue, Washington
                 </p>
-                <IntroReel videoId="concert-where-i-wanna-be" />
               </div>
               <div className="intro-reveal space-y-8">{intro}</div>
             </section>
