@@ -6,10 +6,11 @@ import { isEmailValid } from "../../lib/email";
 import { COVER_ITEMS, HONORARIUM_ITEM } from "../../lib/sponsor";
 import { BOOK_CTA, SUBMIT_LABEL } from "../book-tokens";
 import {
+  AGREE_ERROR,
   AGREEMENT_ITEMS,
   AgreementCheckbox,
+  focusAgreement,
   CoverFields,
-  HourParagraph,
   PAID_ITEMS,
   PaymentFields,
   PublishNote,
@@ -57,7 +58,8 @@ export default function ConfirmForm({
   const [blockers, setBlockers] = useState(0);
   const dateRowRef = useRef<HTMLDivElement>(null);
 
-  const [agreed, setAgreed] = useState(true);
+  const [agreed, setAgreed] = useState(false);
+  const agreeRef = useRef<HTMLInputElement>(null);
   const hasHostItems = host.items.length > 0;
   const [table, setTable] = useState(!hasHostItems || host.items.includes(TABLE_ITEM));
   const [paid, setPaid] = useState<Set<string>>(
@@ -99,7 +101,8 @@ export default function ConfirmForm({
     e.preventDefault();
     if (submitting.current) return;
     if (!agreed) {
-      setError("Check this to book the concert.");
+      setError(AGREE_ERROR);
+      focusAgreement(agreeRef.current);
       return;
     }
     if (!name.trim() || !isEmailValid(email)) {
@@ -180,7 +183,15 @@ export default function ConfirmForm({
   return (
     <form onSubmit={handleConfirm} noValidate className="grid gap-4">
       <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{BOOK_CTA}</h2>
-      <AgreementCheckbox checked={agreed} onChange={setAgreed} />
+      <AgreementCheckbox
+        checked={agreed}
+        onChange={(v) => {
+          setAgreed(v);
+          if (v && error === AGREE_ERROR) setError("");
+        }}
+        inputRef={agreeRef}
+        error={error}
+      />
       <ContactFields
         value={contact}
         onChange={setContact}
@@ -212,8 +223,7 @@ export default function ConfirmForm({
           </p>
         )}
         {publishNote && <PublishNote />}
-        <HourParagraph />
-        {error && <FormError>{error}</FormError>}
+        {error && error !== AGREE_ERROR && <FormError>{error}</FormError>}
       </div>
     </form>
   );

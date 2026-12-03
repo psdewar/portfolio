@@ -1,4 +1,5 @@
-import type { Dispatch, ReactNode, SetStateAction } from "react";
+import type { Dispatch, ReactNode, RefObject, SetStateAction } from "react";
+import { FormError } from "../components/booking/fields";
 import { ACCENT_LINK, ACCENT_OUTLINE } from "./book-tokens";
 import { CORE_ITEMS, COVER_ITEMS, HONORARIUM_ITEM, TICKET_SALES_ITEM } from "../lib/sponsor";
 
@@ -24,12 +25,26 @@ export function toggleIn(set: Dispatch<SetStateAction<Set<string>>>) {
     });
 }
 
-export function AgreementCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+export const AGREE_ERROR = "Tick the box above to book the concert.";
+
+export function focusAgreement(input: HTMLInputElement | null) {
+  if (!input) return;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  input.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+  input.focus({ preventScroll: true });
+}
+
+export function AgreementCheckbox({ checked, onChange, inputRef, error }: { checked: boolean; onChange: (v: boolean) => void; inputRef: RefObject<HTMLInputElement>; error: string }) {
   return (
-    <label className={ROW}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className={BOX} />
-      “I agree to spread the word and arrange the venue space.”
-    </label>
+    <div>
+      <label className="flex w-full cursor-pointer items-start gap-2 text-gray-600 dark:text-gray-300">
+        <input ref={inputRef} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className={`${BOX} mt-0.5`} />
+        <span>
+          Think of it as a get-together, not a big production. <span className="font-medium text-gray-900 dark:text-white">You find a venue and spread the word</span>, and I'll handle the rest: 30 minutes to set up, an hour of music, then an hour to connect, take photos, and clean up.
+        </span>
+      </label>
+      {error === AGREE_ERROR && <FormError>{error}</FormError>}
+    </div>
   );
 }
 
@@ -77,14 +92,6 @@ export function PublishNote() {
         peytspencer.com/rsvp
       </a>{" "}
       and Eventbrite.
-    </p>
-  );
-}
-
-export function HourParagraph() {
-  return (
-    <p className={PARA}>
-      I bring my own equipment, and setup is under 30 minutes. The concert itself is an hour, then I stay to meet everyone, take photos, and clean up. Plan on about 2.5 hours start to finish.
     </p>
   );
 }

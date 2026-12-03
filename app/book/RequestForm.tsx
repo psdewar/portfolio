@@ -3,7 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ACCENT_TEXT, BOOK_CTA, SUBMIT_LABEL } from "./book-tokens";
-import { AGREEMENT_ITEMS, AgreementCheckbox, CoverFields, HourParagraph, PaymentFields, PublishNote, TABLE_ITEM, toggleIn, VENUE_PLACEHOLDER } from "./BookFormParts";
+import { AGREE_ERROR, AGREEMENT_ITEMS, AgreementCheckbox, focusAgreement, CoverFields, PaymentFields, PublishNote, TABLE_ITEM, toggleIn, VENUE_PLACEHOLDER } from "./BookFormParts";
 import { usePreview } from "./PosterPreview";
 import { HONORARIUM_ITEM } from "../lib/sponsor";
 import { isEmailValid } from "../lib/email";
@@ -29,7 +29,8 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
   const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
   const { setLocation, date, setDate, doorTime, setDoorTime, otherDates, setOtherDates } = usePreview();
   const venue = useVenuePicker({ onChange: setLocation, placeholder: VENUE_PLACEHOLDER });
-  const [agreed, setAgreed] = useState(true);
+  const [agreed, setAgreed] = useState(false);
+  const agreeRef = useRef<HTMLInputElement>(null);
   const [table, setTable] = useState(true);
   const [paid, setPaid] = useState<Set<string>>(new Set([HONORARIUM_ITEM]));
   const [checked, setChecked] = useState<Set<string>>(new Set());
@@ -48,7 +49,11 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (lock.current) return;
-    if (!agreed) return setError("Check this to book the concert.");
+    if (!agreed) {
+      setError(AGREE_ERROR);
+      focusAgreement(agreeRef.current);
+      return;
+    }
     if (!contact.name.trim()) return setError("Enter your name.");
     if (!isEmailValid(contact.email.trim()))
       return setError("Enter a valid email address, like name@school.org.");
@@ -132,7 +137,15 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{BOOK_CTA}</h2>
-      <AgreementCheckbox checked={agreed} onChange={setAgreed} />
+      <AgreementCheckbox
+        checked={agreed}
+        onChange={(v) => {
+          setAgreed(v);
+          if (v && error === AGREE_ERROR) setError("");
+        }}
+        inputRef={agreeRef}
+        error={error}
+      />
       <ContactFields value={contact} onChange={setContact} namePlaceholder="Your name or organization" />
       <fieldset disabled={anyBooked} className={`min-w-0 border-0 p-0 ${anyBooked ? "opacity-60" : ""}`}>
         <VenueField pickerRef={venue.ref} placeholder={VENUE_PLACEHOLDER} />
@@ -215,7 +228,6 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
           {pending ? "Booking…" : SUBMIT_LABEL}
         </SubmitButton>
         <PublishNote />
-        <HourParagraph />
         {anyBooked && (
           <div className="mt-3 text-gray-700 dark:text-gray-200">
             <p className="font-medium">Already booked. These are locked, and resubmitting sends only the rest.</p>
@@ -231,7 +243,7 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
             </ul>
           </div>
         )}
-        {error && <FormError>{error}</FormError>}
+        {error && error !== AGREE_ERROR && <FormError>{error}</FormError>}
       </div>
     </form>
   );
