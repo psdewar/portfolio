@@ -14,7 +14,7 @@ import PosterPanel, { MobilePoster } from "./PosterPanel";
 import FormCtaLink from "./FormCtaLink";
 
 const BIO =
-  "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft to be a full-time artist, and I'm touring the U.S. and Canada to present my rap concert for all ages, From The Ground Up. In 2026, I did 29 shows in 24 cities, including public schools, coffee shops, community centers, libraries, and living rooms.";
+  "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft to be a full-time artist, and I'm touring the U.S. and Canada to present my rap concert for all ages, From The Ground Up. In 2026, I did 29 shows in 24 cities, including schools, libraries, cafés, community centers, backyards, and living rooms.";
 
 const CAPTIONS: Record<string, string> = {
   "concert-where-i-wanna-be": "Hemingway, SC",
