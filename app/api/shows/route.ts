@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       const { shows, legs } = await loadBookingContext();
       const spacing = force ? { ok: true as const } : await checkSpacing(body, shows);
       if (!spacing.ok) {
-        return NextResponse.json({ ...conflictBody(spacing), conflict: spacing.conflict }, { status: 409 });
+        return NextResponse.json({ ...conflictBody(), conflict: spacing.conflict }, { status: 409 });
       }
       if (!body.leg && body.region) body.leg = await resolveLeg(body, shows, legs);
     }
@@ -225,7 +225,7 @@ export async function PATCH(request: NextRequest) {
     if (!force && (scheduleEdited || promoted) && merged.stage !== "intent" && merged.date) {
       const spacing = await checkSpacing(merged, shows);
       if (!spacing.ok) {
-        return NextResponse.json({ ...conflictBody(spacing), conflict: spacing.conflict }, { status: 409 });
+        return NextResponse.json({ ...conflictBody(), conflict: spacing.conflict }, { status: 409 });
       }
     }
 

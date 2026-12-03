@@ -1,7 +1,7 @@
 import "server-only";
 import { parseDoorTime } from "./dates";
-import { REGION_NAMES, getCityZone } from "./city-zone";
 import { DOOR_TIMES } from "./door-times";
+import { REGION_NAMES, getCityZone } from "./city-zone";
 import { wallTimeToUtcIso } from "./eventbrite";
 import { chorusFetch } from "./chorus";
 import { OPEN_INVITE_SLUG, type Show } from "./shows-shared";
@@ -11,10 +11,10 @@ export const SHOW_MINUTES = 150;
 export const RECOVERY_MINUTES = 30;
 export const SETUP_MINUTES = 30;
 export const MIN_GAP_MINUTES = 120;
+export const MAX_SHOWS_PER_DAY = 2;
 
 const LEG_RADIUS_DAYS = 3;
 const SAME_TOWN_DRIVE_MINUTES = 15;
-const MAX_SEARCH_DAYS = 60;
 const DAY_MS = 86_400_000;
 
 export const SCHEDULE_FIELDS = ["date", "doorTime", "venue", "address", "city", "region", "country"] as const;
@@ -27,8 +27,6 @@ export type SpacingResult =
   | {
       ok: false;
       conflict: { slug: string; date: string; doorTime: string };
-      earliestSameDay: string | null;
-      nextOpenDate: string;
     };
 
 type SpacingDeps = {
@@ -42,7 +40,6 @@ const sameRegion = (a: Place, b: Place) =>
   norm(a.region) === norm(b.region) && norm(a.country || "US") === norm(b.country || "US");
 
 const dayNumber = (iso: string) => Math.round(Date.parse(`${iso}T00:00:00Z`) / DAY_MS);
-const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 
 const slugify = (v: string) =>
   v
@@ -170,12 +167,7 @@ export function scheduleChanged(existing: Partial<Show>, next: Partial<Show>) {
   );
 }
 
-export async function checkSpacing(
-  candidate: BookingCandidate,
-  shows: Show[],
-  deps: SpacingDeps = {},
-): Promise<SpacingResult> {
-  if (!candidate.date) return { ok: true };
+function spacingChecker(candidate: BookingCandidate, shows: Show[], deps: SpacingDeps) {
   const drive = deps.drive ?? driveMinutes;
   const zoneFor =
     deps.zone ??
@@ -200,8 +192,10 @@ export async function checkSpacing(
   const others = shows.filter(
     (s) => s.slug !== candidate.slug && s.stage !== "intent" && s.status !== "cancelled" && s.date,
   );
+  const sameDay = others.filter((o) => o.date === candidate.date);
 
   const conflictFor = async (c: BookingCandidate): Promise<Show | null> => {
+    if (sameDay.length >= MAX_SHOWS_PER_DAY) return sameDay[0];
     const cStart = await startMinute(c);
     for (const o of others) {
       if (Math.abs(dayNumber(o.date) - dayNumber(c.date)) > 1) continue;
@@ -217,33 +211,45 @@ export async function checkSpacing(
     return null;
   };
 
-  const conflict = await conflictFor(candidate);
-  if (!conflict) return { ok: true };
+  const openTimes = async (c: BookingCandidate) => {
+    if (sameDay.length >= MAX_SHOWS_PER_DAY) return { open: [], blockers: sameDay.length };
+    const conflicts = await Promise.all(DOOR_TIMES.map((t) => conflictFor({ ...c, doorTime: t })));
+    return {
+      open: DOOR_TIMES.filter((_, i) => !conflicts[i]),
+      blockers: new Set(conflicts.flatMap((s) => (s ? [s.slug] : []))).size,
+    };
+  };
 
-  let earliestSameDay: string | null = null;
-  for (const t of DOOR_TIMES) {
-    if (!(await conflictFor({ ...candidate, doorTime: t }))) {
-      earliestSameDay = t;
-      break;
-    }
-  }
+  return { conflictFor, openTimes };
+}
 
-  let nextOpenDate = addDays(candidate.date, 1);
-  for (let i = 1; i < MAX_SEARCH_DAYS; i++) {
-    if (!(await conflictFor({ ...candidate, date: nextOpenDate }))) break;
-    nextOpenDate = addDays(nextOpenDate, 1);
-  }
+export async function openDoorTimes(
+  candidate: BookingCandidate,
+  shows: Show[],
+  deps: SpacingDeps = {},
+): Promise<{ open: string[]; blockers: number }> {
+  if (!candidate.date) return { open: DOOR_TIMES, blockers: 0 };
+  return spacingChecker(candidate, shows, deps).openTimes(candidate);
+}
+
+export async function checkSpacing(
+  candidate: BookingCandidate,
+  shows: Show[],
+  deps: SpacingDeps = {},
+): Promise<SpacingResult> {
+  if (!candidate.date) return { ok: true };
+  const { conflictFor } = spacingChecker(candidate, shows, deps);
+
+  const found = await conflictFor(candidate);
+  if (!found) return { ok: true };
 
   return {
     ok: false,
-    conflict: { slug: conflict.slug, date: conflict.date, doorTime: conflict.doorTime },
-    earliestSameDay,
-    nextOpenDate,
+    conflict: { slug: found.slug, date: found.date, doorTime: found.doorTime },
   };
 }
 
-export const conflictBody = (r: Extract<SpacingResult, { ok: false }>) => ({
+export const conflictBody = (spacing?: { open: string[]; blockers: number }) => ({
   error: "conflict",
-  earliestSameDay: r.earliestSameDay,
-  nextOpenDate: r.nextOpenDate,
+  ...spacing,
 });

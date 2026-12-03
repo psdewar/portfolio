@@ -16,9 +16,44 @@ import { isRealIsoDate } from "../../lib/dates";
 import { isAdminAuthorized } from "../shared/admin-auth";
 import { checkRateLimit, getClientIP } from "../shared/rate-limit";
 import { CHORUS_TOKEN, chorusFetch } from "../../lib/chorus";
-import { checkSpacing, conflictBody, deleteSponsors, loadBookingContext, resolveLeg } from "../../lib/booking";
+import {
+  checkSpacing,
+  conflictBody,
+  deleteSponsors,
+  loadBookingContext,
+  openDoorTimes,
+  resolveLeg,
+  type BookingCandidate,
+} from "../../lib/booking";
 
 export const maxDuration = 30;
+
+const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+// Date/time can change at confirmation ("in case we change our minds"); fall
+// back to the draft's values when the form omits them. A location-less draft
+// takes the typed place, or the stored one until the host enters it.
+function bookingCandidate(show: Show, input: Record<string, unknown>): BookingCandidate {
+  const date = text(input.date) || show.date;
+  const doorTime = text(input.doorTime) || show.doorTime;
+  if (!needsHostLocation(show)) return { ...show, date, doorTime };
+  const typed = {
+    venue: text(input.venue),
+    address: text(input.address),
+    city: text(input.city),
+    region: text(input.region),
+  };
+  const place = Object.values(typed).some(Boolean)
+    ? typed
+    : { venue: show.venue, address: show.address, city: show.city, region: show.region };
+  return {
+    ...place,
+    country: text(input.country) || show.country || "US",
+    date,
+    doorTime,
+    leg: show.leg,
+  };
+}
 
 interface Sponsor {
   showSlug?: string;
@@ -93,6 +128,25 @@ async function retireDraft(slug: string) {
   });
 }
 
+export async function GET(request: NextRequest) {
+  if (!CHORUS_TOKEN) return NextResponse.json({ error: "Not configured" }, { status: 500 });
+
+  const params = request.nextUrl.searchParams;
+  const slug = params.get("slug");
+  const authorized =
+    slug && ((await isAdminAuthorized(request)) || verifySlug(slug, params.get("sig") ?? undefined));
+  if (!authorized) {
+    return NextResponse.json({ error: "Invalid or expired link" }, { status: 403 });
+  }
+
+  const show = await getShowBySlug(slug);
+  if (!show) return NextResponse.json({ error: "Show not found" }, { status: 404 });
+
+  const { shows } = await loadBookingContext();
+  const spacing = await openDoorTimes(bookingCandidate(show, Object.fromEntries(params)), shows);
+  return NextResponse.json(spacing, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: NextRequest) {
   if (!CHORUS_TOKEN) return NextResponse.json({ error: "Not configured" }, { status: 500 });
 
@@ -161,11 +215,8 @@ export async function POST(request: NextRequest) {
     const show = await getShowBySlug(slug);
     if (!show) return NextResponse.json({ error: "Show not found" }, { status: 404 });
 
-    // Date/time can change at confirmation ("in case we change our minds"); fall
-    // back to the draft's values when the form omits them.
-    const nextDate = typeof date === "string" && date.trim() ? date.trim() : show.date;
-    const nextDoorTime =
-      typeof doorTime === "string" && doorTime.trim() ? doorTime.trim() : show.doorTime;
+    const candidate = bookingCandidate(show, { date, doorTime, venue, address, city, region, country });
+    const { date: nextDate, doorTime: nextDoorTime } = candidate;
     const { shows, legs } = await loadBookingContext();
     const contact = { name: name.trim(), email: email.trim(), phone: (phone || "").trim() };
 
@@ -184,19 +235,14 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error }, { status: 400 });
       }
 
-      const placed = {
-        ...loc,
-        country: (country || show.country || "US").trim(),
-        date: nextDate,
-        doorTime: nextDoorTime,
-        leg: show.leg,
-      };
-      const spacing = await checkSpacing(placed, shows);
-      if (!spacing.ok) return NextResponse.json(conflictBody(spacing), { status: 409 });
+      const spacing = await checkSpacing(candidate, shows);
+      if (!spacing.ok) {
+        return NextResponse.json(conflictBody(await openDoorTimes(candidate, shows)), { status: 409 });
+      }
 
       const spawned: Show = {
         ...show,
-        leg: await resolveLeg(placed, shows, legs),
+        leg: await resolveLeg(candidate, shows, legs),
         city: loc.city,
         region: loc.region,
         country: (country || show.country || "US").trim(),
@@ -242,8 +288,10 @@ export async function POST(request: NextRequest) {
 
     const booked = { ...show, date: nextDate, doorTime: nextDoorTime };
 
-    const spacing = await checkSpacing(booked, shows);
-    if (!spacing.ok) return NextResponse.json(conflictBody(spacing), { status: 409 });
+    const spacing = await checkSpacing(candidate, shows);
+    if (!spacing.ok) {
+      return NextResponse.json(conflictBody(await openDoorTimes(candidate, shows)), { status: 409 });
+    }
 
     await upsertHost(slug, contact, booked, nextItems);
 
