@@ -8,21 +8,13 @@ import { getTourCounts } from "../lib/shows";
 import { storyParagraphs } from "../data/story";
 import { Tile, VerticalStrip, type RowClip } from "../components/VideoRow";
 import BookSingles from "./BookSingles";
-import { ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
+import { ENERGY_VIDEO_IDS, rowClipFor } from "../lib/videos.config";
 import { ACCENT_BG, ACCENT_TEXT, BOOK_CTA, CONTROL_RADIUS, ROW_GAP_AFTER_CAPTION } from "./book-tokens";
 import PosterPanel, { MobilePoster } from "./PosterPanel";
 import FormCtaLink from "./FormCtaLink";
 
 const BIO =
   "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft to be a full-time artist, and I'm touring the U.S. and Canada to present my rap concert for all ages, From The Ground Up. In 2026, I did 29 shows in 24 cities, including schools, libraries, cafés, community centers, backyards, and living rooms.";
-
-const CAPTIONS: Record<string, string> = {
-  "concert-where-i-wanna-be": "Hemingway, SC",
-  "concert-where-i-wanna-be-title": "Carvers Bay Early College & Career High School",
-  "concert-fulton-md": "Fulton, MD · House party",
-  "concert-so-gone-mexico": "Tulum, Mexico · Wedding",
-  "concert-ftgu-intro": "Lyle, WA · Youth retreat",
-};
 
 export default async function BookLayout({
   poster,
@@ -36,14 +28,7 @@ export default async function BookLayout({
   story?: boolean;
 }) {
   const paragraphs = storyParagraphs(await getTourCounts());
-  const clips: RowClip[] = ENERGY_VIDEO_IDS.flatMap((id) => {
-    const m = getVideoMetadata(id);
-    if (!m) return [];
-    const caption = CAPTIONS[id] ?? "";
-    if (m.srcLandscape && m.thumbnailLandscape)
-      return [{ id, src: m.srcLandscape, poster: m.thumbnailLandscape, title: m.title, caption, captionTitle: CAPTIONS[`${id}-title`], landscape: true }];
-    return [{ id, src: m.src, poster: m.thumbnail ?? "", title: m.title, caption }];
-  });
+  const clips: RowClip[] = ENERGY_VIDEO_IDS.flatMap((id) => rowClipFor(id) ?? []);
   const wide = clips.find((c) => c.landscape);
   const tall = clips.filter((c) => !c.landscape);
   return (

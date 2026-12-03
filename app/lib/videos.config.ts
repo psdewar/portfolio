@@ -1,3 +1,5 @@
+import type { RowClip } from "../components/VideoRow";
+
 export interface VideoMetadata {
   src: string;
   instagramUrl?: string;
@@ -77,6 +79,25 @@ export const ENERGY_VIDEO_IDS: VideoId[] = [
   "concert-so-gone-mexico",
   "concert-ftgu-intro",
 ];
+
+// Captions shown under the clips on /book and the fund pages. `<id>-title` is the bold line above.
+export const VIDEO_CAPTIONS: Record<string, string> = {
+  "concert-where-i-wanna-be": "Hemingway, SC",
+  "concert-where-i-wanna-be-title": "Carvers Bay Early College & Career High School",
+  "concert-fulton-md": "Fulton, MD · House party",
+  "concert-so-gone-mexico": "Tulum, Mexico · Wedding",
+  "concert-ftgu-intro": "Lyle, WA · Youth retreat",
+};
+
+// Registry entry -> captioned Tile clip. Landscape when both landscape assets exist.
+export function rowClipFor(id: string): RowClip | null {
+  const m = getVideoMetadata(id);
+  if (!m) return null;
+  const caption = VIDEO_CAPTIONS[id] ?? "";
+  if (m.srcLandscape && m.thumbnailLandscape)
+    return { id, src: m.srcLandscape, poster: m.thumbnailLandscape, title: m.title, caption, captionTitle: VIDEO_CAPTIONS[`${id}-title`], landscape: true };
+  return { id, src: m.src, poster: m.thumbnail ?? "", title: m.title, caption };
+}
 
 // Intro video on /rsvp (?intro=1 landings). Files live on the assets VPS in /var/www/assets/videos.
 export const RSVP_INTRO = {

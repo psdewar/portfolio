@@ -4,9 +4,7 @@ import SocialButtons from "../components/SocialButtons";
 import {
   useEffect,
   useLayoutEffect,
-  useRef,
   useState,
-  type MouseEvent,
   type ReactNode,
 } from "react";
 import posthog from "posthog-js";
@@ -35,7 +33,8 @@ import {
 } from "./legs-shared";
 import { ArrowRightIcon, PlayIcon } from "@phosphor-icons/react";
 import { useVideo } from "../contexts/VideoContext";
-import { getVideoMetadata, LEG_INTRO_VIDEOS } from "../lib/videos.config";
+import { getVideoMetadata, LEG_INTRO_VIDEOS, rowClipFor } from "../lib/videos.config";
+import { Tile } from "../components/VideoRow";
 import StatusShield from "../components/StatusShield";
 import BrandWordmark from "../components/BrandWordmark";
 import { ExpenseHead,
@@ -282,144 +281,6 @@ function LegIntroVideo({ videoId }: { videoId: string }) {
   );
 }
 
-const WIDE_MEDIA = "(min-width: 1024px) and (min-height: 500px)";
-
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia(query);
-    setMatches(mq.matches);
-    const onChange = () => setMatches(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, [query]);
-  return matches;
-}
-
-function IntroReel({ videoId }: { videoId: string }) {
-  const meta = getVideoMetadata(videoId);
-  const wide = useMediaQuery(WIDE_MEDIA);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [state, setState] = useState<"idle" | "playing" | "paused">("idle");
-  const [isMuted, setIsMuted] = useState(true);
-  const [playing, setPlaying] = useState(false);
-  const src = wide && meta?.srcLandscape ? meta.srcLandscape : meta?.src;
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = true;
-    setState("idle");
-    setIsMuted(true);
-    setPlaying(false);
-  }, [src]);
-
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.intersectionRatio < 0.4 && !video.paused) {
-          video.pause();
-          setState("paused");
-        }
-      },
-      { threshold: [0, 0.4] },
-    );
-    io.observe(video);
-    return () => io.disconnect();
-  }, []);
-
-  if (!meta?.thumbnail || !src) return null;
-
-  const tap = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    if (state === "playing") {
-      video.pause();
-      setState("paused");
-      return;
-    }
-    if (state === "idle") {
-      video.muted = false;
-      video.currentTime = 0;
-      setIsMuted(false);
-    }
-    setState("playing");
-    video.play().catch(() => setState("paused"));
-  };
-
-  const toggleMute = (e: MouseEvent) => {
-    e.stopPropagation();
-    const video = videoRef.current;
-    if (!video) return;
-    video.muted = !video.muted;
-    setIsMuted(video.muted);
-  };
-
-  const onEnded = () => {
-    const video = videoRef.current;
-    if (video) video.muted = true;
-    setState("idle");
-    setIsMuted(true);
-    setPlaying(false);
-  };
-
-  const tapLabel = state === "idle" ? "Play with sound" : state === "paused" ? "Play" : "Pause";
-
-  return (
-    <div className="intro-reel">
-      <picture>
-        {meta.thumbnailLandscape && (
-          <source media={WIDE_MEDIA} srcSet={meta.thumbnailLandscape} />
-        )}
-        <img src={meta.thumbnail} alt="" className="intro-reel-media" />
-      </picture>
-      <video
-        ref={videoRef}
-        src={src}
-        className={playing ? "intro-reel-media is-playing" : "intro-reel-media"}
-        muted
-        playsInline
-        preload="none"
-        onPlaying={() => setPlaying(true)}
-        onEnded={onEnded}
-      />
-      <button
-        type="button"
-        className="intro-reel-tap"
-        aria-label={tapLabel}
-        onClick={tap}
-      />
-      {state !== "playing" && (
-        <span className="camp-intro-play intro-reel-paused">
-          <PlayIcon size={28} weight="fill" />
-        </span>
-      )}
-      {state !== "idle" && (
-        <button
-          type="button"
-          className="intro-reel-mute"
-          onClick={toggleMute}
-          aria-label={isMuted ? "Play with sound" : "Mute"}
-        >
-          {isMuted ? (
-            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
-            </svg>
-          ) : (
-            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-            </svg>
-          )}
-        </button>
-      )}
-    </div>
-  );
-}
-
 export function TripFund({
   leg,
   intro,
@@ -458,6 +319,7 @@ export function TripFund({
   galleryItems: GalleryItem[];
   hostCommunity?: string;
 }) {
+  const introClip = rowClipFor("concert-where-i-wanna-be");
   const introVideoId = og ? undefined : LEG_INTRO_VIDEOS[leg.slug];
   const coveredKeys = new Set(leg.coveredInKind ?? []);
   const LINES = (leg.lines ?? []).filter((l) => l.amount > 0);
@@ -611,7 +473,7 @@ export function TripFund({
   const gallery = (
     <div
       className="gallery-slot"
-      style={{ marginTop: stats.length > 0 ? 0 : 48 }}
+      style={{ marginTop: stats.length > 0 || intro ? 0 : 48 }}
     >
       <GalleryPlayer items={galleryItems} og={og} />
     </div>
@@ -891,35 +753,8 @@ button.stat-body:focus-visible { outline: 2px solid var(--gold); outline-offset:
   .match-input-row { gap: 5px; }
 }
 .intro-card { overflow: visible; }
-.intro-reel {
-  position: relative; width: 100%; aspect-ratio: 9 / 16; max-height: 80svh;
-  background: #000; cursor: pointer; border-radius: 12px; overflow: hidden;
-}
-.intro-reel-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-video.intro-reel-media { opacity: 0; }
-video.intro-reel-media.is-playing { opacity: 1; }
-.intro-reel-tap {
-  position: absolute; inset: 0; z-index: 1; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer;
-}
-.intro-reel-paused { z-index: 1; pointer-events: none; }
-.intro-reel-mute {
-  position: absolute; top: 12px; right: 12px; z-index: 2; display: grid; place-items: center;
-  padding: 10px; border: 0; border-radius: 999px; background: rgba(0,0,0,0.5); color: #fff; cursor: pointer;
-}
-@media (min-width: 1024px) and (min-height: 500px) {
-  .intro-reel { aspect-ratio: 16 / 9; max-height: none; }
-}
+.intro-card--tile { margin-bottom: 48px; }
 .intro-caption { margin: 0 0 12px; color: var(--paper); font-size: var(--fs-base); line-height: 1.45; font-weight: 600; }
-@media (max-width: 1023px), (max-height: 499px) {
-  .intro-card > .intro-reel { width: calc(100% + 32px); margin-inline: -16px; border-radius: 0; max-height: calc(100svh - 48px); }
-  .intro-reel-media { background: #000; }
-  @media (orientation: portrait) {
-    .intro-card > .intro-reel .intro-reel-media { object-fit: cover; }
-  }
-}
-@media (min-width: 640px) and (max-width: 1023px), (min-width: 640px) and (max-height: 499px) {
-  .intro-card > .intro-reel { width: calc(100% + 80px); margin-inline: -40px; }
-}
 .intro-reveal { margin-top: 24px; }
 
 .bf-footer { margin-top: 44px; font-size: var(--fs-base); color: var(--ink-dim); line-height: 1.65; }
@@ -1112,8 +947,8 @@ video.intro-reel-media.is-playing { opacity: 1; }
           )}
 
           {intro && (
-            <div className="intro-card">
-              <IntroReel videoId="concert-where-i-wanna-be" />
+            <div className="intro-card intro-card--tile">
+              {introClip && <Tile clip={introClip} fill />}
             </div>
           )}
 

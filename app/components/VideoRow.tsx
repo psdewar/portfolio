@@ -13,7 +13,8 @@ export interface RowClip {
   landscape?: boolean;
 }
 
-export function Tile({ clip }: { clip: RowClip }) {
+// `fill`: full-width 16:9 at every breakpoint (no /book row-height math), captions in the host page's ink vars.
+export function Tile({ clip, fill = false }: { clip: RowClip; fill?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
 
@@ -27,9 +28,9 @@ export function Tile({ clip }: { clip: RowClip }) {
   }, []);
 
   return (
-    <figure className={`m-0 flex shrink-0 snap-start flex-col gap-2 ${clip.landscape ? "-mx-5 sm:mx-0" : ""}`}>
+    <figure className={`m-0 flex shrink-0 snap-start flex-col gap-2 ${clip.landscape && !fill ? "-mx-5 sm:mx-0" : ""}`}>
     <div
-      className={`relative overflow-hidden bg-black ${clip.landscape ? "aspect-video w-full" : "aspect-[9/16] w-[58vw] sm:w-[220px]"} lg:aspect-[var(--ar)] lg:w-auto lg:h-[calc((100cqw-3*var(--grid-gap,12px))/3.465)]`}
+      className={`relative overflow-hidden bg-black ${clip.landscape ? "aspect-video w-full" : "aspect-[9/16] w-[58vw] sm:w-[220px]"} ${fill ? "" : "lg:aspect-[var(--ar)] lg:w-auto lg:h-[calc((100cqw-3*var(--grid-gap,12px))/3.465)]"}`}
       style={{ "--ar": clip.landscape ? "16 / 9" : "9 / 16" } as React.CSSProperties}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -60,7 +61,7 @@ export function Tile({ clip }: { clip: RowClip }) {
         </button>
       )}
     </div>
-    {clip.caption && <figcaption className={`w-0 min-w-full text-sm lg:leading-5 [@media(min-width:1024px)_and_(max-width:1279px)]:text-[12px] ${clip.landscape ? "px-5 sm:px-0" : ""} text-neutral-500 dark:text-neutral-400`}>{clip.captionTitle && <span className="block font-medium text-gray-900 dark:text-white">{clip.captionTitle}</span>}{clip.caption}</figcaption>}
+    {clip.caption && <figcaption className={`w-0 min-w-full text-sm lg:leading-5 [@media(min-width:1024px)_and_(max-width:1279px)]:text-[12px] ${clip.landscape && !fill ? "px-5 sm:px-0" : ""} ${fill ? "text-[var(--ink-dim)]" : "text-neutral-500 dark:text-neutral-400"}`}>{clip.captionTitle && <span className={`block font-medium ${fill ? "text-[var(--paper)]" : "text-gray-900 dark:text-white"}`}>{clip.captionTitle}</span>}{clip.caption}</figcaption>}
     </figure>
   );
 }
