@@ -30,6 +30,8 @@ export const VIDEO_REGISTRY = {
   "camp-oneness-true-happiness": {
     src: "https://assets.peytspencer.com/videos/camp-oneness-true-happiness.mp4",
     thumbnail: "https://assets.peytspencer.com/videos/camp-oneness-true-happiness-poster.jpg",
+    srcLandscape: "https://assets.peytspencer.com/videos/camp-oneness-true-happiness.mp4", // source is already 1920x1080
+    thumbnailLandscape: "https://assets.peytspencer.com/videos/camp-oneness-true-happiness-poster.jpg",
     title: "True Happiness",
     byline: "feat. Camp Oneness Choir",
     description: "The Camp Oneness Choir performing True Happiness in Virginia",
@@ -87,6 +89,8 @@ export const VIDEO_CAPTIONS: Record<string, string> = {
   "concert-fulton-md": "Fulton, MD · House party",
   "concert-so-gone-mexico": "Tulum, Mexico · Wedding",
   "concert-ftgu-intro": "Lyle, WA · Youth retreat",
+  "camp-oneness-true-happiness": "feat. Camp Oneness Choir",
+  "camp-oneness-true-happiness-title": "True Happiness",
 };
 
 // Registry entry -> captioned Tile clip. Landscape when both landscape assets exist.

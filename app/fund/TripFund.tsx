@@ -31,9 +31,8 @@ import {
   type FundRegion,
   type FundNote,
 } from "./legs-shared";
-import { ArrowRightIcon, PlayIcon } from "@phosphor-icons/react";
-import { useVideo } from "../contexts/VideoContext";
-import { getVideoMetadata, LEG_INTRO_VIDEOS, rowClipFor } from "../lib/videos.config";
+import { ArrowRightIcon } from "@phosphor-icons/react";
+import { LEG_INTRO_VIDEOS, rowClipFor } from "../lib/videos.config";
 import { Tile } from "../components/VideoRow";
 import StatusShield from "../components/StatusShield";
 import BrandWordmark from "../components/BrandWordmark";
@@ -251,36 +250,6 @@ function ContributeOverlay({
   );
 }
 
-function LegIntroVideo({ videoId }: { videoId: string }) {
-  const { openVideo } = useVideo();
-  const meta = getVideoMetadata(videoId);
-  if (!meta?.thumbnail) return null;
-  const label = [meta.title, meta.byline].filter(Boolean).join(" ");
-  return (
-    <button
-      type="button"
-      className="camp-intro"
-      onClick={() => openVideo(videoId, meta.src)}
-      aria-label={label ? `Play ${label}` : "Play the intro video"}
-    >
-      <img
-        src={meta.thumbnail}
-        alt={meta.title ?? "Intro video"}
-        className="camp-intro-poster"
-      />
-      <span className="camp-intro-scrim" />
-      <span className="camp-intro-play">
-        <PlayIcon size={28} weight="fill" />
-      </span>
-      <span className="camp-intro-label">
-        <span className="camp-intro-kicker">Watch</span>
-        {meta.title && <span className="camp-intro-song">{meta.title}</span>}
-        {meta.byline && <span className="camp-intro-by">{meta.byline}</span>}
-      </span>
-    </button>
-  );
-}
-
 export function TripFund({
   leg,
   intro,
@@ -321,6 +290,7 @@ export function TripFund({
 }) {
   const introClip = rowClipFor("concert-where-i-wanna-be");
   const introVideoId = og ? undefined : LEG_INTRO_VIDEOS[leg.slug];
+  const legIntroClip = introVideoId && introVideoId !== introClip?.id ? rowClipFor(introVideoId) : null;
   const coveredKeys = new Set(leg.coveredInKind ?? []);
   const LINES = (leg.lines ?? []).filter((l) => l.amount > 0);
   const isPastStop = (b: FundBooked) => Boolean(b.date && isDatePast(b.date));
@@ -809,50 +779,8 @@ button.stat-body:focus-visible { outline: 2px solid var(--gold); outline-offset:
 .contribute-fab:active { transform: translateX(-50%) translateY(1px); }
 .fab-split { font-size: var(--fs-xs); font-weight: 600; opacity: 0.85; letter-spacing: 0; }
 
-.camp-intro {
-  display: block; position: relative; width: 100%; aspect-ratio: 16 / 9;
-  margin-bottom: 40px; padding: 0; border: 1px solid var(--rule); border-radius: 12px;
-  overflow: hidden; background: #000; cursor: pointer;
-}
-.camp-intro-poster {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
-  display: block; transition: transform 0.4s ease;
-}
-.camp-intro:hover .camp-intro-poster { transform: scale(1.03); }
-.camp-intro-scrim {
-  position: absolute; inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0) 46%);
-}
-.camp-intro-play {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-  width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center;
-  justify-content: center; color: #fff; background: rgba(0,0,0,0.45);
-  border: 2px solid rgba(255,255,255,0.92);
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-.camp-intro-play svg { margin-left: 3px; }
-.camp-intro:hover .camp-intro-play {
-  background: var(--gold); border-color: var(--gold);
-  transform: translate(-50%, -50%) scale(1.06);
-}
-.camp-intro-label {
-  position: absolute; left: 16px; bottom: 13px; display: flex; flex-direction: column; gap: 2px;
-  text-align: left; color: #fff; line-height: 1.05;
-  font-family: var(--font-parkinsans), "Parkinsans", sans-serif; font-weight: 700;
-  letter-spacing: 0.01em; text-shadow: 0 1px 10px rgba(0,0,0,0.55);
-}
-.camp-intro-kicker {
-  font-family: var(--font-fraunces), Georgia, serif; font-style: italic; font-weight: 500; font-size: var(--fs-xs);
-  letter-spacing: 0.02em; color: var(--gold); text-shadow: none;
-}
-.camp-intro-song { font-size: var(--fs-lg); font-weight: 700; }
-.camp-intro-by { font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0.01em; color: rgba(255,255,255,0.92); }
 @media (max-width: 639px) {
   .wrap--intro { padding-top: 0; }
-  .camp-intro {
-    width: calc(100% + 32px); margin-left: -16px; margin-right: -16px; margin-bottom: 48px;
-    border: 0; border-radius: 0;
-  }
 }
 
 @media print {
@@ -876,7 +804,11 @@ button.stat-body:focus-visible { outline: 2px solid var(--gold); outline-offset:
           frozen={og}
         />
         <div className={introVideoId ? "wrap wrap--intro" : "wrap"}>
-          {introVideoId && <LegIntroVideo videoId={introVideoId} />}
+          {legIntroClip && (
+            <div className="intro-card intro-card--tile">
+              <Tile clip={legIntroClip} fill bleed />
+            </div>
+          )}
 
           <div className="masthead">
             <h1 className="bf-h1">
@@ -948,7 +880,7 @@ button.stat-body:focus-visible { outline: 2px solid var(--gold); outline-offset:
 
           {intro && (
             <div className="intro-card intro-card--tile">
-              {introClip && <Tile clip={introClip} fill />}
+              {introClip && <Tile clip={introClip} fill bleed />}
             </div>
           )}
 
