@@ -3,7 +3,6 @@ import Image from "next/image";
 import ScrollToTarget from "../components/ScrollToTarget";
 import StopsWall from "../components/StopsWall";
 import { StoryButton } from "../components/StoryReadMore";
-import StorySection from "../components/StorySection";
 import { getTourCounts } from "../lib/shows";
 import { storyParagraphs } from "../data/story";
 import { Tile, VerticalStrip, type RowClip } from "../components/VideoRow";
@@ -20,12 +19,10 @@ export default async function BookLayout({
   poster,
   form,
   bio = false,
-  story = false,
 }: {
   poster: ReactNode;
   form: ReactNode;
   bio?: boolean;
-  story?: boolean;
 }) {
   const paragraphs = storyParagraphs(await getTourCounts());
   const clips: RowClip[] = ENERGY_VIDEO_IDS.flatMap((id) => rowClipFor(id) ?? []);
@@ -126,7 +123,6 @@ export default async function BookLayout({
         <div className="hidden split:col-start-2 split:row-start-1 split:block"><div className="split:sticky split:top-7 split:self-start"><PosterPanel>{poster}</PosterPanel></div></div>
         <div className="min-w-0 split:col-start-1 split:row-start-1">{form}</div>
         <div className="split:hidden"><MobilePoster>{poster}</MobilePoster></div>
-        {story && <div className="min-w-0 split:col-span-2"><StorySection /></div>}
       </div>
       </div>
       <ScrollToTarget targetId="confirm-form" hideWhileId="hero-cta" label={BOOK_CTA} />

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import { OPEN_INVITE_SLUG } from "./shows-shared";
 
 // Signs a show slug so a sponsor can confirm it via a link without any login or
 // stored token. The secret never leaves the server; the sponsor only ever holds
@@ -17,6 +18,7 @@ export function verifySlug(slug: string, sig: string | undefined): boolean {
 }
 
 export function confirmPath(slug: string): string {
+  if (slug === OPEN_INVITE_SLUG) return "/book";
   return `/book/${slug}?sig=${signSlug(slug)}`;
 }
 

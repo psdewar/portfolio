@@ -5,6 +5,7 @@ import { getShowBySlug, isShowDraft, isResidence, needsHostLocation } from "../.
 import { getHostForShow } from "../../lib/sponsors";
 import { posterLineForShow } from "../../fund/legs";
 import { verifySlug } from "../../lib/confirm";
+import { OPEN_INVITE_SLUG } from "../../lib/shows-shared";
 import { POSTER_TAG } from "../../lib/poster-defaults";
 import { resolveImgSrc } from "../../lib/venue-img";
 import BookLayout from "../BookLayout";
@@ -47,6 +48,7 @@ export default async function ConfirmPage({
   const { slug } = await params;
   const { sig } = await searchParams;
 
+  if (slug === OPEN_INVITE_SLUG) redirect("/book");
   if (!verifySlug(slug, sig)) notFound();
 
   const show = await getShowBySlug(slug);
@@ -110,7 +112,7 @@ export default async function ConfirmPage({
 
   return (
     <BookLayout
-      story
+      bio
       poster={
         <>
           {posterEl}
