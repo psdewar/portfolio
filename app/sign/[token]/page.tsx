@@ -11,6 +11,17 @@ export const metadata: Metadata = {
   title: "Letter",
   robots: { index: false, follow: false, nocache: true },
   referrer: "no-referrer",
+  openGraph: {
+    title: "A letter for your signature",
+    description: "Open to read and sign.",
+    images: [{ url: "https://peytspencer.com/api/og/sign", width: 1290, height: 1620, alt: "Sign and send in three steps" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "A letter for your signature",
+    description: "Open to read and sign.",
+    images: ["https://peytspencer.com/api/og/sign"],
+  },
 };
 
 export default async function SignPage({ params }: { params: Promise<{ token: string }> }) {

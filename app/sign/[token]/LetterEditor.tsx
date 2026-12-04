@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatLetterDate, PLACEHOLDER_SPLIT, splitLines, type LetterDefinition } from "../../lib/sign-shared";
+import { formatLetterDate, PLACEHOLDER_SPLIT, SIGN_STEPS, splitLines, type LetterDefinition } from "../../lib/sign-shared";
 import { SentState } from "./SentState";
 
 const CANVAS_W = 360;
@@ -345,7 +345,7 @@ export function LetterEditor({
               </p>
             )}
             <ol className="flex list-none flex-col gap-2 text-base font-semibold text-blue-700 min-[840px]:flex-row min-[840px]:gap-8 min-[840px]:text-lg">
-              {["Type over any text to edit", "Sign with your finger (or mouse)", "Tap \u201cSign and send\u201d"].map((t, i) => (
+              {SIGN_STEPS.map((t, i) => (
                 <li key={t} className="flex items-center gap-3">
                   <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
                     {i + 1}

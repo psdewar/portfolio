@@ -54,3 +54,5 @@ export function isStringArray(v: unknown, max: number): v is string[] {
 export function isShortText(v: unknown): v is string {
   return typeof v === "string" && v.length <= SIGN_LIMITS.text;
 }
+
+export const SIGN_STEPS = ["Type over any text to edit", "Sign with your finger (or mouse)", "Tap \u201cSign and send\u201d"];
