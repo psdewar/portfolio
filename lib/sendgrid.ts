@@ -447,7 +447,7 @@ export async function sendSignedLetter(params: {
   const { title, signerName, pdf, fileName } = params;
   return trySend(
     {
-      to: FROM_EMAIL,
+      to: process.env.RECIPIENT!,
       from: FROM,
       subject: `Signed: ${title} (${signerName})`,
       text: `${signerName} signed "${title}". The signed PDF is attached.`,
