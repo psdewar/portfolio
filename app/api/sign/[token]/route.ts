@@ -50,7 +50,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ token: s
   const { data, error } = await supabaseAdmin
     .from("sign_letters")
     .update({
-      definition: { ...def, fields: letter.definition.fields },
+      definition: { ...letter.definition, ...def, fields: letter.definition.fields },
       signer_name: def.signerName,
       updated_at: new Date().toISOString(),
     })

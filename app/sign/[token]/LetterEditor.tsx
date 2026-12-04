@@ -38,7 +38,7 @@ function Editable({
       >
         {value.split(PLACEHOLDER_SPLIT).map((part, i) =>
           part.startsWith("[") ? (
-            <mark key={i} className="rounded-[2px] bg-blue-200/80 text-transparent">
+            <mark key={i} className="rounded-[2px] bg-yellow-200 text-transparent">
               {part}
             </mark>
           ) : (
@@ -56,6 +56,20 @@ function Editable({
         spellCheck
         onFocus={onFocus}
         onBlur={onBlur}
+        onClick={(e) => {
+          const el = e.currentTarget;
+          requestAnimationFrame(() => {
+            if (el.selectionStart !== el.selectionEnd) return;
+            const caret = el.selectionStart;
+            for (const m of el.value.matchAll(/\[[^\]]*\]?/g)) {
+              const end = m.index + m[0].length;
+              if (caret >= m.index && caret <= end) {
+                el.setSelectionRange(m.index, end);
+                return;
+              }
+            }
+          });
+        }}
         onChange={(e) => onChange(single ? e.target.value.replace(/\n/g, " ") : e.target.value)}
         className="m-0 block h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words border-0 bg-transparent p-0 text-inherit caret-blue-600 outline-none [font:inherit] [grid-area:1/1] [letter-spacing:inherit] placeholder:text-slate-400"
       />
@@ -212,7 +226,7 @@ export function LetterEditor({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const paraEls = useRef(new Map<number, HTMLTextAreaElement | null>());
   const pendingFocus = useRef<number | null>(null);
-  useEffect(() => setDate(formatLetterDate()), []);
+  useEffect(() => setDate(definition.date ?? formatLetterDate()), [definition.date]);
 
   useEffect(() => {
     if (pendingFocus.current != null) {
@@ -242,7 +256,7 @@ export function LetterEditor({
   const validate = (): string | null => {
     const b = body();
     const texts = [salutation, closing, name, date, addressee, ...b.paragraphs, ...Object.values(fieldValues)];
-    if (texts.some((t) => t.includes("["))) return "Replace the highlighted [brackets] before sending.";
+    if (texts.some((t) => t.includes("["))) return "Type over the yellow text before sending.";
     if ([salutation, closing, name, date].some((t) => !t.trim())) return "Fill in every line before sending.";
     if (b.paragraphs.some((t) => !t.trim())) return "Fill in or remove the empty paragraph.";
     if (definition.fields.some((f) => !fieldValues[f.key]?.trim())) return "Fill in every field under your signature.";
@@ -307,22 +321,52 @@ export function LetterEditor({
         </p>
       ) : (
         <div className="mb-3 w-full bg-blue-600/10">
-          <ol className="mx-auto flex max-w-[816px] list-none flex-col gap-2 px-5 py-3 text-left font-sans text-base font-semibold text-blue-700 min-[840px]:flex-row min-[840px]:gap-8 min-[840px]:text-lg">
-            {["Tap any text to edit it", "Sign with your finger (or mouse)", "Tap \u201cSign and send\u201d"].map((t, i) => (
-              <li key={t} className="flex items-center gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
-                  {i + 1}
-                </span>
-                {t}
-              </li>
-            ))}
-          </ol>
+          <div className="mx-auto flex max-w-[816px] flex-col gap-3 px-5 py-3 text-left font-sans">
+            {definition.note && (
+              <p className="text-base font-semibold text-slate-900 min-[840px]:text-lg">
+                {definition.note.link && definition.note.summary.includes(definition.note.link.label) ? (
+                  <>
+                    {definition.note.summary.slice(0, definition.note.summary.indexOf(definition.note.link.label))}
+                    <a
+                      href={definition.note.link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline"
+                    >
+                      {definition.note.link.label}
+                    </a>
+                    {definition.note.summary.slice(
+                      definition.note.summary.indexOf(definition.note.link.label) + definition.note.link.label.length,
+                    )}
+                  </>
+                ) : (
+                  definition.note.summary
+                )}
+              </p>
+            )}
+            <ol className="flex list-none flex-col gap-2 text-base font-semibold text-blue-700 min-[840px]:flex-row min-[840px]:gap-8 min-[840px]:text-lg">
+              {["Type over any text to edit", "Sign with your finger (or mouse)", "Tap \u201cSign and send\u201d"].map((t, i) => (
+                <li key={t} className="flex items-center gap-3">
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-semibold text-white">
+                    {i + 1}
+                  </span>
+                  {t}
+                </li>
+              ))}
+            </ol>
+            {definition.note?.details && (
+              <details className="text-base text-blue-700 min-[840px]:text-lg">
+                <summary className="cursor-pointer font-semibold">Why this letter matters</summary>
+                <p className="mt-1">{definition.note.details}</p>
+              </details>
+            )}
+          </div>
         </div>
       )}
       <div className="mx-auto w-full max-w-[816px]">
         <div
           className="bg-white px-5 py-8 text-base leading-relaxed shadow-sm min-[840px]:min-h-[1056px] min-[840px]:p-24 min-[840px]:leading-normal"
-          style={{ font: undefined, fontFamily: 'Georgia, "Times New Roman", Times, serif' }}
+          style={{ fontFamily: '"Times New Roman", var(--font-tinos), Tinos, Times, serif' }}
         >
           {admin ? (
             <div className="mb-4 text-slate-500">{date}</div>
@@ -372,7 +416,7 @@ export function LetterEditor({
                 value={fieldValues[f.key] ?? ""}
                 single
                 label={f.label}
-                placeholder={admin ? "" : "Required"}
+                placeholder={admin ? "" : (f.placeholder ?? "Required")}
                 onChange={(v) => setFieldValues((fv) => ({ ...fv, [f.key]: v }))}
               />
             </div>

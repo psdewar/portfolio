@@ -2,6 +2,7 @@ import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { supabaseAdmin } from "../../lib/supabase-admin";
 import { roleForToken } from "../api/shared/admin-auth";
+import { inlineAsset } from "../api/poster/html";
 import type { LetterDefinition, LetterSubmission } from "./sign-shared";
 
 export const SIGN_BUCKET = "sign-letters";
@@ -107,6 +108,16 @@ export async function accessForPage(token: string): Promise<Access> {
   return checkSignCookie(token, jar.get(signCookieName(token))?.value) ? "signer" : null;
 }
 
+const tinosFace = (style: string, weight: number, file: string) =>
+  `@font-face{font-family:"Tinos";font-style:${style};font-weight:${weight};src:url("${inlineAsset(`fonts/${file}`, "font/woff2")}") format("woff2")}`;
+
+const fontCss = () =>
+  [
+    tinosFace("normal", 400, "tinos-400.woff2"),
+    tinosFace("normal", 700, "tinos-700.woff2"),
+    tinosFace("italic", 400, "tinos-400-italic.woff2"),
+  ].join("\n");
+
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
@@ -114,19 +125,21 @@ const lines = (arr: string[]) => arr.map(esc).join("<br>");
 
 export function renderLetterHtml(def: LetterDefinition, sub: LetterSubmission): string {
   const fields = def.fields
-    .map((f) => `<div class="f"><span class="fl">${esc(f.label)}</span> ${esc(sub.fieldValues[f.key] ?? "")}</div>`)
+    .map((f) => sub.fieldValues[f.key] ?? "")
+    .filter((v) => v)
+    .map((v) => `<div class="f">${esc(v)}</div>`)
     .join("");
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+${fontCss()}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:#fff;color:#111}
-body{font:16px/1.5 Georgia,"Times New Roman",Times,serif;width:624px}
+body{font:16px/1.5 "Times New Roman",Tinos,Times,serif;width:624px}
 .t{white-space:pre-wrap;overflow-wrap:anywhere}
 p{margin:0 0 1em}
 .a{margin:0 0 1em}
 .sig{margin:1.4em 0 .2em;height:90px}
 .sig img{max-height:90px;max-width:300px;display:block}
 .f{margin-top:.15em;font-size:14px;color:#222}
-.fl{color:#55606e}
 .nobreak{break-inside:avoid}
 </style></head><body>
 <p class="t">${esc(sub.date)}</p>

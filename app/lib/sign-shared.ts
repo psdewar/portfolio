@@ -1,6 +1,7 @@
 export interface SignField {
   key: string;
   label: string;
+  placeholder?: string;
 }
 
 export interface LetterDefinition {
@@ -10,6 +11,8 @@ export interface LetterDefinition {
   closing: string;
   signerName: string;
   fields: SignField[];
+  date?: string;
+  note?: { summary: string; details?: string; link?: { label: string; href: string } };
 }
 
 export interface LetterSubmission {
