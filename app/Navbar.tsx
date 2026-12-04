@@ -8,7 +8,7 @@ import { Social } from "./components/Social";
 import { useSupporterStatus, useSupporterTier } from "./hooks/useSupporterStatus";
 import { SUPPORTER_TIERS } from "./data/supporter-tiers";
 import { LIVE_DESKTOP_HIDDEN } from "./live/live-breakpoint";
-import { hasSiteRail, hidesDesktopHeader, isFundPath, isLivePath } from "./lib/route-checks";
+import { hasSiteRail, hidesDesktopHeader, isFundPath, isLivePath, isSignPath } from "./lib/route-checks";
 import BrandWordmark from "./components/BrandWordmark";
 
 export const navItems = [
@@ -149,7 +149,7 @@ export function Navbar() {
     return () => observer.disconnect();
   }, [isFundPage, hidden, menuOpen, pathname]);
 
-  if (isFundPage) return null;
+  if (isFundPage || isSignPath(pathname)) return null;
 
   return (
     <header

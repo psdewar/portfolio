@@ -53,8 +53,10 @@ export async function takePdf({
   viewport,
   pageFormat,
   pageSize,
+  margin,
 }: {
   htmlContent: string;
+  margin?: string;
   viewport: { width: number; height: number };
   pageFormat?: "Letter" | "A4" | "Legal" | "match";
   pageSize?: { widthIn: number; heightIn: number };
@@ -102,7 +104,7 @@ export async function takePdf({
           return page.pdf({
             format: pageFormat,
             printBackground: true,
-            margin: { top: "0", right: "0", bottom: "0", left: "0" },
+            margin: { top: margin ?? "0", right: margin ?? "0", bottom: margin ?? "0", left: margin ?? "0" },
             scale,
             preferCSSPageSize: false,
           });

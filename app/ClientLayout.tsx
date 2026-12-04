@@ -17,7 +17,7 @@ import { isSupporterTrack } from "./data/supporter-config";
 import { useSupporterStatus } from "./hooks/useSupporterStatus";
 import SingleOverlay from "./components/SingleOverlay";
 import { SiteRail } from "./components/SiteRail";
-import { hasSiteRail, hidesDesktopHeader, isFundPath } from "./lib/route-checks";
+import { hasSiteRail, hidesDesktopHeader, isFundPath, isSignPath } from "./lib/route-checks";
 import { LIVE_DESKTOP_HIDDEN } from "./live/live-breakpoint";
 
 const RELOAD_KEY = "chunk-reloaded";
@@ -40,7 +40,7 @@ function withChunkRecovery<T>(load: () => Promise<T>): () => Promise<T> {
 
 function NavbarPlaceholder() {
   const pathname = usePathname() ?? "/";
-  if (isFundPath(pathname)) return null;
+  if (isFundPath(pathname) || isSignPath(pathname)) return null;
   return (
     <div
       aria-hidden
@@ -244,6 +244,10 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
         <SiteTools />
       </>
     );
+  }
+
+  if (isSignPath(pathname)) {
+    return <SiteShell bare>{children}</SiteShell>;
   }
 
   if (pathname === "/support") {

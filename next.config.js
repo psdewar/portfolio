@@ -28,6 +28,7 @@ const nextConfig = {
     "/api/poster": posterBundle,
     "/api/poster/*": posterBundle,
     "/api/pamphlet": posterBundle,
+    "/api/sign/*": chromiumBin,
     "/api/qr": ["public/images/printouts/**"],
   },
   images: {

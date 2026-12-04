@@ -21,6 +21,7 @@ import {
 } from "../lib/lyrics";
 import { useLiveStatus } from "../hooks/useLiveStatus";
 import { useScrollLocked } from "../hooks/useScrollLock";
+import { isSignPath } from "../lib/route-checks";
 
 const ROW_BTN =
   "hover:bg-neutral-300 dark:hover:bg-neutral-700 active:bg-neutral-400 dark:active:bg-neutral-600 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset";
@@ -95,7 +96,7 @@ export const GlobalAudioPlayer: React.FC = () => {
   const isModalOpen = useScrollLocked();
 
   const isHirePage = pathname === "/hire";
-  const isFundPage = pathname.startsWith("/fund");
+  const isFundPage = pathname.startsWith("/fund") || isSignPath(pathname);
   const isLivePage = pathname === "/live";
   const isOverlayOpen = !!searchParams?.get("play");
   const { live: isStreamLive } = useLiveStatus({ enabled: isLivePage });

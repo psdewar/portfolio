@@ -437,3 +437,29 @@ export async function sendSupporterWelcomeEmail(params: {
     "SupporterWelcome",
   );
 }
+
+export async function sendSignedLetter(params: {
+  title: string;
+  signerName: string;
+  pdf: Buffer;
+  fileName: string;
+}): Promise<boolean> {
+  const { title, signerName, pdf, fileName } = params;
+  return trySend(
+    {
+      to: FROM_EMAIL,
+      from: FROM,
+      subject: `Signed: ${title} (${signerName})`,
+      text: `${signerName} signed "${title}". The signed PDF is attached.`,
+      attachments: [
+        {
+          content: pdf.toString("base64"),
+          filename: fileName,
+          type: "application/pdf",
+          disposition: "attachment",
+        },
+      ],
+    },
+    "Signed letter",
+  );
+}
