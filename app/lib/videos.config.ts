@@ -49,6 +49,11 @@ export const VIDEO_REGISTRY = {
     thumbnail: "https://assets.peytspencer.com/videos/concert-fulton-md-cover.jpg",
     title: "Bringing people together",
   },
+  "concert-wife-calls": {
+    src: "https://assets.peytspencer.com/videos/concert-wife-calls.mp4",
+    thumbnail: "https://assets.peytspencer.com/videos/concert-wife-calls-poster.jpg",
+    title: "When your wife calls, you answer",
+  },
   "concert-so-gone-mexico": {
     src: "https://assets.peytspencer.com/videos/concert-so-gone-mexico-30sec.mp4",
     thumbnail: "https://assets.peytspencer.com/videos/concert-so-gone-mexico-30sec-poster.jpg",
@@ -78,6 +83,7 @@ export const LEG_INTRO_VIDEOS: Record<string, VideoId> = {
 export const ENERGY_VIDEO_IDS: VideoId[] = [
   "concert-where-i-wanna-be",
   "concert-fulton-md",
+  "concert-wife-calls",
   "concert-so-gone-mexico",
   "concert-ftgu-intro",
 ];
@@ -87,6 +93,7 @@ export const VIDEO_CAPTIONS: Record<string, string> = {
   "concert-where-i-wanna-be": "Hemingway, SC",
   "concert-where-i-wanna-be-title": "Carvers Bay Early College & Career High School",
   "concert-fulton-md": "Fulton, MD · House party",
+  "concert-wife-calls": "Woodinville, WA · Backyard",
   "concert-so-gone-mexico": "Tulum, Mexico · Wedding",
   "concert-ftgu-intro": "Lyle, WA · Youth retreat",
   "camp-oneness-true-happiness": "feat. Camp Oneness Choir",

@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { Lightbox, type Crop } from "../moments/MomentsGallery";
 import { formatMonthYear } from "../lib/dates";
 import { ACCENT_LINK, ACCENT_OUTLINE } from "../book/book-tokens";
+import FormCtaLink from "../book/FormCtaLink";
 import type { GalleryItem } from "../api/shared/moments";
 
 export interface Thumb {
@@ -59,6 +60,14 @@ export default function CityWall({ cities }: { cities: WallCity[] }) {
             )}
           </li>
         ))}
+        <li className="flex min-h-11 items-center">
+          <FormCtaLink
+            targetId="confirm-form"
+            className={`uppercase hover:underline ${ACCENT_LINK} focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${ACCENT_OUTLINE}`}
+          >
+            Your city?
+          </FormCtaLink>
+        </li>
       </ul>
       {open !== null && (
         <Lightbox

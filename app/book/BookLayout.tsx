@@ -41,11 +41,11 @@ export default async function BookLayout({
           style={
             {
               "--row-h": "calc((100cqw - 3 * var(--grid-gap)) / 3.465)",
-              "--title": "calc((100cqw - var(--row-h) * 16 / 9 - var(--grid-gap)) / 4.4)",
+              "--title": "calc(var(--row-h) * 16 / 9 / 4.4)",
             } as React.CSSProperties
           }
         >
-          <div className="relative -mx-5 aspect-square overflow-hidden sm:mx-0 lg:self-start">
+          <div className="relative -mx-5 aspect-square overflow-hidden sm:mx-0 lg:col-start-2 lg:row-start-1 lg:self-start">
             <Image
               src="/Jan23OpenMicNight-08_Original.jpg"
               alt="Peyt Spencer performing at the mic"
@@ -57,7 +57,7 @@ export default async function BookLayout({
             {/* Soft shade from the top-left corner so white type reads over the bright window. Phones only. */}
             <div aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_90%_55%_at_0%_0%,rgba(5,8,16,0.8),rgba(5,8,16,0.45)_55%,transparent)] lg:hidden" />
           </div>
-          <div className="flex flex-col lg:items-start lg:justify-between">
+          <div className="flex flex-col lg:col-start-1 lg:row-start-1 lg:items-start lg:justify-between lg:gap-6">
             <div className="absolute left-0 top-0 z-10 pt-3 lg:static lg:pt-0">
               <h1 className="block leading-[0.88] text-ftgu-cream lg:[color:inherit]">
                 <span className="block text-[clamp(2.85rem,14.25vw,8.55rem)] font-extrabold lg:text-[length:var(--title)]">
@@ -83,11 +83,11 @@ export default async function BookLayout({
                 {BIO}
               </p>
             )}
-            <div className="mt-6 flex flex-col gap-[var(--grid-gap,12px)] lg:mt-0 lg:flex-row">
+            <div className="mt-6 flex flex-col gap-[var(--grid-gap,12px)] lg:mt-0 lg:flex-row lg:flex-wrap">
               <FormCtaLink
                 id="hero-cta"
                 targetId="confirm-form"
-                className={`inline-flex min-h-11 w-full items-center justify-center lg:w-auto lg:justify-start ${CONTROL_RADIUS} ${ACCENT_BG} px-5 `}
+                className={`inline-flex min-h-11 w-full items-center justify-center whitespace-nowrap lg:w-auto lg:justify-start ${CONTROL_RADIUS} ${ACCENT_BG} px-5 `}
               >
                 {BOOK_CTA}
               </FormCtaLink>
@@ -95,7 +95,7 @@ export default async function BookLayout({
                 <StoryButton
                   paragraphs={paragraphs}
                   label="Read more about me"
-                  className={`inline-flex min-h-11 w-full cursor-pointer items-center justify-center border border-ftgu-cream bg-transparent px-5 font-semibold text-ftgu-cream hover:bg-[rgba(240,237,230,0.08)] lg:w-auto lg:justify-start ${CONTROL_RADIUS}`}
+                  className={`inline-flex min-h-11 w-full cursor-pointer items-center justify-center whitespace-nowrap border border-ftgu-cream bg-transparent px-5 font-semibold text-ftgu-cream hover:bg-[rgba(240,237,230,0.08)] lg:w-auto lg:justify-start ${CONTROL_RADIUS}`}
                 />
               )}
             </div>
@@ -110,10 +110,10 @@ export default async function BookLayout({
         >
           {wide && <Tile clip={wide} />}
           <BookSingles />
-          <StopsWall />
-          <VerticalStrip clips={tall} />
         </div>
       </div>
+      <div className="lg:mt-5"><StopsWall /></div>
+      <div className="lg:mt-5"><VerticalStrip clips={tall} /></div>
       </div>
 
       <div style={{ containerType: "inline-size" }}>

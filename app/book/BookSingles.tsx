@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { ScrollStrip } from "../components/VideoRow";
 import { ACCENT_OUTLINE } from "./book-tokens";
 import { PauseGlyph, PlayGlyph } from "../components/MediaGlyphs";
 import { useAudio } from "../contexts/AudioContext";
 import { TRACK_DATA } from "../data/tracks";
-import { formatMonthYear } from "../lib/dates";
 
 const LATEST = ["best-foot-forward", "patience", "right-one"]
   .map((id) => TRACK_DATA.find((t) => t.id === id))
@@ -30,9 +30,9 @@ export default function BookSingles() {
     return () => clearTimeout(timer);
   }, [intent, currentTrack?.id, isPlaying, realPlaying]);
   return (
-    <section id="singles" className="min-w-0 scroll-mt-6 lg:self-end">
-      <h3 className="mb-2 text-xl font-semibold text-gray-900 dark:text-white">Latest singles</h3>
-      <ul className="m-0 grid list-none grid-cols-3 gap-[var(--grid-gap,12px)] p-0">
+    <section id="singles" className="min-w-0 scroll-mt-6 lg:self-start">
+      {/* Sizes read the host row's container (100cqw) and --row-h, so squares match the wide tile's video height. */}
+      <ScrollStrip as="ul" basis="cqw" className="m-0 list-none p-0">
         {LATEST.map((t) => {
           const hosted = (t.source ?? "hosted") === "hosted";
           const active = intent ? intent.id === t.id && intent.playing : currentTrack?.id === t.id && (isPlaying || isLoading);
@@ -49,20 +49,14 @@ export default function BookSingles() {
                 className="aspect-square w-full bg-neutral-200 object-cover dark:bg-neutral-800"
               />
               {hosted && (
-                <span className="play-badge absolute left-1/2 top-1/2 flex h-[22px] w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center transition-transform duration-200 group-hover:scale-[1.04]">
-                  <Glyph />
+                <span className="play-badge absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.45))] group-hover:scale-[1.04]">
+                  <Glyph width={32} height={36} />
                 </span>
               )}
             </span>
           );
-          const label = (
-            <span className="mt-2 block min-w-0 text-left">
-              <span className="block text-sm font-medium leading-tight text-gray-900 lg:leading-5 dark:text-white">{t.title}</span>
-              <span className="block text-sm text-neutral-500 dark:text-neutral-400">{formatMonthYear(t.releaseDate!)}</span>
-            </span>
-          );
           return (
-            <li key={t.id} className="min-w-0">
+            <li key={t.id} className="w-[85cqw] shrink-0 snap-start sm:w-[calc((100cqw_-_2_*_var(--grid-gap,12px))/2.5)] lg:w-[var(--row-h)]">
               {hosted ? (
                 <button
                   type="button"
@@ -79,18 +73,20 @@ export default function BookSingles() {
                   className={`group block w-full cursor-pointer text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${ACCENT_OUTLINE}`}
                 >
                   {cover}
-                  {label}
                 </button>
               ) : (
-                <Link href={`/${t.id}`} className="block w-full">
+                <Link href={`/${t.id}`} aria-label={t.title} className="block w-full">
                   {cover}
-                  {label}
                 </Link>
               )}
             </li>
           );
         })}
-      </ul>
+      </ScrollStrip>
+      <p className="m-0 mt-2 text-sm text-neutral-500 lg:leading-5 [@media(min-width:1024px)_and_(max-width:1279px)]:text-[12px] dark:text-neutral-400">
+        <span className="block font-medium text-gray-900 dark:text-white">Latest singles</span>
+        ℗ Lyrist Records
+      </p>
     </section>
   );
 }
