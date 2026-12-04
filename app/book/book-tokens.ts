@@ -6,7 +6,8 @@ export const ACCENT_TEXT = "text-[color:var(--gold,theme(colors.blue.600))]";
 export const ACCENT_DISPLAY_LG = "lg:text-[color:var(--gold,theme(colors.blue.600))]";
 export const ACCENT_LINK = "text-[color:var(--gold,theme(colors.blue.600))] hover:text-[color:var(--gold-hover,theme(colors.blue.700))]";
 export const ACCENT_BG = "border border-transparent bg-ftgu-gold text-lg font-semibold text-ftgu-blue hover:bg-ftgu-gold-light"; // CTA buttons: poster gold fill, navy label
-export const ACCENT_FOCUS = "focus:border-[color:var(--gold,theme(colors.blue.600))] focus:ring-[color:var(--gold,theme(colors.blue.600))]";
+// Gold border plus a 2px gold outline over it, replacing the browser's default blue focus outline.
+export const ACCENT_FOCUS = "focus:border-[color:var(--gold,theme(colors.blue.600))] focus:ring-0 focus:outline-2 focus:[outline-style:solid] focus:outline-offset-[-1px] focus:outline-[color:var(--gold,theme(colors.blue.600))]";
 export const ACCENT_FOCUS_WITHIN = "group-focus-within:border-[color:var(--gold,theme(colors.blue.600))]";
 export const ACCENT_OUTLINE = "focus-visible:outline-[color:var(--gold,theme(colors.blue.600))]";
 

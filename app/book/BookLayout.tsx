@@ -108,7 +108,7 @@ export default async function BookLayout({
           className={`grid gap-10 lg:grid-cols-[calc(var(--row-h)*16/9)_minmax(0,1fr)] lg:gap-x-[var(--grid-gap)] ${ROW_GAP_AFTER_CAPTION}`}
           style={{ "--row-h": "calc((100cqw - 3 * var(--grid-gap)) / 3.465)" } as React.CSSProperties}
         >
-          {wide && <Tile clip={wide} />}
+          {wide && <Tile clip={wide} className="lg:relative lg:z-10" />}
           <BookSingles />
         </div>
       </div>

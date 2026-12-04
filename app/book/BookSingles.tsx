@@ -32,7 +32,7 @@ export default function BookSingles() {
   return (
     <section id="singles" className="min-w-0 scroll-mt-6 lg:self-start">
       {/* Sizes read the host row's container (100cqw) and --row-h, so squares match the wide tile's video height. */}
-      <ScrollStrip as="ul" basis="cqw" className="m-0 list-none p-0">
+      <ScrollStrip as="ul" basis="cqw" className="m-0 list-none p-0 lg:-ml-[calc(var(--row-h)*16/9+var(--grid-gap))] lg:pl-[calc(var(--row-h)*16/9+var(--grid-gap))] lg:scroll-pl-[calc(var(--row-h)*16/9+var(--grid-gap))]">
         {LATEST.map((t) => {
           const hosted = (t.source ?? "hosted") === "hosted";
           const active = intent ? intent.id === t.id && intent.playing : currentTrack?.id === t.id && (isPlaying || isLoading);

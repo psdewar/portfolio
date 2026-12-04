@@ -15,9 +15,9 @@ export interface RowClip {
 // `bleed`: with `fill`, landscape tiles cancel the host page's 16px gutter below sm (caption stays aligned).
 // `fill`: full-width 16:9 at every breakpoint (no /book row-height math), captions in the host page's ink vars.
 // `strip`: vertical tile sized from its VerticalStrip (about 2.5 tiles across), not from --row-h.
-export function Tile({ clip, fill = false, bleed = false, strip = false }: { clip: RowClip; fill?: boolean; bleed?: boolean; strip?: boolean }) {
+export function Tile({ clip, fill = false, bleed = false, strip = false, className = "" }: { clip: RowClip; fill?: boolean; bleed?: boolean; strip?: boolean; className?: string }) {
   return (
-    <figure className={`m-0 flex shrink-0 snap-start flex-col gap-2 ${clip.landscape && !fill ? "-mx-5 sm:mx-0" : ""} ${clip.landscape && fill && bleed ? "-mx-4 sm:mx-0" : ""}`}>
+    <figure className={`${className} m-0 flex shrink-0 snap-start flex-col gap-2 ${clip.landscape && !fill ? "-mx-5 sm:mx-0" : ""} ${clip.landscape && fill && bleed ? "-mx-4 sm:mx-0" : ""}`}>
     <div
       className={`relative overflow-hidden bg-black ${clip.landscape ? "aspect-video w-full" : strip ? "aspect-[9/16] w-[85cqw] sm:w-[calc((100cqw_-_2_*_var(--grid-gap,12px))/2.5)] lg:w-[calc((100cqw_-_3_*_var(--grid-gap,12px))/4)]" : "aspect-[9/16] w-[58vw] sm:w-[220px]"} ${fill || strip ? "" : "lg:aspect-[var(--ar)] lg:w-auto lg:h-[calc((100cqw-3*var(--grid-gap,12px))/3.465)]"}`}
       style={{ "--ar": clip.landscape ? "16 / 9" : "9 / 16" } as React.CSSProperties}

@@ -16,7 +16,7 @@ export function focusFormAndScroll(targetId: string) {
   root.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
-// Floating booking button: full width between the side gutters on phones, bottom-right pill from lg up.
+// Floating booking button: full width between the side gutters on phones and tablets; hidden from lg up.
 // Hides while the target is on screen. Without hideWhileId it appears once the target has scrolled
 // above the viewport. With hideWhileId it shows only once that element (the hero CTA) has scrolled above the viewport and the
 // target is not on screen; it starts hidden until the first observer callback.
@@ -53,7 +53,7 @@ export default function ScrollToTarget({ targetId, label, hideWhileId }: { targe
   return (
     <div
       aria-hidden={!show}
-      className={`pointer-events-none fixed left-5 right-5 z-40 flex justify-end transition-opacity duration-200 lg:left-auto lg:right-0 lg:px-5 ${
+      className={`pointer-events-none fixed left-5 right-5 z-40 flex justify-end transition-opacity duration-200 lg:hidden ${
         show ? "opacity-100" : "opacity-0"
       }`}
       style={{ bottom: "max(1rem, var(--player-h, 0px), env(safe-area-inset-bottom))" }}
@@ -61,7 +61,7 @@ export default function ScrollToTarget({ targetId, label, hideWhileId }: { targe
       <button
         onClick={() => focusFormAndScroll(targetId)}
         tabIndex={show ? 0 : -1}
-        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 w-full items-center justify-center text-center lg:w-auto ${CONTROL_RADIUS} ${ACCENT_BG} px-5 shadow-lg transition-opacity touch-manipulation`}
+        className={`${show ? "pointer-events-auto" : ""} inline-flex min-h-11 w-full items-center justify-center text-center ${CONTROL_RADIUS} ${ACCENT_BG} px-5 shadow-lg transition-opacity touch-manipulation`}
       >
         {label}
       </button>
