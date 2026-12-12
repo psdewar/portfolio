@@ -1,3 +1,6 @@
+.soc-btn { gap: 7px; padding: 5px 8px; font-size: 17px; }
+.soc-fill .soc-btn { gap: 12px; padding: 0 16px; }
+.soc-fill .soc-btn .tx { font-size: 1rem; }
 .soc { container-type: inline-size; }
 .soc .soc-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .soc .soc-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }

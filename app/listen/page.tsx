@@ -13,11 +13,12 @@ import BlockVisualizer from "app/components/BlockVisualizer";
 import { useAudio } from "../contexts/AudioContext";
 import { useSimulatedLoading } from "../contexts/DevToolsContext";
 import { TRACK_DATA } from "../data/tracks";
+import { LISTEN_ORDER } from "../data/listen-order";
 import { SUPPORTER_CONFIG, SUPPORTER_COPY, SUPPORTER_EXCLUSIVE_TRACKS } from "../data/supporter-config";
 import { useSupporterStatus } from "../hooks/useSupporterStatus";
 import { claimSupporterSession, claimSupporterLink } from "../lib/supporter";
 import posthog from "posthog-js";
-import StayConnected, { FORM_SURFACE, shouldShowStayConnected } from "app/components/StayConnected";
+import StayConnected, { shouldShowStayConnected } from "app/components/StayConnected";
 import SocialButtons from "app/components/SocialButtons";
 import SupportModal from "app/components/SupportModal";
 import { useToast } from "../contexts/ToastContext";
@@ -94,10 +95,10 @@ const ARTWORK_PENDING = new Set(
 );
 const WELCOME_PACK_IDS = SUPPORTER_EXCLUSIVE_TRACKS;
 
-const UNSORTED_TRACKS: TrackCard[] = [...SUPPORTER_TRACKS, ...EXTRA_TRACKS, ...BASE_TRACKS].filter(
-  (t, i, all) => all.findIndex((o) => o.id === t.id) === i,
+const CARDS_BY_ID = new Map([...BASE_TRACKS, ...EXTRA_TRACKS, ...SUPPORTER_TRACKS].map((t) => [t.id, t]));
+const ALL_VISIBLE_TRACKS: TrackCard[] = LISTEN_ORDER.map((id) => CARDS_BY_ID.get(id)).filter(
+  (t): t is TrackCard => !!t && !t.hidden,
 );
-const ALL_VISIBLE_TRACKS: TrackCard[] = UNSORTED_TRACKS.filter((t) => !t.hidden);
 
 const PLAYABLE_TRACK_IDS = new Set(
   TRACK_DATA.filter((t) => (t.source ?? "hosted") === "hosted").map((t) => t.id),
@@ -259,7 +260,7 @@ export default function Page() {
                   setTimeout(() => {
                     setUnlockedIds((prev) => new Set(prev).add(t.id));
                     setUnlockingId(null);
-                    router.push(`/listen?play=${t.id}`);
+                    router.push(`/listen?play=${t.id}`, { scroll: false });
                   }, 1500);
                   return;
                 }
@@ -268,7 +269,7 @@ export default function Page() {
                   setShowSupportModal(true);
                   return;
                 }
-                router.push(`/listen?play=${t.id}`);
+                router.push(`/listen?play=${t.id}`, { scroll: false });
               }}
               onPointerLeave={() => {
                 if (suppressHoverId === t.id) setSuppressHoverId(null);
@@ -289,7 +290,7 @@ export default function Page() {
                   alt={t.title}
                   src={t.src}
                   fill
-                  className="object-cover absolute inset-0"
+                  className="object-cover absolute inset-0 bg-black"
                   loading={supporterWelcome && WELCOME_PACK_IDS.has(t.id) ? "eager" : "lazy"}
                   sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 20vw"
                   onError={() => setBrokenImages((prev) => new Set(prev).add(t.id))}
@@ -348,7 +349,7 @@ export default function Page() {
             <StayConnected onClose={() => setShowStayConnected(false)} />
           </section>
         )}
-        <section className="soc-form col-span-2 md:col-span-full order-[25] p-4 lg:hidden" style={{ background: FORM_SURFACE }}>
+        <section className="soc-form col-span-2 md:col-span-full order-[25] p-4 lg:hidden bg-[#1a1a1d]">
           <SocialButtons showAppleMusic onTap={(platform) => posthog.capture("listen_social_tap", { platform })} />
         </section>
       </div>
@@ -363,7 +364,7 @@ export default function Page() {
             }}
           >
             <StayConnected onClose={() => setShowStayConnected(false)} />
-            <div className="soc-fill flex-1 min-h-0 px-[5.78cqw] pb-[5.78cqw]" style={{ background: FORM_SURFACE }}>
+            <div className="soc-fill flex-1 min-h-0 px-[5.78cqw] pb-[5.78cqw] bg-[#1a1a1d]">
               <SocialButtons showAppleMusic onTap={(platform) => posthog.capture("listen_social_tap", { platform })} />
             </div>
           </div>

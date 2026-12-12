@@ -6,11 +6,14 @@ import {
   useEffect,
   useCallback,
   useRef,
+  useMemo,
   FC,
   ReactNode,
 } from "react";
 import posthog from "posthog-js";
 import { getDevToolsState } from "./DevToolsContext";
+import { isSignPath } from "../lib/route-checks";
+import { capturePlayer, viewportClass, type PlayerSource, type PlayerSurface } from "../lib/player-analytics";
 
 export interface Track {
   id: string;
@@ -25,7 +28,6 @@ interface AudioState {
   currentTrack: Track | null;
   loadingTrack: Track | null;
   isPlaying: boolean;
-  currentTime: number;
   duration: number;
   volume: number;
   isLoading: boolean;
@@ -39,16 +41,20 @@ interface AudioContextType extends AudioState {
   stop: () => void;
   toggle: () => void;
   seekTo: (time: number) => void;
-  loadTrack: (track: Track, autoPlay?: boolean, arrival?: boolean) => Promise<void>;
+  loadTrack: (track: Track, autoPlay?: boolean, arrival?: boolean, radio?: boolean) => Promise<void>;
   loadPlaylist: (tracks: Track[], startIndex?: number) => void;
   setPlaylist: (tracks: Track[]) => void;
   nextTrack: () => void;
   previousTrack: () => void;
+  restartIfPast: (surface: PlayerSurface) => boolean;
   formatTime: (seconds: number) => string;
   getLyricTime: () => number;
 }
 
 const AudioContext = createContext<AudioContextType | null>(null);
+const AudioTimeContext = createContext(0);
+
+export const useAudioTime = () => useContext(AudioTimeContext);
 
 export const useAudio = () => {
   const context = useContext(AudioContext);
@@ -64,6 +70,20 @@ const getGlobalAudio = () => {
     globalAudio.preload = "metadata";
   }
   return globalAudio;
+};
+
+const hasMediaSession = () => typeof navigator !== "undefined" && "mediaSession" in navigator;
+
+const RESTART_AFTER_S = 3;
+
+const isRadioContext = (trackId: string) => {
+  const { pathname, search } = window.location;
+  return new URLSearchParams(search).has("play") || pathname === `/${trackId}`;
+};
+
+const isAutoAdvanceBlocked = () => {
+  const { pathname } = window.location;
+  return pathname === "/hire" || pathname.startsWith("/fund") || isSignPath(pathname);
 };
 
 const buildAudioUrl = (trackId: string): string => {
@@ -85,21 +105,26 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
     currentTrack: null,
     loadingTrack: null,
     isPlaying: false,
-    currentTime: 0,
     duration: 0,
     volume: 1.0,
     isLoading: false,
     buffered: 0,
     playlist: [],
   });
+  const [currentTime, setCurrentTime] = useState(0);
 
   const pendingReload = useRef(false);
+  const radio = useRef(false);
+  const advance = useRef<() => void>(() => {});
+  const nextSource = useRef<PlayerSource>("tap");
+  const playToken = useRef(0);
+  const currentId = useRef<string | undefined>(undefined);
   const pendingSeek = useRef<number | null>(null);
   const isTransitioning = useRef(false);
-  const session = useRef({ id: null as string | null, started: false, arrival: false, seconds: 0, furthest: 0, last: 0, completed: false });
+  const session = useRef({ id: null as string | null, started: false, arrival: false, source: "tap" as PlayerSource, seconds: 0, furthest: 0, last: 0, completed: false });
 
   const flushListen = useCallback(
-    (beacon = false) => {
+    (endedBy: string, beacon = false) => {
       const s = session.current;
       const seconds = Math.round(s.seconds);
       if (audio && s.id && seconds > 0) {
@@ -107,7 +132,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
         const percent = duration > 0 ? Math.min(100, Math.round((s.furthest / duration) * 100)) : 0;
         posthog.capture(
           "song_listen",
-          { track: s.id, seconds, percent, completed: s.completed },
+          { track: s.id, seconds, percent, completed: s.completed, ended_by: endedBy, viewport: viewportClass() },
           beacon ? { transport: "sendBeacon" } : undefined,
         );
       }
@@ -144,16 +169,37 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
     };
   }, [audio]);
 
+  const syncPosition = useCallback(() => {
+    if (!audio || !hasMediaSession()) return;
+    const d = audio.duration;
+    if (audio.readyState < 1 || !Number.isFinite(d) || d <= 0) return;
+    navigator.mediaSession.setPositionState({
+      duration: d,
+      position: Math.min(audio.currentTime, d),
+      playbackRate: audio.playbackRate || 1,
+    });
+  }, [audio]);
+
+  const resetPosition = useCallback((knownDuration?: number) => {
+    if (!hasMediaSession()) return;
+    try {
+      navigator.mediaSession.setPositionState();
+    } catch {
+      if (knownDuration && Number.isFinite(knownDuration) && knownDuration > 0) {
+        try {
+          navigator.mediaSession.setPositionState({ duration: knownDuration, position: 0, playbackRate: 1 });
+        } catch {}
+      }
+    }
+  }, []);
+
   useEffect(() => {
     if (!audio) return;
     let animationId: number;
 
     const tick = () => {
       if (!audio.paused) {
-        setState((prev) => ({
-          ...prev,
-          currentTime: audio.currentTime,
-        }));
+        setCurrentTime(audio.currentTime);
         animationId = requestAnimationFrame(tick);
       }
     };
@@ -163,7 +209,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       s.last = audio.currentTime;
       if (s.id && !s.started) {
         s.started = true;
-        posthog.capture("song_play", { track: s.id, autoplay: s.arrival });
+        posthog.capture("song_play", { track: s.id, autoplay: s.arrival, source: s.source, viewport: viewportClass() });
       }
       setState((prev) => ({ ...prev, isPlaying: true, isLoading: false }));
       cancelAnimationFrame(animationId);
@@ -179,8 +225,8 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
         ...prev,
         isPlaying: false,
         isLoading: isTransitioning.current,
-        currentTime: audio.currentTime,
       }));
+      setCurrentTime(audio.currentTime);
       cancelAnimationFrame(animationId);
     };
 
@@ -197,17 +243,18 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
     };
 
     const handleHide = () => {
-      if (document.visibilityState === "hidden") flushListen(true);
+      if (document.visibilityState === "hidden") flushListen("close", true);
     };
 
-    const handlePageHide = () => flushListen(true);
+    const handlePageHide = () => flushListen("close", true);
 
     const handleEnded = () => {
       session.current.furthest = audio.duration || session.current.furthest;
       session.current.completed = true;
-      flushListen();
+      flushListen("complete");
       setState((prev) => ({ ...prev, isPlaying: false, isLoading: false }));
       cancelAnimationFrame(animationId);
+      if (radio.current && !isAutoAdvanceBlocked()) advance.current();
     };
 
     const handleLoadedMetadata = () => {
@@ -218,8 +265,9 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       setState((prev) => ({
         ...prev,
         duration: audio.duration || prev.duration,
-        currentTime: audio.currentTime,
       }));
+      setCurrentTime(audio.currentTime);
+      syncPosition();
     };
 
     const handleCanPlay = () => {
@@ -270,7 +318,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       audio.removeEventListener("progress", handleProgress);
       audio.removeEventListener("error", handleError);
     };
-  }, [audio, flushListen]);
+  }, [audio, flushListen, syncPosition]);
 
   const play = useCallback(async () => {
     if (!audio || !audio.src) return;
@@ -278,11 +326,14 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       pendingReload.current = false;
       audio.load();
     }
+    const token = playToken.current;
     setState((prev) => ({ ...prev, isLoading: true }));
     try {
       await audio.play();
     } catch (err) {
-      if ((err as DOMException)?.name !== "NotAllowedError") console.warn("Playback prevented:", err);
+      const name = (err as DOMException)?.name;
+      if (name === "AbortError" || token !== playToken.current) return;
+      if (name !== "NotAllowedError") console.warn("Playback prevented:", err);
       session.current.arrival = false;
       isTransitioning.current = false;
       setState((prev) => ({ ...prev, isPlaying: false, isLoading: false, loadingTrack: null }));
@@ -295,12 +346,13 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       pendingReload.current = true;
     }
     audio.pause();
+    if (hasMediaSession()) navigator.mediaSession.playbackState = "paused";
   }, [audio]);
 
   const stop = useCallback(() => {
     if (!audio) return;
     audio.pause();
-    flushListen();
+    flushListen("close");
     session.current.id = null;
     audio.removeAttribute("src");
     audio.load();
@@ -310,9 +362,9 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       loadingTrack: null,
       isPlaying: false,
       isLoading: false,
-      currentTime: 0,
       buffered: 0,
     }));
+    setCurrentTime(0);
   }, [audio, flushListen]);
 
   const toggle = useCallback(() => {
@@ -329,30 +381,35 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       } else {
         audio.currentTime = time;
       }
-      setState((prev) => ({ ...prev, currentTime: time }));
+      setCurrentTime(time);
+      syncPosition();
     },
-    [audio]
+    [audio, syncPosition]
   );
 
   const getLyricTime = useCallback(() => audio?.currentTime ?? 0, [audio]);
 
   const loadTrack = useCallback(
-    async (track: Track, autoPlay = false, arrival = false) => {
+    async (track: Track, autoPlay = false, arrival = false, isRadio?: boolean) => {
       if (!audio) return;
+      radio.current = isRadio ?? isRadioContext(track.id);
 
-      if (state.currentTrack?.id === track.id) {
+      if (currentId.current === track.id) {
         if (autoPlay && audio.paused) {
           await play();
         }
         return;
       }
 
-      flushListen();
-      session.current = { id: track.id, started: false, arrival, seconds: 0, furthest: 0, last: 0, completed: false };
+      playToken.current++;
+      flushListen("skip");
+      session.current = { id: track.id, started: false, arrival, source: nextSource.current, seconds: 0, furthest: 0, last: 0, completed: false };
       pendingSeek.current = null;
+      nextSource.current = "tap";
       if (autoPlay) isTransitioning.current = true;
       audio.src = buildAudioUrl(track.id);
       audio.currentTime = 0;
+      resetPosition(track.duration);
 
       setState((prev) => ({
         ...prev,
@@ -360,16 +417,16 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
         loadingTrack: autoPlay ? track : null,
         isLoading: autoPlay,
         isPlaying: false,
-        currentTime: 0,
         duration: track.duration || 0,
         buffered: 0,
       }));
+      setCurrentTime(0);
 
       if (autoPlay) {
         await play();
       }
     },
-    [audio, state.currentTrack?.id, play, flushListen]
+    [audio, play, flushListen, resetPosition]
   );
 
   const loadPlaylist = useCallback(
@@ -386,45 +443,164 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
     setState((prev) => ({ ...prev, playlist: tracks }));
   }, []);
 
-  const nextTrack = useCallback(() => {
-    if (state.playlist.length < 2) return;
-    const idx = state.playlist.findIndex((t) => t.id === state.currentTrack?.id);
-    const nextIdx = idx >= 0 ? (idx + 1) % state.playlist.length : 0;
-    loadTrack(state.playlist[nextIdx], true);
-  }, [state.playlist, state.currentTrack?.id, loadTrack]);
+  currentId.current = state.currentTrack?.id;
 
-  const previousTrack = useCallback(() => {
-    if (state.playlist.length < 2) return;
-    const idx = state.playlist.findIndex((t) => t.id === state.currentTrack?.id);
-    const prevIdx = idx > 0 ? idx - 1 : state.playlist.length - 1;
-    loadTrack(state.playlist[prevIdx], true);
-  }, [state.playlist, state.currentTrack?.id, loadTrack]);
+  const stepTrack = useCallback(
+    (dir: 1 | -1, source: PlayerSource) => {
+      const { playlist, currentTrack } = state;
+      if (playlist.length < 2) return null;
+      const idx = playlist.findIndex((t) => t.id === currentTrack?.id);
+      const n = playlist.length;
+      const target = playlist[dir === 1 ? (idx >= 0 ? (idx + 1) % n : 0) : idx > 0 ? idx - 1 : n - 1];
+      nextSource.current = source;
+      loadTrack(target, true, false, true);
+      return target.id;
+    },
+    [state.playlist, state.currentTrack?.id, loadTrack],
+  );
 
-  const formatTime = (seconds: number) => {
+  const restartIfPast = useCallback(
+    (surface: PlayerSurface) => {
+      const id = state.currentTrack?.id;
+      if (!audio || !id || audio.currentTime <= RESTART_AFTER_S) return false;
+      const d = audio.duration;
+      if (d > 0) {
+        capturePlayer("player_seek", { track: id, from_pct: Math.round((audio.currentTime / d) * 100), to_pct: 0, surface });
+      }
+      seekTo(0);
+      return true;
+    },
+    [audio, state.currentTrack?.id, seekTo],
+  );
+
+  const skip = useCallback(
+    (dir: 1 | -1, surface: PlayerSurface, source: PlayerSource) => {
+      if (dir === -1 && restartIfPast(surface)) return;
+      const from = state.currentTrack?.id;
+      const to = stepTrack(dir, source);
+      if (from && to) {
+        capturePlayer("player_skip", { track: from, to_track: to, direction: dir === 1 ? "next" : "prev", surface, source });
+      }
+    },
+    [state.currentTrack?.id, stepTrack, restartIfPast],
+  );
+
+  const nextTrack = useCallback(() => skip(1, "mini", "tap"), [skip]);
+  const previousTrack = useCallback(() => skip(-1, "mini", "tap"), [skip]);
+
+  advance.current = () => {
+    const from = state.currentTrack?.id;
+    const to = stepTrack(1, "auto");
+    if (from && to) capturePlayer("player_auto_advance", { track: from, to_track: to });
+  };
+
+  useEffect(() => {
+    if (!hasMediaSession()) return;
+    const t = state.currentTrack;
+    navigator.mediaSession.metadata = t
+      ? new MediaMetadata({
+          title: t.title,
+          artist: t.artist,
+          artwork: t.thumbnail ? [{ src: new URL(t.thumbnail, window.location.origin).href, sizes: "512x512" }] : [],
+        })
+      : null;
+  }, [state.currentTrack]);
+
+  useEffect(() => {
+    if (!hasMediaSession()) return;
+    navigator.mediaSession.playbackState = state.currentTrack ? (state.isPlaying ? "playing" : "paused") : "none";
+    syncPosition();
+  }, [state.isPlaying, state.currentTrack, syncPosition]);
+
+  useEffect(() => {
+    if (!hasMediaSession()) return;
+    const ms = navigator.mediaSession;
+    const track = () => state.currentTrack?.id ?? "";
+    const act = (action: string) => capturePlayer("player_lockscreen_action", { action, track: track() });
+    const canStep = radio.current && state.playlist.length > 1;
+    ms.setActionHandler("play", () => {
+      act("play");
+      ms.playbackState = "playing";
+      void play();
+    });
+    ms.setActionHandler("pause", () => {
+      act("pause");
+      ms.playbackState = "paused";
+      pause();
+    });
+    ms.setActionHandler(
+      "previoustrack",
+      canStep
+        ? () => {
+            act("prev");
+            skip(-1, "lockscreen", "lockscreen");
+          }
+        : null,
+    );
+    ms.setActionHandler(
+      "nexttrack",
+      canStep
+        ? () => {
+            act("next");
+            skip(1, "lockscreen", "lockscreen");
+          }
+        : null,
+    );
+    ms.setActionHandler("seekforward", null);
+    ms.setActionHandler("seekbackward", null);
+    ms.setActionHandler("seekto", (d) => {
+      if (d.seekTime == null || !audio) return;
+      act("seek");
+      if (audio.duration > 0) {
+        capturePlayer("player_seek", {
+          track: track(),
+          from_pct: Math.round((audio.currentTime / audio.duration) * 100),
+          to_pct: Math.round((d.seekTime / audio.duration) * 100),
+          surface: "lockscreen",
+        });
+      }
+      if (d.fastSeek && audio.readyState >= 1 && typeof audio.fastSeek === "function") {
+        audio.fastSeek(d.seekTime);
+        setCurrentTime(d.seekTime);
+        syncPosition();
+      } else {
+        seekTo(d.seekTime);
+      }
+    });
+    return () => {
+      (["play", "pause", "previoustrack", "nexttrack", "seekto", "seekforward", "seekbackward"] as const).forEach((a) => ms.setActionHandler(a, null));
+    };
+  }, [audio, play, pause, skip, seekTo, syncPosition, state.playlist.length, state.currentTrack?.id]);
+
+  const formatTime = useCallback((seconds: number) => {
     const m = Math.floor(seconds / 60);
     const s = Math.floor(seconds % 60);
     return `${m}:${s.toString().padStart(2, "0")}`;
-  };
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      ...state,
+      play,
+      pause,
+      stop,
+      toggle,
+      seekTo,
+      loadTrack,
+      loadPlaylist,
+      setPlaylist,
+      nextTrack,
+      previousTrack,
+      restartIfPast,
+      formatTime,
+      getLyricTime,
+    }),
+    [state, play, pause, stop, toggle, seekTo, loadTrack, loadPlaylist, setPlaylist, nextTrack, previousTrack, restartIfPast, formatTime, getLyricTime],
+  );
 
   return (
-    <AudioContext.Provider
-      value={{
-        ...state,
-        play,
-        pause,
-        stop,
-        toggle,
-        seekTo,
-        loadTrack,
-        loadPlaylist,
-        setPlaylist,
-        nextTrack,
-        previousTrack,
-        formatTime,
-        getLyricTime,
-      }}
-    >
-      {children}
+    <AudioContext.Provider value={value}>
+      <AudioTimeContext.Provider value={currentTime}>{children}</AudioTimeContext.Provider>
     </AudioContext.Provider>
   );
 };

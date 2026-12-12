@@ -94,6 +94,13 @@ export const TRACK_DATA: TrackData[] = [
     label: "Lyrist Records",
     streamUrl: "https://distrokid.com/hyperfollow/peytspencer/best-foot-forward-2",
     geniusUrl: "https://genius.com/Peyt-spencer-best-foot-forward-lyrics",
+    streamingLinks: [
+      { platform: "spotify", url: "https://open.spotify.com/album/0UtPggsrayaU6LCkqAxoQb" },
+      { platform: "appleMusic", url: "https://music.apple.com/us/album/best-foot-forward-single/6829716224?uo=4" },
+      { platform: "itunes", url: "https://music.apple.com/us/album/best-foot-forward-single/6829716224?uo=4&app=itunes&at=1001lry3&ct=dashboard" },
+      { platform: "deezer", url: "https://www.deezer.com/album/1136691431" },
+      { platform: "iheartradio", url: "https://www.iheart.com/artist/id-32057783/albums/id-444680478" },
+    ],
   },
   {
     id: "patience",

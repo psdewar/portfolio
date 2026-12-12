@@ -1065,3 +1065,10 @@ html:has(.book-root) body { background-color: theme(colors.ftgu-blue); }
 .book-root .group:hover .play-badge {
   opacity: 1;
 }
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}

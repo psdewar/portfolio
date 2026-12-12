@@ -1,30 +1,31 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  CaretDownIcon,
-  CaretLeftIcon,
   CaretRightIcon,
-  CopyrightIcon,
-  PauseIcon,
-  PlayIcon,
   ShareFatIcon,
   WaveformIcon,
+  CaretDownIcon,
 } from "@phosphor-icons/react";
-import { useAudio } from "app/contexts/AudioContext";
+import { useAudio, useAudioTime } from "app/contexts/AudioContext";
 import {
   TRACK_DATA,
   STREAMING_PLATFORM_LABELS,
   type StreamingPlatform,
 } from "app/data/tracks";
 import { isSupporterTrack } from "app/data/supporter-config";
+import { LISTEN_ORDER } from "app/data/listen-order";
+import { capturePlayer } from "app/lib/player-analytics";
 import { useSupporterStatus } from "app/hooks/useSupporterStatus";
 import { useScrollLock } from "app/hooks/useScrollLock";
 import SupportModal from "app/components/SupportModal";
 import DownloadButton from "app/components/DownloadSheet";
 import { SINGLE_DOWNLOAD_NET_CENTS } from "app/data/single-downloads";
 import { getLyrics, getCurrentLyric } from "app/lib/lyrics";
+import { PlayerRow } from "app/components/player/PlayerRow";
+import { lyricTextClass } from "app/components/player/lyricSize";
 
 const PLATFORM_ICONS: Partial<Record<StreamingPlatform, string>> = {
   spotify: "/icons/streaming/spotify.webp",
@@ -58,9 +59,61 @@ interface Props {
   onNext?: () => void;
 }
 
-const ROW_HOVER =
-  "hover:bg-neutral-300 dark:hover:bg-neutral-700 active:bg-neutral-400 dark:active:bg-neutral-600 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset";
-const ICON_BTN = `w-12 h-12 flex items-center justify-center shrink-0 text-neutral-900 dark:text-white ${ROW_HOVER}`;
+const COVER_BTN =
+  "fixed md:absolute z-40 w-12 h-12 md:w-11 md:h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white/90 hover:text-orange-500 hover:bg-black/80 active:bg-black transition-colors cursor-pointer top-[max(1rem,calc(env(safe-area-inset-top,0px)+0.5rem))] md:top-4 before:absolute before:content-[''] before:-top-4 before:-bottom-2";
+
+const SNAP_MS = 300;
+const CLOSE_MS = 250;
+const EDGE_GUARD = 20;
+const TAP_SLOP = 10;
+
+const layerTransform = (base: string, x: number) => `translateX(calc(${base} + ${x}px))`;
+
+const LYRIC_BASE = "w-full text-left font-medium break-words";
+const LYRIC_ACTIVE = `${LYRIC_BASE} text-neutral-800 dark:text-white/85`;
+
+const OverlayLyric = ({
+  trackId,
+  trackData,
+  showHint,
+  isLoading,
+}: {
+  trackId: string;
+  trackData?: (typeof TRACK_DATA)[number];
+  showHint: boolean;
+  isLoading: boolean;
+}) => {
+  useAudioTime();
+  const { getLyricTime } = useAudio();
+  const line = getCurrentLyric(trackId, getLyricTime())?.text;
+  if (line && trackData?.geniusUrl) {
+    return (
+      <a
+        href={trackData.geniusUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Read ${trackData.title} lyrics on Genius`}
+        className="flex w-full items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset"
+      >
+        <p className={`${LYRIC_ACTIVE} ${lyricTextClass(line)}`}>{line}</p>
+      </a>
+    );
+  }
+  if (line) return <p className={`${LYRIC_ACTIVE} ${lyricTextClass(line)}`}>{line}</p>;
+  if (showHint) {
+    return (
+      <p
+        className={`${LYRIC_BASE} ${lyricTextClass("Read lyrics here...")} ${
+          isLoading ? "text-neutral-500 dark:text-white/40" : "text-neutral-600 dark:text-white/55"
+        }`}
+      >
+        Read lyrics here...
+      </p>
+    );
+  }
+  if (trackData?.title) return <p className={`${LYRIC_ACTIVE} ${lyricTextClass(trackData.title)}`}>{trackData.title}</p>;
+  return null;
+};
 
 export default function SingleOverlay({
   trackId,
@@ -78,15 +131,13 @@ export default function SingleOverlay({
   const {
     loadTrack,
     currentTrack,
+    restartIfPast,
     isPlaying,
     isLoading,
     buffered,
-    currentTime,
     duration,
     toggle,
     seekTo,
-    formatTime,
-    getLyricTime,
   } = useAudio();
   const isSupporter = useSupporterStatus();
 
@@ -95,7 +146,6 @@ export default function SingleOverlay({
   const trackData = TRACK_DATA.find((t) => t.id === trackId);
   const isCurrent = currentTrack?.id === trackId;
   const playing = isCurrent && isPlaying;
-  const started = isCurrent && currentTime >= 3;
   const releaseYear = trackData?.releaseDate?.slice(0, 4);
 
   const isSupporterOnly = isSupporterTrack(trackId);
@@ -114,18 +164,43 @@ export default function SingleOverlay({
       : null;
 
   const lyricsData = getLyrics(trackId);
-  const currentLine = getCurrentLyric(trackId, getLyricTime())?.text;
   const isLoadingCurrent = isLoading && isCurrent;
 
-  const [isScrubbing, setIsScrubbing] = useState(false);
-  const [dragX, setDragX] = useState(0);
-  const [dragY, setDragY] = useState(0);
+  const layer = (base: string) => ({
+    "data-cover-layer": base,
+    ref: (el: HTMLElement | null) => {
+      if (el) el.style.transform = layerTransform(base, dragXRef.current);
+    },
+  });
+
+  const router = useRouter();
+  const trackIdRef = useRef(trackId);
+  trackIdRef.current = trackId;
+  const playingId = currentTrack?.id;
+  const prevPlayingId = useRef(playingId);
+  useEffect(() => {
+    const prev = prevPlayingId.current;
+    prevPlayingId.current = playingId;
+    if (!playingId || playingId === prev || playingId === trackIdRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    params.set("play", playingId);
+    router.replace(`${window.location.pathname}?${params.toString()}`, { scroll: false });
+  }, [playingId, router]);
+
+  const [coverActive, setCoverActive] = useState(false);
   const [isSnapping, setIsSnapping] = useState(false);
 
   const coverRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
-  const dragAxis = useRef<"dismiss" | "scroll" | null>(null);
-  const dragScrollStart = useRef(0);
+  const scrimRef = useRef<HTMLDivElement>(null);
+  const dragXRef = useRef(0);
+  const dragYRef = useRef(0);
+  const maxDisplacement = useRef(0);
+  const snappingRef = useRef(false);
+  const closingRef = useRef(false);
+  const closedRef = useRef(false);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dismissGesture = useRef<{ x: number; y: number; time: number; mode: "pending" | "dismiss" | "native" } | null>(null);
   const isDraggingCover = useRef(false);
   const dragLocked = useRef(false);
   const dragStartX = useRef(0);
@@ -155,56 +230,126 @@ export default function SingleOverlay({
   useEffect(
     () => () => {
       if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     },
     [],
   );
-
-  const coverTransition = isSnapping ? "transform 300ms ease-out" : "none";
 
   const frozen = frozenAdjacent.current;
   const leftSrc = frozen?.dir === "prev" ? frozen.src : prevCoverSrc;
   const rightSrc = frozen?.dir === "next" ? frozen.src : nextCoverSrc;
   const leftArtworkPending = frozen?.dir === "prev" ? frozen.artworkPending : prevArtworkPending;
   const rightArtworkPending = frozen?.dir === "next" ? frozen.artworkPending : nextArtworkPending;
-  const displaySrc = dragX === 0 && frozen?.src ? frozen.src : coverSrc;
-  const showPlaceholder = !displaySrc || !!artworkPending || (dragX === 0 && !!frozen?.artworkPending);
+  const displaySrc = !coverActive && frozen?.src ? frozen.src : coverSrc;
+  const showPlaceholder = !displaySrc || !!artworkPending || (!coverActive && !!frozen?.artworkPending);
 
-  const snapTo = useCallback((targetX: number, action?: () => void) => {
-    if (frozenAdjacent.current) {
-      frozenAdjacent.current.snapping = true;
-      frozenAdjacent.current.coverReady = false;
-    }
-    setIsSnapping(true);
-    setDragX(targetX);
-    action?.();
-    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
-    snapTimerRef.current = setTimeout(() => {
-      if (frozenAdjacent.current) {
-        if (frozenAdjacent.current.coverReady) {
-          frozenAdjacent.current = null;
-        } else {
-          frozenAdjacent.current.snapping = false;
-        }
-      }
-      setDragX(0);
-      setDragY(0);
-      setIsSnapping(false);
-    }, 350);
+  const setCoverX = useCallback((x: number, animate: boolean) => {
+    dragXRef.current = x;
+    coverRef.current?.querySelectorAll<HTMLElement>("[data-cover-layer]").forEach((el) => {
+      el.style.transition = animate ? `transform ${SNAP_MS}ms ease-out` : "none";
+      el.style.transform = layerTransform(el.dataset.coverLayer ?? "0px", x);
+    });
   }, []);
+
+  const setCardY = useCallback((y: number, animate: boolean, ms = SNAP_MS) => {
+    dragYRef.current = y;
+    const card = cardRef.current;
+    const scrim = scrimRef.current;
+    const transition = animate ? `${ms}ms ease-out` : "none";
+    if (card) {
+      card.style.transition = animate ? `transform ${transition}` : "none";
+      card.style.transform = y > 0 ? `translateY(${y}px)` : "";
+    }
+    if (scrim) {
+      scrim.style.transition = animate ? `opacity ${transition}` : "none";
+      scrim.style.opacity = y > 0 ? String(Math.max(0, 1 - y / window.innerHeight)) : "";
+    }
+  }, []);
+
+  const finishSnap = useCallback(() => {
+    if (!snappingRef.current) return;
+    snappingRef.current = false;
+    if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+    snapTimerRef.current = null;
+    if (frozenAdjacent.current) {
+      if (frozenAdjacent.current.coverReady) {
+        frozenAdjacent.current = null;
+      } else {
+        frozenAdjacent.current.snapping = false;
+      }
+    }
+    setCoverX(0, false);
+    setCardY(0, false);
+    setCoverActive(false);
+    setIsSnapping(false);
+  }, [setCoverX, setCardY]);
+
+  const snapTo = useCallback(
+    (targetX: number, action?: () => void) => {
+      if (frozenAdjacent.current) {
+        frozenAdjacent.current.snapping = true;
+        frozenAdjacent.current.coverReady = false;
+      }
+      snappingRef.current = true;
+      setIsSnapping(true);
+      setCoverActive(true);
+      setCoverX(targetX, true);
+      action?.();
+      if (snapTimerRef.current) clearTimeout(snapTimerRef.current);
+      snapTimerRef.current = setTimeout(finishSnap, SNAP_MS + 60);
+    },
+    [setCoverX, finishSnap],
+  );
+
+  const closeCard = useCallback(() => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    onClose();
+  }, [onClose]);
+
+  const startClose = useCallback(() => {
+    closingRef.current = true;
+    snappingRef.current = true;
+    setIsSnapping(true);
+    setCardY(window.innerHeight, true, CLOSE_MS);
+    closeTimerRef.current = setTimeout(closeCard, CLOSE_MS + 60);
+  }, [setCardY, closeCard]);
+
+  const skipWith = useCallback(
+    (dir: 1 | -1, go?: () => void) => {
+      const n = LISTEN_ORDER.length;
+      const i = LISTEN_ORDER.indexOf(trackId);
+      if (i >= 0) {
+        capturePlayer("player_skip", {
+          track: trackId,
+          to_track: LISTEN_ORDER[(i + dir + n) % n],
+          direction: dir === 1 ? "next" : "prev",
+          surface: "overlay",
+          source: "tap",
+        });
+      }
+      go?.();
+    },
+    [trackId],
+  );
+  const goNext = useCallback(() => skipWith(1, onNext), [skipWith, onNext]);
+  const goPrev = useCallback(() => skipWith(-1, onPrev), [skipWith, onPrev]);
 
   const triggerNext = useCallback(() => {
     if (!onNext || isSnapping) return;
     const w = coverRef.current?.clientWidth ?? 375;
     if (nextCoverSrc) frozenAdjacent.current = { src: nextCoverSrc, dir: "next", snapping: false, coverReady: false, artworkPending: nextArtworkPending };
-    snapTo(-w, onNext);
-  }, [onNext, nextCoverSrc, nextArtworkPending, isSnapping, snapTo]);
+    snapTo(-w, goNext);
+  }, [goNext, onNext, nextCoverSrc, nextArtworkPending, isSnapping, snapTo]);
 
   const triggerPrev = useCallback(() => {
     if (!onPrev || isSnapping) return;
+    if (isCurrent && restartIfPast("overlay")) return;
     const w = coverRef.current?.clientWidth ?? 375;
     if (prevCoverSrc) frozenAdjacent.current = { src: prevCoverSrc, dir: "prev", snapping: false, coverReady: false, artworkPending: prevArtworkPending };
-    snapTo(w, onPrev);
-  }, [onPrev, prevCoverSrc, prevArtworkPending, isSnapping, snapTo]);
+    snapTo(w, goPrev);
+  }, [goPrev, onPrev, isCurrent, restartIfPast, prevCoverSrc, prevArtworkPending, isSnapping, snapTo]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -263,90 +408,72 @@ export default function SingleOverlay({
   };
 
   const onCoverPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (isSnapping) return;
+    if (isSnapping || e.clientX < EDGE_GUARD) return;
     isDraggingCover.current = true;
     dragLocked.current = false;
+    maxDisplacement.current = 0;
     dragStartX.current = e.clientX;
     dragStartY.current = e.clientY;
-    dragAxis.current = null;
-    dragScrollStart.current = cardRef.current?.scrollTop ?? 0;
   };
 
   const onCoverPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingCover.current) return;
     const dx = e.clientX - dragStartX.current;
     const dy = e.clientY - dragStartY.current;
-
-    if (dragAxis.current === "scroll") {
-      if (cardRef.current) cardRef.current.scrollTop = dragScrollStart.current - dy;
-      return;
-    }
-
-    if (dragAxis.current === "dismiss") {
-      setDragY(Math.max(0, dy));
-      return;
-    }
+    maxDisplacement.current = Math.max(maxDisplacement.current, Math.hypot(dx, dy));
 
     if (!dragLocked.current) {
       if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
       if (Math.abs(dy) > Math.abs(dx)) {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        dragLockTimeRef.current = performance.now();
-        dragAxis.current = dy > 0 && dragScrollStart.current <= 0 ? "dismiss" : "scroll";
+        isDraggingCover.current = false;
         return;
       }
       e.currentTarget.setPointerCapture(e.pointerId);
       dragLocked.current = true;
       dragLockTimeRef.current = performance.now();
+      setCoverActive(true);
     }
 
     const constrained =
       !onNext && dx < 0 ? Math.max(dx / 4, -40) :
       !onPrev && dx > 0 ? Math.min(dx / 4, 40) :
       dx;
-    setDragX(constrained);
+    setCoverX(constrained, false);
   };
 
   const onCoverPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingCover.current) return;
-    if (dragLocked.current || dragAxis.current) e.currentTarget.releasePointerCapture(e.pointerId);
+    const wasLocked = dragLocked.current;
+    if (wasLocked) e.currentTarget.releasePointerCapture(e.pointerId);
     isDraggingCover.current = false;
     dragLocked.current = false;
 
-    if (dragAxis.current) {
-      const axis = dragAxis.current;
-      dragAxis.current = null;
-      if (axis === "dismiss") {
-        const h = cardRef.current?.clientHeight ?? 600;
-        const elapsed = Math.max(1, performance.now() - dragLockTimeRef.current);
-        if (dragY > h * 0.2 || (dragY / elapsed > 0.3 && dragY > 10)) {
-          setIsSnapping(true);
-          setDragY(window.innerHeight);
-          setTimeout(onClose, 220);
-        } else {
-          snapTo(0, () => setDragY(0));
-        }
-      }
-      return;
-    }
+    const x = dragXRef.current;
 
-    const absX = Math.abs(dragX);
-    if (absX < 10) {
+    if (maxDisplacement.current < TAP_SLOP) {
+      if (wasLocked) {
+        setCoverX(0, false);
+        setCoverActive(false);
+      }
       if (state === "playable") handlePlayToggle();
       return;
     }
 
     const w = e.currentTarget.clientWidth;
     const elapsed = Math.max(1, performance.now() - dragLockTimeRef.current);
-    const velocity = Math.abs(dragX) / elapsed;
+    const velocity = Math.abs(x) / elapsed;
     const isFlick = velocity > 0.3;
 
-    if ((dragX < -w * 0.15 || (isFlick && dragX < 0)) && onNext) {
+    if ((x < -w * 0.15 || (isFlick && x < 0)) && onNext) {
       if (nextCoverSrc) frozenAdjacent.current = { src: nextCoverSrc, dir: "next", snapping: false, coverReady: false, artworkPending: nextArtworkPending };
-      snapTo(-w, onNext);
-    } else if ((dragX > w * 0.15 || (isFlick && dragX > 0)) && onPrev) {
+      snapTo(-w, goNext);
+    } else if ((x > w * 0.15 || (isFlick && x > 0)) && onPrev) {
+      if (isCurrent && restartIfPast("overlay")) {
+        snapTo(0);
+        return;
+      }
       if (prevCoverSrc) frozenAdjacent.current = { src: prevCoverSrc, dir: "prev", snapping: false, coverReady: false, artworkPending: prevArtworkPending };
-      snapTo(w, onPrev);
+      snapTo(w, goPrev);
     } else {
       snapTo(0);
     }
@@ -354,43 +481,117 @@ export default function SingleOverlay({
 
   const onCoverPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDraggingCover.current) return;
-    if (dragLocked.current || dragAxis.current) e.currentTarget.releasePointerCapture(e.pointerId);
+    const wasLocked = dragLocked.current;
+    if (wasLocked) e.currentTarget.releasePointerCapture(e.pointerId);
     isDraggingCover.current = false;
     dragLocked.current = false;
-    dragAxis.current = null;
-    if (dragX !== 0 || dragY !== 0) snapTo(0, () => setDragY(0));
+    if (wasLocked) snapTo(0);
   };
+
+  const onCardTransitionEnd = (e: React.TransitionEvent<HTMLDivElement>) => {
+    if (e.propertyName !== "transform") return;
+    const el = e.target as HTMLElement;
+    const isCard = el === e.currentTarget;
+    if (closingRef.current) {
+      if (isCard) closeCard();
+    } else if (snappingRef.current && (isCard || el.dataset.coverLayer === "0px")) {
+      finishSnap();
+    }
+  };
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    const onStart = (e: TouchEvent) => {
+      const inScrubber = (e.target as Element | null)?.closest('button[aria-label="Seek"]');
+      if (inScrubber || snappingRef.current || e.touches.length !== 1) {
+        dismissGesture.current = null;
+        return;
+      }
+      const t = e.touches[0];
+      dismissGesture.current = { x: t.clientX, y: t.clientY, time: performance.now(), mode: "pending" };
+    };
+    const onMove = (e: TouchEvent) => {
+      const g = dismissGesture.current;
+      if (!g || g.mode === "native") return;
+      const t = e.touches[0];
+      const dx = t.clientX - g.x;
+      const dy = t.clientY - g.y;
+      const atTop = card.scrollTop <= 0;
+      if (g.mode === "pending") {
+        if (atTop && dy > 0 && e.cancelable) e.preventDefault();
+        if (Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+        if (dragLocked.current || !atTop || dy <= 0 || Math.abs(dy) <= Math.abs(dx)) {
+          g.mode = "native";
+          return;
+        }
+        g.mode = "dismiss";
+        g.time = performance.now();
+      }
+      if (e.cancelable) e.preventDefault();
+      setCardY(Math.max(0, dy), false);
+    };
+    const finish = (cancelled: boolean) => {
+      const g = dismissGesture.current;
+      dismissGesture.current = null;
+      if (!g || g.mode !== "dismiss") return;
+      const y = dragYRef.current;
+      const elapsed = Math.max(1, performance.now() - g.time);
+      if (!cancelled && (y > card.clientHeight * 0.2 || (y / elapsed > 0.3 && y > 10))) {
+        startClose();
+      } else {
+        snapTo(0, () => setCardY(0, true));
+      }
+    };
+    const onEnd = () => finish(false);
+    const onCancel = () => finish(true);
+    card.addEventListener("touchstart", onStart, { passive: true });
+    card.addEventListener("touchmove", onMove, { passive: false });
+    card.addEventListener("touchend", onEnd);
+    card.addEventListener("touchcancel", onCancel);
+    return () => {
+      card.removeEventListener("touchstart", onStart);
+      card.removeEventListener("touchmove", onMove);
+      card.removeEventListener("touchend", onEnd);
+      card.removeEventListener("touchcancel", onCancel);
+    };
+  }, [setCardY, snapTo, startClose]);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start bg-black/40 backdrop-blur-xl animate-fade-in overflow-y-auto md:justify-center md:p-4 md:pt-20"
-      style={
-        dragY > 0
-          ? {
-              backgroundColor: `rgba(0, 0, 0, ${0.4 * Math.max(0, 1 - dragY / window.innerHeight)})`,
-              transition: coverTransition === "none" ? "none" : "background-color 300ms ease-out",
-            }
-          : undefined
-      }
+      className="fixed inset-0 z-50 flex items-start overflow-hidden md:justify-center md:p-4"
       onClick={onClose}
     >
       <div
+        ref={scrimRef}
+        aria-hidden
+        className="absolute inset-0 bg-black/40 backdrop-blur-xl animate-overlay-in"
+      />
+      <div
         ref={cardRef}
-        className="relative w-full max-h-screen overflow-y-auto bg-white dark:bg-neutral-950 md:max-h-[calc(100vh-6rem)] md:max-w-md md:rounded-2xl md:shadow-[0_20px_80px_-20px_rgba(249,115,22,0.3)]"
-        style={{
-          paddingBottom: "env(safe-area-inset-bottom, 0px)",
-          transform: dragY > 0 ? `translateY(${dragY}px)` : undefined,
-          transition: coverTransition,
-        }}
+        className="relative w-full max-h-[100dvh] overflow-y-auto overscroll-contain bg-white dark:bg-surface animate-overlay-in md:max-h-[calc(100dvh-2rem)] md:max-w-md md:rounded-2xl md:shadow-[0_20px_80px_-20px_rgba(249,115,22,0.3)]"
+        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
         onClick={(e) => e.stopPropagation()}
+        onTransitionEnd={onCardTransitionEnd}
       >
+        <button
+          aria-label="Close"
+          onClick={(e) => {
+            e.stopPropagation();
+            onClose();
+          }}
+          className={`${COVER_BTN} right-4 before:-right-4 before:left-0`}
+        >
+          <CaretDownIcon className="w-5 h-5" weight="bold" />
+        </button>
+
         <button
           aria-label="Share"
           onClick={(e) => {
             e.stopPropagation();
             handleShare();
           }}
-          className="fixed md:absolute right-4 z-40 w-12 h-12 md:w-11 md:h-11 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white/90 hover:text-orange-500 hover:bg-black/80 active:bg-black transition-colors cursor-pointer top-[max(1rem,calc(env(safe-area-inset-top,0px)+0.5rem))] md:top-4 before:absolute before:content-[''] before:-top-4 before:-right-4 before:-bottom-2 before:left-0"
+          className={`${COVER_BTN} right-[4.5rem] md:right-[4.25rem] before:inset-x-0`}
         >
           <ShareFatIcon className="w-5 h-5" weight="bold" />
         </button>
@@ -398,7 +599,7 @@ export default function SingleOverlay({
         <div
           ref={coverRef}
           className="relative aspect-square w-full overflow-hidden"
-          style={{ touchAction: "none" }}
+          style={{ touchAction: "pan-y" }}
           onPointerDown={onCoverPointerDown}
           onPointerMove={onCoverPointerMove}
           onPointerUp={onCoverPointerUp}
@@ -408,7 +609,7 @@ export default function SingleOverlay({
             leftArtworkPending ? (
               <div
                 className="absolute inset-0 bg-neutral-900 flex items-center justify-center"
-                style={{ transform: `translateX(calc(-100% + ${dragX}px))`, transition: coverTransition }}
+                {...layer("-100%")}
               >
                 <WaveformIcon size={96} weight="light" className="text-neutral-700" />
               </div>
@@ -418,7 +619,7 @@ export default function SingleOverlay({
                 alt=""
                 draggable={false}
                 className="absolute inset-0 w-full h-full object-cover select-none"
-                style={{ transform: `translateX(calc(-100% + ${dragX}px))`, transition: coverTransition }}
+                {...layer("-100%")}
               />
             )
           )}
@@ -426,7 +627,7 @@ export default function SingleOverlay({
             rightArtworkPending ? (
               <div
                 className="absolute inset-0 bg-neutral-900 flex items-center justify-center"
-                style={{ transform: `translateX(calc(100% + ${dragX}px))`, transition: coverTransition }}
+                {...layer("100%")}
               >
                 <WaveformIcon size={96} weight="light" className="text-neutral-700" />
               </div>
@@ -436,17 +637,14 @@ export default function SingleOverlay({
                 alt=""
                 draggable={false}
                 className="absolute inset-0 w-full h-full object-cover select-none"
-                style={{ transform: `translateX(calc(100% + ${dragX}px))`, transition: coverTransition }}
+                {...layer("100%")}
               />
             )
           )}
           {showPlaceholder ? (
             <div
               className="absolute inset-0 bg-neutral-900 flex items-center justify-center"
-              style={{
-                transform: `translateX(${dragX}px)`,
-                transition: coverTransition,
-              }}
+              {...layer("0px")}
             >
               <WaveformIcon size={96} weight="light" className="text-neutral-700" />
             </div>
@@ -456,10 +654,7 @@ export default function SingleOverlay({
               alt={trackData ? `${trackData.artist} - ${trackData.title}` : ""}
               draggable={false}
               className="absolute inset-0 w-full h-full object-cover select-none"
-              style={{
-                transform: `translateX(${dragX}px)`,
-                transition: coverTransition,
-              }}
+              {...layer("0px")}
             />
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/10 pointer-events-none" />
@@ -472,99 +667,53 @@ export default function SingleOverlay({
           )}
         </div>
 
-        {state === "playable" ? (
-          <div
-            className={`px-4 ${
-              isLoading && isCurrent ? "animate-pulse" : ""
-            }`}
+        <div className="sticky bottom-0 z-10 w-full">
+          <PlayerRow
+            className="bg-white dark:bg-surface"
+            lyricPadding="pl-5 pr-3"
+            seekable={state === "playable"}
+            track={trackId}
+            surface="overlay"
+            seekInset="inset-x-5"
+            active={isCurrent}
+            duration={isCurrent ? duration : 0}
+            buffered={isCurrent ? buffered : 0}
+            isLoading={isLoadingCurrent}
+            onSeek={seekTo}
+            isPlaying={playing || isLoadingCurrent}
+            onToggle={handlePlayToggle}
+            onPrev={onPrev ? triggerPrev : undefined}
+            onNext={onNext ? triggerNext : undefined}
+            playDisabled={state === "streamOnly"}
+            playLabel={
+              state === "streamOnly"
+                ? "Not playable in app"
+                : state === "supporterGated"
+                  ? "Play preview"
+                  : undefined
+            }
           >
-            <button
-              type="button"
-              aria-label="Seek"
-              onPointerDown={(e) => {
-                if (!duration) return;
-                e.currentTarget.setPointerCapture(e.pointerId);
-                setIsScrubbing(true);
-                const rect = e.currentTarget.getBoundingClientRect();
-                const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                seekTo(pct * duration);
-              }}
-              onPointerMove={(e) => {
-                if (!isScrubbing || !duration) return;
-                const rect = e.currentTarget.getBoundingClientRect();
-                const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                seekTo(pct * duration);
-              }}
-              onPointerUp={(e) => {
-                e.currentTarget.releasePointerCapture(e.pointerId);
-                setIsScrubbing(false);
-              }}
-              onPointerCancel={(e) => {
-                e.currentTarget.releasePointerCapture(e.pointerId);
-                setIsScrubbing(false);
-              }}
-              className="flex flex-col justify-center w-full h-12 cursor-pointer group/scrub touch-none"
-            >
-              <div className={`relative w-full bg-black/10 dark:bg-white/10 overflow-hidden transition-all rounded-full ${
-                isScrubbing ? "h-3" : "h-1"
-              }`}>
-                <div
-                  className="absolute inset-y-0 left-0 bg-black/15 dark:bg-white/25 rounded-full"
-                  style={{ width: `${buffered * 100}%` }}
-                />
-                <div
-                  className="absolute inset-y-0 left-0 bg-gradient-to-r from-orange-500 to-pink-500 rounded-full"
-                  style={{
-                    width: `${duration > 0 ? (currentTime / duration) * 100 : 0}%`,
-                  }}
-                />
-              </div>
-              <div className="flex items-center justify-between gap-3 text-neutral-500 dark:text-white/55 text-[10px] leading-none mt-1.5">
-                <span className="tabular-nums shrink-0">
-                  {isCurrent && duration > 0 ? formatTime(currentTime || 0) : "0:00"}
-                </span>
-                {trackData?.label && (
-                  <span className="grid min-w-0">
-                    <span
-                      className={`col-start-1 row-start-1 justify-self-center inline-flex items-center gap-1 min-w-0 transition-opacity duration-300 ${started ? "opacity-0" : "opacity-100"}`}
-                    >
-                      <CopyrightIcon className="w-3 h-3 shrink-0" weight="regular" />
-                      <span className="truncate">
-                        <span className="tabular-nums">{releaseYear}</span> {trackData.label}
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden={!started}
-                      className={`col-start-1 row-start-1 justify-self-center inline-flex items-center gap-1 min-w-0 transition-opacity duration-300 ${started ? "opacity-100" : "opacity-0"}`}
-                    >
-                      <span className="truncate">Keeps playing while you browse</span>
-                    </span>
-                  </span>
-                )}
-                <span className="tabular-nums shrink-0">
-                  {formatTime(trackData?.duration ?? 0)}
-                </span>
-              </div>
-            </button>
-          </div>
-        ) : (
+          <OverlayLyric
+            trackId={trackId}
+            trackData={trackData}
+            showHint={state === "playable" && !!lyricsData}
+            isLoading={isLoadingCurrent}
+          />
+          </PlayerRow>
+        </div>
+
+        {state !== "playable" && (
           <button
             type="button"
             onClick={() => setShowSupportModal(true)}
-            className="relative block w-full text-left overflow-hidden bg-neutral-100 dark:bg-neutral-950 transition-colors group"
+            className="relative block w-full text-left overflow-hidden bg-neutral-100 dark:bg-surface transition-colors group"
           >
             <span
               aria-hidden
               className="absolute inset-0 bg-gradient-to-r from-orange-500 to-pink-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             />
-            <div className="relative flex items-center px-4 h-12">
-              {(releaseYear || trackData?.label) && (
-                <span className="inline-flex items-center gap-1 text-[10px] text-neutral-500 dark:text-white/55 group-hover:text-white/70 transition-colors min-w-0 shrink">
-                  <CopyrightIcon className="w-3 h-3 shrink-0" weight="regular" />
-                  <span className="truncate"><span className="tabular-nums">{releaseYear}</span> {trackData?.label}</span>
-                </span>
-              )}
-              <span className="ml-auto shrink-0 inline-flex items-center gap-2 whitespace-nowrap">
+            <div className="relative flex items-center px-5 h-12">
+              <span className="w-full justify-between inline-flex items-center gap-2 whitespace-nowrap">
                 <span className="font-bebas text-2xl leading-none text-neutral-900 dark:text-white group-hover:text-white transition-colors">
                   Be my monthly{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-pink-500 group-hover:text-white">
@@ -579,93 +728,6 @@ export default function SingleOverlay({
             </div>
           </button>
         )}
-
-        <div className="sticky bottom-0 flex items-stretch w-full bg-neutral-200 dark:bg-neutral-800 z-10">
-          <button
-            type="button"
-            onClick={handlePlayToggle}
-            disabled={state === "streamOnly"}
-            aria-label={
-              state === "streamOnly"
-                ? "Not playable in app"
-                : state === "supporterGated"
-                  ? "Play preview"
-                  : playing || (isLoading && isCurrent)
-                  ? "Pause"
-                  : "Play"
-            }
-            className={`${ICON_BTN} disabled:opacity-50 disabled:cursor-not-allowed`}
-          >
-            {playing || (isLoading && isCurrent) ? (
-              <PauseIcon size={20} weight="fill" />
-            ) : (
-              <PlayIcon size={22} weight="fill" className="ml-px" />
-            )}
-          </button>
-          <div className="flex-1 flex items-center px-4 min-w-0 h-12 border-x border-neutral-300 dark:border-neutral-700">
-            {currentLine && trackData?.geniusUrl ? (
-              <a
-                href={trackData.geniusUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Read ${trackData.title} lyrics on Genius`}
-                className="flex h-full w-full items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/60 focus-visible:ring-inset"
-              >
-                <p className="w-full text-left text-[15px] font-medium text-neutral-800 dark:text-white/85 line-clamp-2 leading-snug">
-                  {currentLine}
-                </p>
-              </a>
-            ) : currentLine ? (
-              <p className="w-full text-left text-[15px] font-medium text-neutral-800 dark:text-white/85 line-clamp-2 leading-snug">
-                {currentLine}
-              </p>
-            ) : state === "playable" && lyricsData ? (
-              <p
-                className={`w-full text-left text-[15px] font-medium leading-tight ${
-                  isLoadingCurrent
-                    ? "text-neutral-500 dark:text-white/40 animate-pulse italic"
-                    : isCurrent
-                      ? "text-neutral-600 dark:text-white/55"
-                      : "text-neutral-600 dark:text-white/55 italic"
-                }`}
-              >
-                Read lyrics here...
-              </p>
-            ) : trackData?.title ? (
-              <p className="w-full text-left text-[15px] font-medium text-neutral-800 dark:text-white/85 truncate">
-                {trackData.title}
-              </p>
-            ) : null}
-          </div>
-          {onPrev && (
-            <button
-              type="button"
-              onClick={triggerPrev}
-              aria-label="Previous track"
-              className={ICON_BTN}
-            >
-              <CaretLeftIcon className="w-5 h-5" weight="bold" />
-            </button>
-          )}
-          {onNext && (
-            <button
-              type="button"
-              onClick={triggerNext}
-              aria-label="Next track"
-              className={ICON_BTN}
-            >
-              <CaretRightIcon className="w-5 h-5" weight="bold" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Minimize"
-            className={ICON_BTN}
-          >
-            <CaretDownIcon className="w-5 h-5" weight="bold" />
-          </button>
-        </div>
 
         {downloadNetCents ? (
           <DownloadButton productId={trackId} netCents={downloadNetCents} />
@@ -683,12 +745,12 @@ export default function SingleOverlay({
                 className="group/link flex items-stretch animate-streaming-in"
               >
                 <PlatformTile platform={link.platform} />
-                <span className="flex-1 flex items-center justify-between gap-2 px-4 bg-neutral-100 dark:bg-neutral-900 group-hover/link:bg-neutral-200 dark:group-hover/link:bg-neutral-800 transition-colors">
+                <span className="flex-1 flex items-center justify-between gap-2 px-4 bg-neutral-100 dark:bg-surface group-hover/link:bg-neutral-200 dark:group-hover/link:bg-raised transition-colors">
                   <span className="text-neutral-900 dark:text-white text-[15px] font-medium tracking-wide">
                     {STREAMING_PLATFORM_LABELS[link.platform]}
                   </span>
                   <CaretRightIcon
-                    className="w-4 h-4 -mr-1 text-neutral-400 dark:text-neutral-500 group-hover/link:text-orange-500 group-hover/link:translate-x-0.5 transition-all"
+                    className="w-4 h-4 -mr-1 text-neutral-400 dark:text-neutral-400 group-hover/link:text-orange-500 group-hover/link:translate-x-0.5 transition-all"
                     weight="bold"
                   />
                 </span>
@@ -706,6 +768,11 @@ export default function SingleOverlay({
             <CaretRightIcon className="w-5 h-5" weight="bold" />
           </Link>
         ) : null}
+        {trackData?.label && (
+          <p className="px-5 py-4 text-left text-xs text-neutral-500 dark:text-neutral-400">
+            ℗ <span className="tabular-nums">{releaseYear}</span> {trackData.label}
+          </p>
+        )}
         <SupportModal
           open={showSupportModal}
           onOpenChange={setShowSupportModal}

@@ -1,5 +1,6 @@
 import { grossUpCents } from "../../lib/fees";
 import { SINGLE_DOWNLOAD_NET_CENTS } from "../../data/single-downloads";
+import { TRACK_DATA } from "../../data/tracks";
 import singles from "../../../data/singles.json";
 /**
  * Product Configuration
@@ -155,60 +156,30 @@ export type Product =
 /**
  * All downloadable digital assets.
  * Key = asset ID used in products and download URLs
- * Value = blob storage prefix (without extension)
+ * Value = blob storage prefix (without extension), or "vps" for files served from the VPS
  *
  * TEST ASSETS: Prefixed with "test-" - use local files or mock data
  */
 export const DIGITAL_ASSETS: Record<string, { blobPrefix: string; displayName: string }> = {
-  // Supporter-exclusive assets (served from VPS, not Vercel Blob)
-  "crg-freestyle": {
-    blobPrefix: "vps", // Marker only - actual fetch is from VPS
-    displayName: "Can't Rush Greatness Freestyle",
-  },
-  "so-good": {
-    blobPrefix: "vps", // Marker only - actual fetch is from VPS
-    displayName: "So Good",
-  },
-  "best-foot-forward": {
-    blobPrefix: "vps",
-    displayName: "Best Foot Forward",
-  },
-  "see-this-through": {
-    blobPrefix: "vps",
-    displayName: "See This Through",
-  },
-  // Production assets (Vercel Blob)
-  patience: { blobPrefix: "audio/patience", displayName: "Patience" },
-  safe: { blobPrefix: "audio/safe", displayName: "Safe" },
-  "right-one": { blobPrefix: "audio/right-one", displayName: "Right One" },
-  "where-i-wanna-be": {
-    blobPrefix: "audio/where-i-wanna-be",
-    displayName: "Where I Wanna Be",
-  },
-  "critical-race-theory": {
-    blobPrefix: "audio/critical-race-theory",
-    displayName: "Critical Race Theory",
-  },
-  "better-days": {
-    blobPrefix: "audio/better-days",
-    displayName: "Better Days",
-  },
-  bahai: { blobPrefix: "audio/bahai", displayName: "Bahai" },
-  "wlp-freestyle": {
-    blobPrefix: "audio/wlp-freestyle",
-    displayName: "W.L.P. Freestyle",
-  },
-  "mula-freestyle": {
-    blobPrefix: "audio/mula-freestyle",
-    displayName: "Mula Freestyle",
-  },
+  // Single-song MP3s: "vps" marks the exact file that streams (fetched from the VPS)
+  "crg-freestyle": { blobPrefix: "vps", displayName: "Can't Rush Greatness Freestyle" },
+  "so-good": { blobPrefix: "vps", displayName: "So Good" },
+  "best-foot-forward": { blobPrefix: "vps", displayName: "Best Foot Forward" },
+  "see-this-through": { blobPrefix: "vps", displayName: "See This Through" },
+  patience: { blobPrefix: "vps", displayName: "Patience" },
+  safe: { blobPrefix: "vps", displayName: "Safe" },
+  "right-one": { blobPrefix: "vps", displayName: "Right One" },
+  "where-i-wanna-be": { blobPrefix: "vps", displayName: "Where I Wanna Be" },
+  "critical-race-theory": { blobPrefix: "vps", displayName: "Critical Race Theory" },
+  "better-days": { blobPrefix: "vps", displayName: "Better Days" },
+  bahai: { blobPrefix: "vps", displayName: "Bahai" },
+  "wlp-freestyle": { blobPrefix: "vps", displayName: "W.L.P. Freestyle" },
+  "mula-freestyle": { blobPrefix: "vps", displayName: "Mula Freestyle" },
+  "chains-and-whips-freestyle": { blobPrefix: "vps", displayName: "Chains & Whips Freestyle" },
+  // No file on the VPS yet
   "pretty-girls-freestyle": {
     blobPrefix: "audio/pretty-girls-freestyle",
     displayName: "Pretty Girls Freestyle",
-  },
-  "chains-and-whips-freestyle": {
-    blobPrefix: "audio/chains-and-whips-freestyle",
-    displayName: "Chains & Whips Freestyle",
   },
 
   // Bundles (zip files)
@@ -229,23 +200,22 @@ export const DIGITAL_ASSETS: Record<string, { blobPrefix: string; displayName: s
 /** Default price for individual single downloads in cents ($1.99) */
 export const DEFAULT_SINGLE_PRICE_CENTS = 199;
 
-/** Custom pricing overrides for specific singles */
-export const SINGLE_PRICE_OVERRIDES: Record<string, number> = {
-  "mula-freestyle": 100, // $1.00 fixed
-};
+function singleImage(id: string): string[] | undefined {
+  const thumbnail = TRACK_DATA.find((t) => t.id === id)?.thumbnail;
+  if (!thumbnail) return undefined;
+  return [thumbnail.startsWith("/") ? `https://peytspencer.com${thumbnail}` : thumbnail];
+}
 
-/** Helper to create a single track product with sensible defaults */
-function createSingleProduct(
-  id: string,
-  name: string,
-  priceCents: number = DEFAULT_SINGLE_PRICE_CENTS,
-): DigitalProduct {
+/** Helper to create a single track product; mapped singles derive price and images from their data */
+function createSingleProduct(id: string, name: string): DigitalProduct {
+  const netCents = SINGLE_DOWNLOAD_NET_CENTS[id];
   return {
     id,
     name,
-    description: "High-quality MP3 download",
+    description: netCents ? "MP3 file" : "High-quality MP3 download",
     type: "digital",
-    basePriceCents: priceCents,
+    basePriceCents: netCents ? grossUpCents(netCents) : DEFAULT_SINGLE_PRICE_CENTS,
+    ...(netCents ? { images: singleImage(id) } : {}),
     successPath: "/download",
     cancelPath: "/listen?canceled=true",
     downloadableAssets: [id],
@@ -355,7 +325,7 @@ export const PRODUCTS: Record<string, Product> = {
   // =============================================================================
   // INDIVIDUAL SINGLES - Each track as its own purchasable product
   // Uses createSingleProduct helper with DEFAULT_SINGLE_PRICE_CENTS
-  // Custom prices in SINGLE_PRICE_OVERRIDES
+  // Mapped singles in SINGLE_DOWNLOAD_NET_CENTS derive price and images
   // =============================================================================
 
   patience: createSingleProduct("patience", "Patience"),
@@ -365,20 +335,8 @@ export const PRODUCTS: Record<string, Product> = {
   "critical-race-theory": createSingleProduct("critical-race-theory", "Critical Race Theory"),
   "better-days": createSingleProduct("better-days", "Better Days"),
   bahai: createSingleProduct("bahai", "Baha'i"),
-  "best-foot-forward": {
-    ...createSingleProduct(
-      "best-foot-forward",
-      "Peyt Spencer - Best Foot Forward",
-      grossUpCents(SINGLE_DOWNLOAD_NET_CENTS["best-foot-forward"]),
-    ),
-    description: "MP3 file",
-    images: ["https://peytspencer.com/images/covers/best-foot-forward.jpg"],
-  },
-  "mula-freestyle": createSingleProduct(
-    "mula-freestyle",
-    "Mula Freestyle",
-    SINGLE_PRICE_OVERRIDES["mula-freestyle"],
-  ),
+  "best-foot-forward": createSingleProduct("best-foot-forward", "Peyt Spencer - Best Foot Forward"),
+  "mula-freestyle": { ...createSingleProduct("mula-freestyle", "Mula Freestyle"), basePriceCents: 100 },
 
   // Donation/tip (variable amount)
   "tip-jar": {

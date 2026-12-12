@@ -34,7 +34,6 @@ interface FormErrors {
 type Mode = "signup" | "signin";
 type Step = "form" | "code";
 
-export const FORM_SURFACE = "#1a1a1d";
 const now = () => Date.now();
 
 function formatCountdown(seconds: number): string {
@@ -227,10 +226,9 @@ export default function StayConnected({
 
   if (!componentShouldShow) return null;
 
-  const surfaceStyle = { "--sc-surface": FORM_SURFACE } as import("react").CSSProperties;
   const containerClass = isModal
-    ? "bg-white dark:bg-neutral-800 rounded-2xl p-6 max-w-sm sm:max-w-md w-full mx-4 shadow-2xl"
-    : "bg-[var(--sc-surface)] w-full relative overflow-hidden";
+    ? "bg-white dark:bg-raised rounded-2xl p-6 max-w-sm sm:max-w-md w-full mx-4 shadow-2xl"
+    : "[--sc-surface:#1a1a1d] dark:[--sc-surface:var(--sc-dark,#172A45)] bg-[var(--sc-surface)] w-full relative overflow-hidden";
 
   const primaryButtonClass = isModal
     ? `${PRIMARY_BUTTON_CLASS} min-h-11 py-3 text-base rounded-btn`
@@ -275,7 +273,7 @@ export default function StayConnected({
 
   if (isSuccess) {
     return (
-      <div style={surfaceStyle} className={`${containerClass} text-center${isModal ? "" : " flex flex-col justify-center"}`}>
+      <div className={`${containerClass} text-center${isModal ? "" : " flex flex-col justify-center"}`}>
         <div className="flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 bg-green-100 dark:bg-green-900 rounded-full mx-auto mb-3 sm:mb-4">
           <svg
             className="w-6 h-6 sm:w-8 sm:h-8 text-green-600 dark:text-green-400"
@@ -335,7 +333,7 @@ export default function StayConnected({
           : "Enter your email to get a verification code.";
 
   return (
-    <div style={surfaceStyle} className={`${containerClass}${formLayoutClass}`}>
+    <div className={`${containerClass}${formLayoutClass}`}>
       <div className={isModal ? "flex items-start justify-between gap-3 mb-4" : "relative w-full self-stretch aspect-[2/1] lg:aspect-square overflow-hidden [container-type:inline-size] flex flex-col items-start justify-end px-4 pt-4 pb-[11.5px] lg:px-[5.6cqw] lg:pt-[5.6cqw] lg:pb-[calc(6.39cqw-4.5px)]"}>
         {!isModal && (
           <label htmlFor={nameId} className="block absolute inset-0 cursor-text" aria-hidden>

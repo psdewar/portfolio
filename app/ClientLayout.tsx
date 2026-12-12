@@ -13,6 +13,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Footer } from "./components/Footer";
 import { useAudio } from "./contexts/AudioContext";
 import { TRACK_DATA } from "./data/tracks";
+import { LISTEN_ORDER } from "./data/listen-order";
 import { isSupporterTrack } from "./data/supporter-config";
 import { useSupporterStatus } from "./hooks/useSupporterStatus";
 import SingleOverlay from "./components/SingleOverlay";
@@ -104,21 +105,21 @@ function OverlayManager() {
 
   const overlayTrackId = searchParams?.get("play") ?? null;
   const arrivalId = useRef(overlayTrackId ?? TRACK_DATA.find((t) => `/${t.id}` === pathname)?.id ?? null);
-  const trackIndex = overlayTrackId ? TRACK_DATA.findIndex((t) => t.id === overlayTrackId) : -1;
-  const overlayTrackData = trackIndex >= 0 ? TRACK_DATA[trackIndex] : null;
-  const hasPrevNext = TRACK_DATA.length > 1 && trackIndex >= 0;
+  const overlayTrackData = overlayTrackId ? (TRACK_DATA.find((t) => t.id === overlayTrackId) ?? null) : null;
+  const orderIndex = overlayTrackId ? LISTEN_ORDER.indexOf(overlayTrackId) : -1;
+  const hasPrevNext = LISTEN_ORDER.length > 1 && orderIndex >= 0;
   const prevTrackData = hasPrevNext
-    ? TRACK_DATA[(trackIndex - 1 + TRACK_DATA.length) % TRACK_DATA.length]
+    ? (TRACK_DATA.find((t) => t.id === LISTEN_ORDER[(orderIndex - 1 + LISTEN_ORDER.length) % LISTEN_ORDER.length]) ?? null)
     : null;
   const nextTrackData = hasPrevNext
-    ? TRACK_DATA[(trackIndex + 1) % TRACK_DATA.length]
+    ? (TRACK_DATA.find((t) => t.id === LISTEN_ORDER[(orderIndex + 1) % LISTEN_ORDER.length]) ?? null)
     : null;
 
   const isOgMode = searchParams?.get("og") === "true";
   const isAdminPage = pathname.startsWith("/admin");
 
   useEffect(() => {
-    const playable = TRACK_DATA
+    const playable = LISTEN_ORDER.flatMap((id) => TRACK_DATA.find((t) => t.id === id) ?? [])
       .filter((t) => (t.source ?? "hosted") === "hosted" && (!isSupporterTrack(t.id) || isSupporter))
       .map((t) => ({
         id: t.id,
@@ -287,7 +288,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   if (pathname === "/listen") {
-    return <SiteShell clearPlayer mainClassName="flex-auto min-w-0 flex flex-col bg-neutral-900">{children}</SiteShell>;
+    return <SiteShell clearPlayer mainClassName="flex-auto min-w-0 flex flex-col bg-neutral-900 [--sc-dark:#1a1a1d]">{children}</SiteShell>;
   }
 
   if (isLivePath(pathname ?? "")) {

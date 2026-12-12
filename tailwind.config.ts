@@ -55,11 +55,16 @@ export default {
       },
       animation: {
         "fade-in": "fade-in 0.3s ease-out",
+        "overlay-in": "overlay-in 0.3s ease-out",
         "slide-up-fade": "slide-up-fade 0.3s ease-out",
         "slide-down": "slide-down 0.4s ease-out",
         "adlib-float": "adlib-float 2.4s ease-out forwards",
       },
       keyframes: {
+        "overlay-in": {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
         "fade-in": {
           "0%": { opacity: "0" },
           "100%": { opacity: "1" },
