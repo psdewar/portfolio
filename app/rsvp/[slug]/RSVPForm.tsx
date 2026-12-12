@@ -34,7 +34,7 @@ import { formatDollars, grossUpCents, MAX_CARD_DOLLARS } from "../../lib/fees";
 import { ADMISSION_LINE } from "../../lib/poster-defaults";
 
 const TYPE = {
-  display: "clamp(2.5rem, 10cqi, 6rem)",
+  display: "clamp(2.5rem, calc(10 * var(--cqi)), 6rem)",
   lead: "clamp(1.25rem, 0.6vw + 1.1rem, 1.625rem)",
   body: "clamp(1rem, 0.4vw + 0.9rem, 1.25rem)",
   label: "clamp(0.8125rem, 0.3vw + 0.75rem, 1rem)",
@@ -607,7 +607,7 @@ export default function RSVPForm({
       <div>
         <h2
           className="font-extrabold uppercase leading-none text-[color:var(--z-fg)]"
-          style={{ ...parkinsans, fontSize: "clamp(2rem, 6cqi, 3rem)" }}
+          style={{ ...parkinsans, fontSize: "clamp(2rem, calc(6 * var(--cqi)), 3rem)" }}
         >
           YOU'RE CONFIRMED
         </h2>
@@ -752,7 +752,7 @@ export default function RSVPForm({
           {!submitted && (
             <div className={`relative z-[1] order-2 split:order-4 [container-type:inline-size] w-full min-w-0 ${buildClass}`} style={buildStyle(3)}>
               {isPast ? (
-                <div className="w-full px-[var(--g)] split:pl-0 split:pr-[clamp(1.5rem,3vw,3rem)] pt-[clamp(1.25rem,3cqi,2.5rem)] pb-8 split:pb-[max(2rem,var(--player-h,0px))]">
+                <div className="w-full px-[var(--g)] split:pl-0 split:pr-[clamp(1.5rem,3vw,3rem)] pt-[clamp(1.25rem,calc(3*var(--cqi)),2.5rem)] pb-8 split:pb-[max(2rem,var(--player-h,0px))]">
                   <div className="mx-auto split:mx-0 w-full max-w-md split:max-w-none">
                     <Link
                       href="/moments"
@@ -768,7 +768,7 @@ export default function RSVPForm({
                   id="rsvp-form"
                   onSubmit={handleSubmit}
                   noValidate
-                  className="w-full px-[var(--g)] split:pl-0 split:pr-[clamp(1.5rem,3vw,3rem)] pt-[clamp(1.25rem,3cqi,2.5rem)] pb-8 split:pb-[max(2rem,var(--player-h,0px))]"
+                  className="w-full px-[var(--g)] split:pl-0 split:pr-[clamp(1.5rem,3vw,3rem)] pt-[clamp(1.25rem,calc(3*var(--cqi)),2.5rem)] pb-8 split:pb-[max(2rem,var(--player-h,0px))]"
                 >
                   <div className="mx-auto split:mx-0 w-full max-w-md split:max-w-none space-y-[clamp(1.25rem,2vw,2rem)]">
                     <div>

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import CqUnit from "./CqUnit";
 import { POSTER_CLEAN_CSS, fitBand, planCityPlacement, PC_MAX_LEG_ROWS, PC_ALL_DATES_LINE, SUBTITLE_LINE_1, SUBTITLE_LINE_2 } from "../lib/poster-clean";
 import { posterAspect } from "../lib/poster-formats";
 import { formatEventDate, formatEventDates, formatMonthDayLong } from "../lib/dates";
@@ -113,6 +114,7 @@ export default function PosterClean({
   return (
     <div className="pc" style={{ aspectRatio: posterAspect("pdf") }}>
       <style dangerouslySetInnerHTML={{ __html: POSTER_CLEAN_CSS }} />
+      <CqUnit />
       <div className="pc-top">
         <svg className="pc-lockup" role="img" aria-label="Lyrist Records presents" viewBox={`0 0 ${VIEW_W} 1`}>
           <path d={LYRIST_MARK_D} fill={INK} fillRule="evenodd" transform={`scale(${LOGO_W / 2247})`} />

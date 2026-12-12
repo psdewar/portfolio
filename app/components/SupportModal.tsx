@@ -667,6 +667,11 @@ export function TierPicker({
                 to { stroke-dashoffset: 0; }
               }
               .tier-list { container-type: inline-size; }
+              @supports not (container-type: inline-size) {
+                @media (max-width: 470px) {
+                  .tier-price { margin-right: 100%; }
+                }
+              }
               @container (max-width: 430px) {
                 .tier-price { margin-right: 100%; }
               }

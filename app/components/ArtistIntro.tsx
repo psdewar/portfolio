@@ -3,6 +3,7 @@ import StorySection from "./StorySection";
 import StopsWall from "./StopsWall";
 import EnergyVideos from "./EnergyVideos";
 import WideClip from "./WideClip";
+import { FUND_END } from "./feedEnds";
 import { ENERGY_VIDEO_IDS, getVideoMetadata, type VideoId } from "../lib/videos.config";
 
 export default async function ArtistIntro({
@@ -23,17 +24,17 @@ export default async function ArtistIntro({
         {wide?.meta ? (
           <>
             <div className="lg:hidden">
-              <EnergyVideos title="My Energy" videoIds={ids} />
+              <EnergyVideos videoIds={ids} expandOnPlay bleed end={FUND_END} />
             </div>
             <div className="hidden lg:block">
               <div className="mb-3">
-                <WideClip src={wide.meta.srcLandscape!} poster={wide.meta.thumbnailLandscape!} title={wide.meta.title} />
+                <WideClip id={wide.id} expand end={FUND_END} src={wide.meta.srcLandscape!} poster={wide.meta.thumbnailLandscape!} title={wide.meta.title} />
               </div>
-              <EnergyVideos title="My Energy" videoIds={ids.filter((id) => id !== wide.id)} />
+              <EnergyVideos videoIds={ids.filter((id) => id !== wide.id)} expandOnPlay bleed end={FUND_END} />
             </div>
           </>
         ) : (
-          <EnergyVideos title="My Energy" videoIds={ids} />
+          <EnergyVideos videoIds={ids} expandOnPlay bleed end={FUND_END} />
         )}
       </section>
 

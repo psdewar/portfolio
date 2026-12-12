@@ -185,17 +185,17 @@ export function ExhibitPsdContent({
         </button>
         <div
           onClick={() => setStoryOpen(false)}
-          className={`absolute inset-0 z-10 flex cursor-pointer flex-col lg:hidden gap-[clamp(0.75rem,2.5cqw,1.75rem)] overflow-y-auto bg-black/90 p-[clamp(1.25rem,4cqw,3rem)] backdrop-blur-sm transition-transform duration-300 ease-out ${
+          className={`absolute inset-0 z-10 flex cursor-pointer flex-col lg:hidden gap-[clamp(0.75rem,calc(2.5*var(--cqi)),1.75rem)] overflow-y-auto bg-black/90 p-[clamp(1.25rem,calc(4*var(--cqi)),3rem)] backdrop-blur-sm transition-transform duration-300 ease-out ${
             storyOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
-          <h3 className="mt-auto font-bebas text-[clamp(2.25rem,6.5cqw,4rem)] leading-none text-white">
+          <h3 className="mt-auto font-bebas text-[length:clamp(2.25rem,calc(6.5*var(--cqi)),4rem)] leading-none text-white">
             Exhibit PSD
           </h3>
-          <p className="text-[clamp(1rem,3.1cqw,1.5rem)] leading-relaxed text-white/85">
+          <p className="text-[length:clamp(1rem,calc(3.1*var(--cqi)),1.5rem)] leading-relaxed text-white/85">
             {EXHIBIT_STORY}
           </p>
-          <span className="mt-auto text-[clamp(0.65rem,1.2cqw,0.8rem)] uppercase tracking-[0.16em] text-white/50">
+          <span className="mt-auto text-[length:clamp(0.65rem,calc(1.2*var(--cqi)),0.8rem)] uppercase tracking-[0.16em] text-white/50">
             Tap to close
           </span>
         </div>

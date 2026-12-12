@@ -3,22 +3,18 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { PlayIcon } from "@phosphor-icons/react";
 import { getVideoMetadata } from "../lib/videos.config";
-import { ClipViewer } from "./ClipViewer";
+import { feedClipFor, type ClipFeedHandle, type FeedClip } from "./ClipFeed";
+import ClipFeedDialog from "./ClipFeedDialog";
+import type { FeedEndSpec } from "./feedEnds";
+import { useBleed } from "../lib/useBleed";
 
 export interface EnergyVideosHandle {
   silence: () => void;
 }
 
-function Chevron({ dir }: { dir: "left" | "right" }) {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d={dir === "right" ? "M9 6l6 6-6 6" : "M15 6l-6 6 6 6"} />
-    </svg>
-  );
-}
-
 const GAP = 12;
 const VIEWER_ID = "__viewer";
+
 export const CLIP_MIN_H = 280;
 function stepOf(el: HTMLElement) {
   const first = el.firstElementChild as HTMLElement | null;
@@ -40,6 +36,8 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
   inset?: number;
   underLeft?: boolean;
   expandOnPlay?: boolean;
+  bleed?: boolean;
+  end?: FeedEndSpec;
   onLoudPlay?: () => void;
   onLoudEnd?: () => void;
 }>(function EnergyVideos(
@@ -52,12 +50,15 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
     inset = 0,
     underLeft = false,
     expandOnPlay = false,
+    bleed = false,
+    end,
     onLoudPlay,
     onLoudEnd,
   },
   outerRef,
 ) {
   const ref = useRef<HTMLDivElement>(null);
+  useBleed(ref, bleed);
   const players = useRef<Map<string, HTMLVideoElement>>(new Map());
   const [entered, setEntered] = useState(false);
   useLayoutEffect(() => {
@@ -75,7 +76,7 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
   const [ready, setReady] = useState<Set<string>>(new Set());
   const loudClipRef = useRef<string | null>(null);
   const [viewer, setViewer] = useState<{ index: number; time: number } | null>(null);
-  const viewerVideoRef = useRef<HTMLVideoElement>(null);
+  const viewerFeedRef = useRef<ClipFeedHandle>(null);
   const viewerTrigger = useRef<HTMLElement | null>(null);
 
   useImperativeHandle(outerRef, () => ({
@@ -83,7 +84,7 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
       const id = loudClipRef.current;
       if (!id) return;
       if (id === VIEWER_ID) {
-        if (viewerVideoRef.current) viewerVideoRef.current.muted = true;
+        viewerFeedRef.current?.silence();
         return;
       }
       const el = players.current.get(id);
@@ -108,8 +109,6 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
     })
     .filter((c): c is NonNullable<typeof c> => !!c);
 
-  const [canRight, setCanRight] = useState(clips.length > 1);
-
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const settled = useRef(0);
 
@@ -126,7 +125,6 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
     const el = ref.current;
     if (!el) return;
     setCanLeft(el.scrollLeft > 4);
-    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
     setActive(indexOf(el));
   }, [indexOf]);
 
@@ -192,7 +190,6 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
   const closeViewer = () => {
     setViewerLoud(false);
     setViewer(null);
-    viewerTrigger.current?.focus();
   };
   const playWithSound = (id: string) => {
     const el = players.current.get(id);
@@ -215,19 +212,6 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
     }, 160);
   };
 
-  const maxIndex = clips.length - 1;
-  const nudge = (dir: 1 | -1) => {
-    const el = ref.current;
-    if (!el) return;
-    const step = stepOf(el);
-    const current = Math.round(el.scrollLeft / step);
-    const target = Math.min(maxIndex, Math.max(0, current + dir));
-    el.scrollTo({ left: target * step, behavior: "smooth" });
-    settled.current = target;
-    const clip = clips[target];
-    if (clip && !fitHeight) playSilently(clip.id);
-  };
-
   function handleVideoPlay(id: string, el: HTMLVideoElement) {
     setPlaying(id);
     if (!el.muted) {
@@ -248,12 +232,6 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
   }
 
   if (!clips.length) return null;
-
-  const glass =
-    "absolute top-1/2 -translate-y-1/2 z-10 grid place-items-center w-10 h-10 rounded-full " +
-    "bg-white/45 dark:bg-neutral-900/40 backdrop-blur-xl ring-1 ring-black/[0.06] dark:ring-white/15 " +
-    "shadow-lg shadow-black/10 text-neutral-900 dark:text-white transition duration-200 " +
-    "hover:bg-white/65 dark:hover:bg-neutral-900/60 active:scale-90";
 
   return (
     <div
@@ -279,20 +257,20 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
         </div>
       )}
 
-      <div className={`relative ${fitHeight ? "flex-1 min-h-0" : ""}`}>
+      <div className={`relative ${fitHeight ? "flex-1 min-h-0" : ""} ${bleed ? "[container-type:inline-size]" : ""}`}>
         <div
           ref={ref}
           onScroll={onStripScroll}
           style={inset ? { paddingInlineStart: inset, scrollPaddingInline: inset } : undefined}
           className={`flex ${flush ? "gap-0" : "gap-3"} overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
             fitHeight ? "h-full" : "pb-2"
-          }`}
+          } ${bleed ? "ml-[calc(var(--gl,0px)*-1)] mr-[calc(var(--gr,0px)*-1)] pl-[var(--gl,0px)] pr-[var(--gr,0px)] scroll-pl-[var(--gl,0px)]" : ""}`}
         >
           {clips.map((clip, i) => (
             <div
               key={clip.id}
               data-energy-card={clip.id}
-              className={`group relative bg-black overflow-hidden ${flush ? "" : "rounded-lg"} ${
+              className={`group relative bg-black overflow-hidden ${
                 fitHeight && i === clips.length - 1 ? "snap-end" : "snap-start"
               } shrink-0 ${fitHeight ? "h-full" : "w-[300px] max-w-[78vw]"}`}
               style={{ aspectRatio: "9 / 16", minHeight: CLIP_MIN_H }}
@@ -357,24 +335,16 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
           <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-black/20 to-transparent" />
         )}
 
-        {!fitHeight && canLeft && (
-          <button type="button" onClick={() => nudge(-1)} aria-label="Previous videos" className={`${glass} left-2`}>
-            <Chevron dir="left" />
-          </button>
-        )}
-        {!fitHeight && canRight && (
-          <button type="button" onClick={() => nudge(1)} aria-label="More videos" className={`${glass} right-2`}>
-            <Chevron dir="right" />
-          </button>
-        )}
       </div>
       {viewer && (
-        <ClipViewer
-          clips={clips}
+        <ClipFeedDialog
+          clips={clips.map((c) => feedClipFor(c.id)).filter((c): c is FeedClip => !!c)}
           startIndex={viewer.index}
           startTime={viewer.time}
-          videoRef={viewerVideoRef}
+          feedRef={viewerFeedRef}
+          trigger={viewerTrigger.current}
           onLoud={setViewerLoud}
+          end={end}
           onClose={closeViewer}
         />
       )}

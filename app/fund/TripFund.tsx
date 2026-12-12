@@ -35,6 +35,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react";
 import { LEG_INTRO_VIDEOS, rowClipFor } from "../lib/videos.config";
 import { Tile } from "../components/VideoRow";
 import StatusShield from "../components/StatusShield";
+import { FUND_END } from "../components/feedEnds";
 import { InlineNavbar } from "../Navbar";
 import { ExpenseHead,
   displayLabel, ExpenseTotal, fundVenmoNote, flightByLabel, lineNote, money, sumLines } from "./TripExpenses";
@@ -811,7 +812,7 @@ button.stat-body:focus-visible { outline: 2px solid var(--gold); outline-offset:
         <div className={introVideoId ? "wrap wrap--intro" : "wrap"}>
           {legIntroClip && (
             <div className="intro-card intro-card--tile">
-              <Tile clip={legIntroClip} fill bleed />
+              <Tile clip={legIntroClip} fill bleed expand end={FUND_END} />
             </div>
           )}
 
@@ -885,7 +886,7 @@ button.stat-body:focus-visible { outline: 2px solid var(--gold); outline-offset:
 
           {intro && (
             <div className="intro-card intro-card--tile">
-              {introClip && <Tile clip={introClip} fill bleed />}
+              {introClip && <Tile clip={introClip} fill bleed expand end={FUND_END} />}
             </div>
           )}
 

@@ -100,15 +100,21 @@ The offline mobile stage is sized in pure CSS, so nothing shifts after paint. `M
 ## Clip viewer
 
 `LiveClips` passes `expandOnPlay` to `EnergyVideos` (home's `ArtistIntro` does not, so it is unchanged). With it,
-a tile's play button opens `components/ClipViewer.tsx` instead of unmuting inline. The viewer is portaled to
-`document.body` (tile ancestors have transforms), `role="dialog"` `aria-modal`, `fixed inset-0 z-[100] bg-black/90`,
-locks page scroll with `useScrollLock`, and plays the clip with sound from the inline preview's `currentTime`
-(`playsInline`, looping) in the largest 9:16 box that fits (`height: min(100dvh, 100vw * 16/9)`, full screen on
-phones). Controls: close X top right (focused on open; focus returns to the tile on close), Esc and backdrop click
-close, prev/next chevrons on `md+`, ArrowLeft/Up and ArrowRight/Down, vertical swipe of 50px or more on touch, tap
-the video to pause or resume, Tab trapped inside. Open and close call `onLoudPlay`/`onLoudEnd` (loud id
-`__viewer`, idempotent; pausing also ends the duck), and `silence()` mutes the viewer video. Inline `fitHeight`
-tiles do not autoplay, so closing leaves previews as they were.
+a tile's play button opens `ClipFeedDialog` (`components/ClipFeedDialog.tsx`, also used by the home, /book and /fund tiles), which renders `components/ClipFeed.tsx`
+(the same vertical snap feed as home) with `withPhoto={false}`, `startIndex` = the tapped clip, `startTime` = the
+inline preview's `currentTime` and `initialSound`. The dialog is portaled to `document.body` (tile ancestors have
+transforms), `role="dialog"` `aria-modal`, `fixed inset-0 isolate z-[2000] bg-black`, locks page scroll with
+`useScrollLock`, and runs to `bottom-0` (it ignores `--player-h`). It never touches the stage `<video>`.
+`ClipFeed` fills its parent and does not assume it is a page root. Controls: close X top right (44px, `aria-label`
+"Close"), Esc closes (focus returns to the tapped tile), swipe or scroll snaps between clips, arrow and page keys,
+tap toggles sound. Comment rows (anonymous: photo plus text, no handle, heart or count) show per clip as on home;
+with no top slot the row starts below the close button, which is where it sits under the home pill too. The home
+feed fades its Support my tour pill out on every clip after the first (`pillOn`); dialog feeds have no pill. Open and close call `onLoudPlay`/`onLoudEnd` (loud id `__viewer`,
+idempotent; pausing also ends the duck). `ClipFeed` calls `onLoudPlay` when it opens with sound, when sound turns
+on or the current clip plays with sound, and `onLoudEnd` when sound turns off, the clip pauses, the photo slide
+shows, or it unmounts. `silence()` on `EnergyVideos` calls `ClipFeed`'s `silence()` handle, which mutes every clip.
+`initialSound` also calls the global `pauseSong()`, which matches the player's one-thing-plays rule. Inline
+`fitHeight` tiles do not autoplay, so closing leaves previews as they were.
 
 ## Offline marquee
 

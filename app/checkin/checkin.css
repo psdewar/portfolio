@@ -156,9 +156,13 @@
 @media (prefers-reduced-motion: reduce) { .ci .srow.two[aria-busy="true"]::after { animation: none; display: none; } }
 .ci .stubthumb { container-type: size; position: relative; width: var(--th); height: var(--th); flex: none; overflow: visible; }
 .ci .stubthumb.wait .tt { visibility: hidden; }
+.ci .tt { position: absolute; inset: 0; display: flex; align-items: flex-start; padding-top: calc(var(--th) * 0.12); justify-content: center; }
 .ci .tt { position: absolute; inset: 0; display: flex; align-items: flex-start; padding-top: 12cqw; justify-content: center; }
+.ci .tt-title { font-family: var(--font-parkinsans), sans-serif; font-weight: 800; text-transform: uppercase; white-space: nowrap; line-height: 0.86; font-size: calc(var(--th) * 0.1285); color: #262b3f; }
 .ci .tt-title { font-family: var(--font-parkinsans), sans-serif; font-weight: 800; text-transform: uppercase; white-space: nowrap; line-height: 0.86; font-size: 12.85cqw; color: #262b3f; }
+.ci .tstamp { position: absolute; inset: 0; display: flex; align-items: center; padding-top: calc(var(--th) * 0.14); justify-content: center; pointer-events: none; }
 .ci .tstamp { position: absolute; inset: 0; display: flex; align-items: center; padding-top: 14cqw; justify-content: center; pointer-events: none; }
+.ci .tstamp span { font-size: calc(var(--th) * 0.105); padding: 0.12em 0.58em; border-width: calc(var(--th) * 0.013); border-radius: calc(var(--th) * 0.021); white-space: nowrap; }
 .ci .tstamp span { font-size: 10.5cqw; padding: 0.12em 0.58em; border-width: 1.3cqw; border-radius: 2.1cqw; white-space: nowrap; }
 .ci .tiptile { width: var(--th); height: var(--th); flex: none; border-radius: 6px; background: var(--tile); display: flex; align-items: center; justify-content: center; }
 .ci .tiptile svg { width: var(--th-glyph); height: var(--th-glyph); display: block; color: rgba(38,43,63,0.6); }
@@ -187,6 +191,7 @@
 .ci .stp .nb { white-space: nowrap; }
 .ci .stp .tx { flex: 1 1 0; }
 .ci .stp .cp-a { flex: none; min-width: 4.4em; text-align: right; text-decoration: underline; text-underline-offset: 2px; }
+.ci .stt { line-height: 1.3; padding-left: calc(2px + clamp(3px, 2.4vw, 10px)); }
 .ci .stt { line-height: 1.3; padding-left: calc(2px + clamp(3px, 2.4cqw, 10px)); }
 .ci .soc { padding: calc(10 * var(--u)) var(--gut) calc(6 * var(--u)); }
 .ci .pad { padding: 8px var(--gut) 6px; }

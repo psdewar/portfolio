@@ -11,6 +11,7 @@ import { ENERGY_VIDEO_IDS, rowClipFor } from "../lib/videos.config";
 import { ACCENT_BG, ACCENT_DISPLAY_LG, BOOK_CTA, CONTROL_RADIUS, GOLD_SCOPE, ROW_GAP_AFTER_CAPTION } from "./book-tokens";
 import PosterPanel, { MobilePoster } from "./PosterPanel";
 import FormCtaLink from "./FormCtaLink";
+import { BOOK_END } from "../components/feedEnds";
 
 const BIO =
   "I'm a rapper from Bellevue, Washington. This past August, I left my software engineering job at Microsoft after 10 years to be a full-time artist, and now I'm touring the U.S. and Canada to present my rap concert for all ages, From The Ground Up. In 2026, I did 29 concerts in 24 cities, including schools, libraries, cafés, community centers, backyards, and living rooms.";
@@ -108,12 +109,12 @@ export default async function BookLayout({
           className={`grid gap-10 lg:grid-cols-[calc(var(--row-h)*16/9)_minmax(0,1fr)] lg:gap-x-[var(--grid-gap)] ${ROW_GAP_AFTER_CAPTION}`}
           style={{ "--row-h": "calc((100cqw - 3 * var(--grid-gap)) / 3.465)" } as React.CSSProperties}
         >
-          {wide && <Tile clip={wide} className="lg:relative lg:z-10" />}
+          {wide && <Tile clip={wide} expand end={BOOK_END} className="lg:relative lg:z-10" />}
           <BookSingles />
         </div>
       </div>
       <div className="lg:mt-5"><StopsWall /></div>
-      <div className="lg:mt-5"><VerticalStrip clips={tall} /></div>
+      <div className="lg:mt-5"><VerticalStrip clips={tall} expand end={BOOK_END} /></div>
       </div>
 
       <div style={{ containerType: "inline-size" }}>

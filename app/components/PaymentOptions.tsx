@@ -34,6 +34,10 @@ export const PAYMENT_OPTIONS_STYLE = `
   .cc-interac .cc-tag { background: rgba(0,0,0,0.12); color: #333; }
   .cc-interac .cc-copy, .cc-interac .cc-copied { color: #333; }
   .cc-interac-hint { color: #8a6d00; }
+  @supports not (container-type: inline-size) {
+    @media (max-width: 420px) { .cc-card:has(.cc-tag) { padding-left: 88px; padding-right: 12px; } }
+    @media (max-width: 360px) { .cc-copy { right: 12px; font-size: 14px; } }
+  }
   @container (max-width: 380px) { .cc-card:has(.cc-tag) { padding-left: 88px; padding-right: 12px; } }
   @container (max-width: 320px) { .cc-copy { right: 12px; font-size: 14px; } }
 `;

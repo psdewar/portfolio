@@ -29,6 +29,32 @@
   opacity: 1 !important;
 }
 
+.hero-type {
+  font-size: 24px;
+  font-size: clamp(18px, calc((100vw - 48px) / 10.6), 30px);
+}
+@supports (container-type: inline-size) {
+  .hero-type {
+    font-size: clamp(18px, calc((min(100cqw, 420px) - 48px) / 10.6), 30px);
+  }
+}
+:root {
+  --cqi: 1vw;
+}
+@supports (container-type: inline-size) {
+  :root {
+    --cqi: 1cqi;
+  }
+}
+.hero-pill {
+  height: 44px;
+  height: max(44px, 1.6em);
+}
+.hero-pill-wedge {
+  width: 44px;
+  width: max(44px, 1.6em);
+}
+
 ::selection {
   background-color: #47a3f3;
   color: #fefefe;
