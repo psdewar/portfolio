@@ -117,6 +117,14 @@ export const TRACK_DATA: TrackData[] = [
     label: "Lyrist Records",
   },
   {
+    id: "chains",
+    title: "Chains",
+    artist: "Peyt Spencer",
+    audioUrl: "/api/audio/chains",
+    thumbnail: "/images/covers/mula.jpg",
+    duration: 56,
+  },
+  {
     id: "mula-freestyle",
     title: "Mula Freestyle",
     artist: "Peyt Spencer",
@@ -188,14 +196,22 @@ export const TRACK_DATA: TrackData[] = [
     label: "Lyrist Records",
   },
   {
+    id: "wlp-freestyle",
+    title: "W.L.P. Freestyle",
+    artist: "Peyt Spencer",
+    audioUrl: "/api/audio/wlp-freestyle",
+    thumbnail: "/images/covers/mula.jpg",
+    duration: 147,
+  },
+  {
     id: "critical-race-theory",
     title: "Critical Race Theory",
     artist: "Peyt Spencer",
-    source: "stream-only",
     audioUrl: "/api/audio/critical-race-theory",
     thumbnail:
       "https://distrokid.imgix.net/http%3A%2F%2Fgather.fandalism.com%2F817413--B18841A8-9A82-4802-AFDCD18E90A862B2--1599661443477--CRT2HD.jpg?fm=jpg&q=75&w=800&s=7fff4afae1ff89a3377a51d11677beb1",
     streamUrl: "https://distrokid.com/hyperfollow/peytspencer/critical-race-theory",
+    duration: 157,
     streamingLinks: [
       { platform: "spotify", url: "https://open.spotify.com/album/6TGbIu246Yc6heVHo7xImX" },
       { platform: "appleMusic", url: "https://music.apple.com/us/album/critical-race-theory-single/1531634847?uo=4" },
@@ -210,11 +226,11 @@ export const TRACK_DATA: TrackData[] = [
     id: "better-days",
     title: "Better Days",
     artist: "Peyt Spencer",
-    source: "stream-only",
     audioUrl: "/api/audio/better-days",
     thumbnail:
       "https://distrokid.imgix.net/http%3A%2F%2Fgather.fandalism.com%2F817413--EF18880B-ADEA-42AB-AE111E4C3BFF353C--1576131163403--BetterDays.png?fm=jpg&q=75&w=800&s=281230a8f09faa3af7001b15d0e172c1",
     streamUrl: "https://distrokid.com/hyperfollow/peytspencer/better-days",
+    duration: 206,
     streamingLinks: [
       { platform: "spotify", url: "https://open.spotify.com/album/38oEwZwJFlma0R4GqytOVK" },
       { platform: "appleMusic", url: "https://music.apple.com/us/album/better-days-single/1491665067?uo=4" },
@@ -228,11 +244,11 @@ export const TRACK_DATA: TrackData[] = [
     id: "bahai",
     title: "Baha'i",
     artist: "Peyt Spencer",
-    source: "stream-only",
     audioUrl: "/api/audio/bahai",
     thumbnail:
       "https://distrokid.imgix.net/http%3A%2F%2Fgather.fandalism.com%2F817413--560B3DA9-4F3D-4874-97F8E29A9D568D05--1521580586925--bahai.jpg?fm=jpg&q=75&w=800&s=babfe73fe179c6bcb2215fd14c4ddfac",
     streamUrl: "https://distrokid.com/hyperfollow/peytspencer/cWLQ",
+    duration: 193,
     streamingLinks: [
       { platform: "spotify", url: "https://open.spotify.com/album/7JppYT9GPUZPNo2TSWawKX" },
       { platform: "appleMusic", url: "https://music.apple.com/us/album/bahai-single/1361838144?uo=4" },

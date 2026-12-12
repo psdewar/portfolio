@@ -75,6 +75,16 @@ const EXTRA_TRACKS: TrackCard[] = [
     title: "Mula Freestyle",
     src: "/images/covers/mula.jpg",
   },
+  {
+    id: "chains",
+    title: "Chains",
+    src: "/images/covers/mula.jpg",
+  },
+  {
+    id: "wlp-freestyle",
+    title: "W.L.P. Freestyle",
+    src: "/images/covers/mula.jpg",
+  },
 ];
 
 const SUPPORTER_TRACKS: TrackCard[] = SUPPORTER_CONFIG.earlyAccess.trackIds.map(trackCardFromData);
