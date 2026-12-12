@@ -25,6 +25,7 @@ export interface TimelineEvent {
 
 // Shows from March 2026 on live in chorus (see getShowHistory in lib/shows); this list keeps everything else.
 export const TIMELINE: TimelineEvent[] = [
+  { id: 2026112000, date: "2026-11-20", title: "Best Foot Forward", type: "single" },
   {
     id: 2026072400,
     date: "2026-07-24",
