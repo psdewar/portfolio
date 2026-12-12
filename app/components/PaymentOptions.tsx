@@ -18,6 +18,8 @@ export const PAYMENT_OPTIONS_STYLE = `
   .payment-options { container-type: inline-size; }
   .cc-card { background: #1a1915; color: #fff; font-size: 20px; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.16); }
   .cc-venmo, .cc-zelle, .cc-interac, .cc-card { position: relative; }
+  @media (prefers-color-scheme: dark) { html:not([data-scheme="light"]) .cc-card { background: #213A5C; box-shadow: inset 0 0 0 2px #2C4568; } }
+  html[data-scheme="dark"] .cc-card { background: #213A5C; box-shadow: inset 0 0 0 2px #2C4568; }
   .cc-tag { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.25); padding: 3px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em; }
   .cc-venmo-last4 { display: flex; align-items: center; justify-content: flex-end; gap: 0.4em; margin-bottom: 5px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; opacity: 0.75; font-variant-numeric: tabular-nums; }
   .cc-venmo-avatar { width: 1.1em; height: 1.1em; flex: none; border-radius: 50%; object-fit: cover; }

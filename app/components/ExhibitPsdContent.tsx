@@ -235,7 +235,7 @@ export function ExhibitPsdContent({
       )}
       <div
         ref={footerRef}
-        className="fixed inset-x-0 z-30 bg-white/95 px-4 pb-3 pt-3 backdrop-blur dark:bg-gray-900/95 sm:px-6 lg:static lg:z-auto lg:flex lg:flex-col lg:gap-6 lg:bg-transparent lg:p-0 lg:backdrop-blur-0"
+        className="fixed inset-x-0 z-30 bg-white/95 px-4 pb-3 pt-3 backdrop-blur dark:bg-page dark:lg:bg-transparent sm:px-6 lg:static lg:z-auto lg:flex lg:flex-col lg:gap-6 lg:bg-transparent lg:p-0 lg:backdrop-blur-0"
         style={{ bottom: "var(--player-h, 0px)" }}
       >
         <div className="lg:flex lg:flex-col lg:gap-6">

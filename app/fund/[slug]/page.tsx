@@ -4,6 +4,7 @@ import { ProjectView } from "../ProjectView";
 import { TripFund } from "../TripFund";
 import PrivateNudgeToast from "../PrivateNudgeToast";
 import HashScroll from "../HashScroll";
+import HashGuard from "../HashGuard";
 import ArtistIntro from "../../components/ArtistIntro";
 import {
   getLeg,
@@ -374,6 +375,7 @@ export default async function Page({
         {sp?.nudge === "private" && (
           <PrivateNudgeToast destination={fund.destination} />
         )}
+        <HashGuard />
         <HashScroll />
         <TripFund
           leg={{ ...fund, booked }}

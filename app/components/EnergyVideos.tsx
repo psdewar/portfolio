@@ -248,7 +248,7 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
                 <span
                   key={clip.id}
                   className={`h-1.5 w-1.5 rounded-full transition-colors ${
-                    i === active ? "bg-neutral-500 dark:bg-neutral-300" : "bg-neutral-300 dark:bg-neutral-700"
+                    i === active ? "bg-neutral-500 dark:bg-neutral-300" : "bg-neutral-300 dark:bg-line"
                   }`}
                 />
               ))}

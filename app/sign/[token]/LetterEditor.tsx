@@ -314,7 +314,7 @@ export function LetterEditor({
   const enabled = admin || hasSig;
 
   return (
-    <div className="ph-no-capture min-h-dvh bg-slate-100 pb-40 text-slate-900 [color-scheme:light]">
+    <div className="ph-no-capture min-h-dvh bg-slate-100 text-slate-900 [color-scheme:light]">
       {admin ? (
         <p className="mx-auto mb-3 mt-3 max-w-[816px] px-3 text-left font-sans text-[15px] text-slate-600">
           Editing the draft. The signer sees your changes when they open the link.
@@ -425,7 +425,7 @@ export function LetterEditor({
       </div>
 
       <div
-        className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-3 pt-2 backdrop-blur"
+        className="sticky inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-3 pt-2 backdrop-blur"
         style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom, 0px))" }}
       >
         <div className="mx-auto max-w-[816px] text-left font-sans">

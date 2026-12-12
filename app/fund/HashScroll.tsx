@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { scrollToId } from "./scrollToId";
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export default function HashScroll() {
-  useEffect(() => {
+  useIsoLayoutEffect(() => {
+    const root = document.documentElement;
     const id = decodeURIComponent(window.location.hash.slice(1));
-    if (!id) return;
+    if (!id) {
+      root.classList.remove("fund-hash-pending");
+      return;
+    }
 
     let cancelled = false;
     const timers: ReturnType<typeof setTimeout>[] = [];
@@ -14,7 +21,6 @@ export default function HashScroll() {
       timers.forEach(clearTimeout);
     };
 
-    // The moment the user scrolls/taps, they win — never yank them back.
     const opts = { once: true, passive: true } as const;
     window.addEventListener("wheel", stop, opts);
     window.addEventListener("touchstart", stop, opts);
@@ -23,10 +29,11 @@ export default function HashScroll() {
     let tries = 0;
     const run = () => {
       if (cancelled) return;
-      document.getElementById(id)?.scrollIntoView();
+      scrollToId(id, false);
       if (++tries < 6) timers.push(setTimeout(run, 150));
     };
-    timers.push(setTimeout(run, 0));
+    run();
+    root.classList.remove("fund-hash-pending");
 
     return () => {
       stop();

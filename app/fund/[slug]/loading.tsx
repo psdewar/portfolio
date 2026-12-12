@@ -4,9 +4,9 @@ export default function Loading() {
       <div className="mx-auto max-w-[780px] animate-pulse">
         <div className="h-12 w-3/4 rounded-lg bg-black/10 dark:bg-white/10" />
         <div className="mt-5 flex gap-2">
-          <div className="h-11 w-24 rounded-full bg-black/10 dark:bg-white/10" />
-          <div className="h-11 w-32 rounded-full bg-black/10 dark:bg-white/10" />
-          <div className="h-11 w-40 rounded-full bg-black/10 dark:bg-white/10" />
+          <div className="h-10 w-24 rounded-t-lg bg-black/10 dark:bg-white/10" />
+          <div className="h-10 w-32 rounded-t-lg bg-black/10 dark:bg-white/10" />
+          <div className="h-10 w-40 rounded-t-lg bg-black/10 dark:bg-white/10" />
         </div>
         <div className="mt-8 space-y-5">
           <div className="h-6 w-2/3 rounded bg-black/10 dark:bg-white/10" />

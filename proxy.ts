@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { roleForToken } from "./app/api/shared/admin-auth";
 import { canAccess } from "./app/lib/admin-roles";
+import { rsvpProxyTarget } from "./app/rsvp/expired-redirect";
 
 const OWNER_DELETE_PATHS = ["/api/legs", "/api/shows", "/api/sponsors", "/api/rsvp"];
 
@@ -24,6 +25,13 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/shop";
     url.searchParams.set("color", teeColor);
     return NextResponse.redirect(url, 307);
+  }
+
+  const rsvpMatch = /^\/rsvp(?:\/([^/]+))?\/?$/.exec(pathname);
+  if (rsvpMatch && (request.method === "GET" || request.method === "HEAD")) {
+    const slug = rsvpMatch[1] ? decodeURIComponent(rsvpMatch[1]) : null;
+    const target = await rsvpProxyTarget(slug, request.nextUrl.searchParams);
+    if (target) return NextResponse.redirect(new URL(target, request.url), 307);
   }
 
   const needsAdmin =

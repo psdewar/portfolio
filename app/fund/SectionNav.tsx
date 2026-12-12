@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import posthog from "posthog-js";
+import { jumpToHash } from "./scrollToId";
+
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 export default function SectionNav({
   items,
@@ -20,6 +23,11 @@ export default function SectionNav({
   const sentinelRef = useRef<HTMLDivElement>(null);
   const pinned = useRef<string | null>(null);
   const [stuck, setStuck] = useState(false);
+
+  useIsoLayoutEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (id && items.some((item) => item.id === id)) setActive(id);
+  }, []);
 
   useEffect(() => {
     if (frozen) return;
@@ -118,7 +126,9 @@ export default function SectionNav({
               href={`#${item.id}`}
               className="secnav-chip"
               aria-current={active === item.id ? "true" : undefined}
-              onClick={() => {
+              onClick={(e) => {
+                e.preventDefault();
+                jumpToHash(item.id);
                 pinned.current = item.id;
                 setActive(item.id);
                 posthog.capture("fund_section_jump", { trip, section: item.id });

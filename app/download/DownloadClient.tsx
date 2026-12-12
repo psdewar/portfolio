@@ -65,7 +65,7 @@ export function DownloadClient({ sessionId, productName, customerEmail, assets, 
   return (
     <>
       {/* Mobile: scrollable, image spans width, buttons flow below */}
-      <div className="md:hidden fixed left-0 right-0 top-14 bottom-0 overflow-y-auto">
+      <div className="md:hidden h-dvh overflow-y-auto">
         {imageUrl && (
           <button
             onClick={() => assets[0] && handleDownload(assets[0])}
@@ -122,7 +122,7 @@ export function DownloadClient({ sessionId, productName, customerEmail, assets, 
       </div>
 
       {/* Desktop: image fills full height, buttons overlay at bottom */}
-      <div className="hidden md:flex fixed left-0 right-0 top-14 bottom-0 overflow-hidden justify-center">
+      <div className="hidden md:flex h-dvh overflow-hidden justify-center">
         <div className="relative h-full">
           {imageUrl && (
             <button

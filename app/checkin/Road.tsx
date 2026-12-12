@@ -20,6 +20,7 @@ import SocialsStep, { type SocialTarget } from "./SocialsStep";
 import type { CheckinStep } from "./steps";
 import { lineCount, shrinkToFit, useFontFit } from "../components/fitText";
 import { useRoadGaps } from "./useRoadGaps";
+import { Navbar } from "../Navbar";
 import { FUND_COPY } from "../data/supporter-config";
 import { isCheckedIn, type Stored } from "./useCheckinState";
 import GalleryPlayer from "../moments/GalleryPlayer";
@@ -594,6 +595,7 @@ export default function Road({
 
         {past && socialsStep}
       </div>
+      <Navbar placement="bottom" />
       {cardOpen && (
         <ContributeCardModal
           checkinId={stored.checkinId}

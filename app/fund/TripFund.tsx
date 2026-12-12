@@ -590,7 +590,6 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .loc-link:hover, .loc-link:active { background: var(--act-bg); }
 .loc-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 
-html { scroll-behavior: smooth; }
 .bf-section { scroll-margin-top: 64px; margin-top: 48px; }
 .section-head { display: none; }
 .section-sub { margin: 0 0 20px; }

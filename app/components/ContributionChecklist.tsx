@@ -26,7 +26,7 @@ function ItemLabel({ item, compact }: { item: string; compact: boolean }) {
       {item}
       {item === HONORARIUM_ITEM && (
         <span
-          className={`block ${compact ? "text-xs" : "text-sm"} text-neutral-400 dark:text-neutral-500`}
+          className={`block ${compact ? "text-xs" : "text-sm"} text-neutral-400 dark:text-neutral-400`}
         >
           {HONORARIUM_DEFINITION}
         </span>

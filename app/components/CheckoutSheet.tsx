@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 const SHEET_STYLE = `
 .co-wrap { position: fixed; inset: 0; z-index: var(--co-z); }
 .co-card { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: #fff; padding: env(safe-area-inset-top, 0px) 0 calc(env(safe-area-inset-bottom, 0px) + 16px); animation: co-up 300ms cubic-bezier(.2,.8,.2,1) both; }
-@media (prefers-color-scheme: dark) { .co-card { background: #171717; } }
+@media (prefers-color-scheme: dark) { .co-card { background: #172A45; } }
 @keyframes co-up { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes co-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (min-width: 600px) {
