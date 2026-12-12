@@ -76,14 +76,14 @@ const EXTRA_TRACKS: TrackCard[] = [
     src: "/images/covers/mula.jpg",
   },
   {
-    id: "chains",
-    title: "Chains",
-    src: "/images/covers/mula.jpg",
+    id: "chains-and-whips-freestyle",
+    title: "Chains & Whips Freestyle",
+    src: "/images/covers/chains-and-whips.jpg",
   },
   {
     id: "wlp-freestyle",
     title: "W.L.P. Freestyle",
-    src: "/images/covers/mula.jpg",
+    src: "/images/covers/wlp-freestyle.jpg",
   },
 ];
 

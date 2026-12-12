@@ -198,7 +198,6 @@ export const DIGITAL_ASSETS: Record<string, { blobPrefix: string; displayName: s
     blobPrefix: "audio/wlp-freestyle",
     displayName: "W.L.P. Freestyle",
   },
-  chains: { blobPrefix: "audio/chains", displayName: "Chains" },
   "mula-freestyle": {
     blobPrefix: "audio/mula-freestyle",
     displayName: "Mula Freestyle",

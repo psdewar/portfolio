@@ -117,11 +117,11 @@ export const TRACK_DATA: TrackData[] = [
     label: "Lyrist Records",
   },
   {
-    id: "chains",
-    title: "Chains",
+    id: "chains-and-whips-freestyle",
+    title: "Chains & Whips Freestyle",
     artist: "Peyt Spencer",
-    audioUrl: "/api/audio/chains",
-    thumbnail: "/images/covers/mula.jpg",
+    audioUrl: "/api/audio/chains-and-whips-freestyle",
+    thumbnail: "/images/covers/chains-and-whips.jpg",
     duration: 56,
   },
   {
@@ -200,7 +200,7 @@ export const TRACK_DATA: TrackData[] = [
     title: "W.L.P. Freestyle",
     artist: "Peyt Spencer",
     audioUrl: "/api/audio/wlp-freestyle",
-    thumbnail: "/images/covers/mula.jpg",
+    thumbnail: "/images/covers/wlp-freestyle.jpg",
     duration: 147,
   },
   {
