@@ -3,6 +3,7 @@ import "./globals.css";
 import localFont from "next/font/local";
 import { Bebas_Neue, Be_Vietnam_Pro, Space_Mono, Fira_Sans } from "next/font/google";
 import { ClientLayout } from "./ClientLayout";
+import { getUpcomingShows } from "./lib/shows";
 
 const myFont = localFont({
   src: "./fonts/EpundaSans-VariableFont_wght.woff2",
@@ -126,11 +127,12 @@ export const viewport: Viewport = {
   interactiveWidget: "resizes-content",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const hasUpcomingShows = await getUpcomingShows().then((s) => s.length > 0, () => true);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -166,19 +168,19 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${myFont.className} ${myFont.variable} ${bebasNeue.variable} ${parkinsans.variable} ${parkinsansVi.variable} ${spaceMono.variable} ${firaSans.variable} bg-white dark:bg-gray-900`}
+      className={`${myFont.className} ${myFont.variable} ${bebasNeue.variable} ${parkinsans.variable} ${parkinsansVi.variable} ${spaceMono.variable} ${firaSans.variable} bg-white dark:bg-page`}
     >
       <head>
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111827" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1E33" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className="antialiased flex flex-col min-h-screen bg-white dark:bg-gray-900">
-        <ClientLayout>{children}</ClientLayout>
+      <body className="antialiased flex flex-col min-h-screen bg-white dark:bg-page">
+        <ClientLayout hasUpcomingShows={hasUpcomingShows}>{children}</ClientLayout>
       </body>
     </html>
   );

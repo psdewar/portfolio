@@ -96,7 +96,7 @@ export default function SupporterSignInForm({
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
           onKeyDown={(e) => e.key === "Enter" && confirmCode()}
-          className="w-full px-4 py-3 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-base text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-orange-500"
+          className="w-full px-4 py-3 rounded-lg border border-neutral-300 dark:border-line bg-white dark:bg-raised text-neutral-900 dark:text-white text-base text-center tracking-widest focus:outline-none focus:ring-2 focus:ring-orange-500"
         />
       ) : (
         <input
@@ -107,7 +107,7 @@ export default function SupporterSignInForm({
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && verify()}
-          className="w-full px-4 py-3 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
+          className="w-full px-4 py-3 rounded-lg border border-neutral-300 dark:border-line bg-white dark:bg-raised text-neutral-900 dark:text-white text-base focus:outline-none focus:ring-2 focus:ring-orange-500"
         />
       )}
       {error && <p className="text-red-500 text-base">{error}</p>}

@@ -7,12 +7,12 @@ import {
   useState,
   type Dispatch,
   type MutableRefObject,
-  type ReactNode,
   type RefObject,
   type SetStateAction,
 } from "react";
 import Image from "next/image";
 import type { PostHog } from "posthog-js";
+import { getViewport } from "../Navbar";
 import {
   BellIcon,
   SpeakerSlashIcon,
@@ -23,7 +23,8 @@ import {
 } from "@phosphor-icons/react";
 import { AdlibChatOverlay } from "../components/AdlibChatOverlay";
 import { AdlibReactions } from "../components/AdlibReactions";
-import { NAV_ICON } from "../Navbar";
+import { HERO_TYPE, SupportPill } from "../components/SupportPill";
+import { MOBILE_PHOTO_POSITION_CSS } from "./useLiveLayout";
 import type { StayConnectedPurpose } from "../components/StayConnected";
 import type { UsePlayerResult } from "./player";
 import type { UseAdlibSocketResult } from "../hooks/useAdlibSocket";
@@ -174,7 +175,6 @@ function useControlsAutoHide(host: HTMLElement | null, active: boolean) {
 
 export interface StageProps {
   isDesktopStage: boolean;
-  menuBlock?: ReactNode;
   isDemo: boolean;
   demoOrientation: "portrait" | "landscape" | null;
   isLive: boolean;
@@ -192,8 +192,48 @@ export interface StageProps {
   posthog: PostHog | undefined;
   nextStream: string | null;
   desktopPhotoFit: number;
-  mobilePhotoFit: number;
-  mobileStageConstrained: boolean;
+}
+
+export const OFFLINE_BAND_H_DESKTOP = "h-14";
+export const OFFLINE_BAND_FIRST_ROW = "first:h-14 first:items-center first:pt-0 first:[&_.hero-type]:text-[clamp(18px,2.7vw,30px)]";
+
+export function OfflinePills({
+  isSupporter,
+  onOpenSupport,
+  onNotify,
+  posthog,
+}: {
+  isSupporter: boolean;
+  onOpenSupport: () => void;
+  onNotify: () => void;
+  posthog: PostHog | undefined;
+}) {
+  if (isSupporter) return null;
+  const track = (pill: "notify" | "support") => posthog?.capture("live_offline_pill_tap", { pill, viewport: getViewport() });
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        onClick={() => {
+          track("notify");
+          onNotify();
+        }}
+        aria-label="Notify me by email"
+        className={`hero-pill flex w-max items-center justify-center gap-[0.3em] rounded-full bg-white px-[0.6em] font-bebas tracking-wide text-neutral-900 shadow-lg whitespace-nowrap transition-colors hover:bg-neutral-100 ${HERO_TYPE}`}
+      >
+        <span className="flex h-[0.8em] w-[0.8em] shrink-0 [&>svg]:h-full [&>svg]:w-full">
+          <BellIcon weight="bold" />
+        </span>
+        <span className="shrink-0 pt-0.5 leading-none">Notify me</span>
+      </button>
+      <SupportPill
+        variant="hero"
+        onClick={() => {
+          track("support");
+          onOpenSupport();
+        }}
+      />
+    </div>
+  );
 }
 
 const MARQUEE_MIN_HALF_PX = 2700;
@@ -201,7 +241,6 @@ const MARQUEE_SPEED_PX_S = 10;
 
 export function Stage({
   isDesktopStage,
-  menuBlock,
   isDemo,
   demoOrientation,
   isLive,
@@ -219,8 +258,6 @@ export function Stage({
   posthog,
   nextStream,
   desktopPhotoFit,
-  mobilePhotoFit,
-  mobileStageConstrained,
 }: StageProps) {
   const isMobile = !isDesktopStage;
   const [overlayEl, setOverlayEl] = useState<HTMLDivElement | null>(null);
@@ -343,7 +380,6 @@ export function Stage({
       >
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2">
-            {!mobile && menuBlock && <div className={`pointer-events-auto mr-1 ${fadeCls}`}>{menuBlock}</div>}
             <div className="flex items-center gap-1 px-1.5 py-1 rounded-[1px] font-bebas text-base tracking-wide bg-red-500 text-white">
               <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
               LIVE
@@ -477,53 +513,13 @@ export function Stage({
   };
 
   const renderOfflineState = (mobile: boolean) => {
-    const notifyPill = !isSupporter && (
-      <button
-        onClick={() => setNotifyPurpose("notify")}
-        aria-label="Notify me by email"
-        className="min-h-[52px] [@media(max-height:400px)]:min-h-10 flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 [@media(max-width:400px)]:gap-1.5 [@media(max-width:400px)]:px-3 [@media(max-width:400px)]:text-[22px] [@media(max-height:400px)]:text-[22px] font-bebas text-[26px] tracking-wide text-neutral-900 shadow-lg whitespace-nowrap transition-colors hover:bg-neutral-100"
-      >
-        <BellIcon size={22} weight="bold" />
-        Notify me
-      </button>
-    );
-    const FundIcon = NAV_ICON["/support"];
-    const fundPill = !isSupporter && (
-      <button
-        onClick={onOpenSupport}
-        aria-label="Fund My Tour"
-        className="min-h-[52px] [@media(max-height:400px)]:min-h-10 flex w-full items-center justify-center gap-2 rounded-full bg-black/40 px-5 [@media(max-width:400px)]:gap-1.5 [@media(max-width:400px)]:px-3 [@media(max-width:400px)]:text-[22px] [@media(max-height:400px)]:text-[22px] font-bebas text-[26px] tracking-wide text-white backdrop-blur whitespace-nowrap transition-colors hover:bg-black/55"
-      >
-        <FundIcon size={22} weight="bold" />
-        Fund My Tour
-      </button>
-    );
-    const photo = mobile ? (
-      mobileStageConstrained ? (
-        <Image
-          src="/images/home/new-era-6.jpg"
-          alt="Peyt Spencer"
-          fill
-          className="object-cover"
-          style={{ objectPosition: `50% ${mobilePhotoFit.toFixed(1)}px` }}
-          priority
-        />
-      ) : (
-        <Image
-          src="/images/home/new-era-6.jpg"
-          alt="Peyt Spencer"
-          fill
-          className="object-contain"
-          priority
-        />
-      )
-    ) : (
+    const photo = (
       <Image
         src="/images/home/new-era-6.jpg"
         alt="Peyt Spencer"
         fill
         className="object-cover"
-        style={{ objectPosition: `50% ${desktopPhotoFit.toFixed(1)}px` }}
+        style={{ objectPosition: mobile ? MOBILE_PHOTO_POSITION_CSS : `50% ${desktopPhotoFit.toFixed(1)}px` }}
         priority
       />
     );
@@ -531,21 +527,10 @@ export function Stage({
       <>
         {photo}
         <div
-          className={`absolute inset-x-0 top-0 z-10 flex ${mobile ? "h-9" : "h-14"}`}
+          className={`absolute inset-x-0 top-0 z-10 flex ${mobile ? "h-9" : OFFLINE_BAND_H_DESKTOP}`}
           style={{ backgroundImage: "linear-gradient(#facc15, #facc15)" }}
         >
-          {!mobile && menuBlock}
           <div className="flex min-w-0 flex-1 items-center overflow-hidden">{marqueeRow(mobile)}</div>
-        </div>
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[30%] bg-gradient-to-t from-black/50 to-transparent"
-        />
-        <div className="absolute inset-x-0 bottom-0 z-10 px-4 pb-5 [@media(max-height:400px)]:pb-3">
-          <div className="grid w-fit max-w-full grid-cols-2 gap-2 [@media(max-width:400px)]:w-full">
-            {fundPill}
-            {notifyPill}
-          </div>
         </div>
       </>
     );

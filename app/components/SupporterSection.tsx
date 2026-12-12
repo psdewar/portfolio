@@ -13,6 +13,7 @@ import {
   UserIcon,
   ArchiveIcon,
   CalendarPlusIcon,
+  CaretDownIcon,
 } from "@phosphor-icons/react";
 
 import { MonthlySupporter } from "./SupportModal";
@@ -37,7 +38,7 @@ const eventTypeStyles: Record<
   { bg: string; text: string; label: string } | null
 > = {
   show: {
-    bg: "bg-neutral-200 dark:bg-neutral-700",
+    bg: "bg-neutral-200 dark:bg-line",
     text: "text-neutral-700 dark:text-neutral-200",
     label: "Show",
   },
@@ -52,12 +53,12 @@ const eventTypeStyles: Record<
     label: "Feature",
   },
   crowdfunding: {
-    bg: "bg-neutral-200 dark:bg-neutral-700",
+    bg: "bg-neutral-200 dark:bg-line",
     text: "text-neutral-700 dark:text-neutral-200",
     label: "Crowdfunding",
   },
   content: {
-    bg: "bg-neutral-200 dark:bg-neutral-700",
+    bg: "bg-neutral-200 dark:bg-line",
     text: "text-neutral-700 dark:text-neutral-200",
     label: "Content",
   },
@@ -76,6 +77,8 @@ interface SupporterSectionProps {
   children?: React.ReactNode;
   og?: boolean;
   storyParagraphs?: StoryParagraph[];
+  concertCount?: number;
+  cityCount?: number;
 }
 
 const ROW_HOVER =
@@ -103,6 +106,8 @@ export function SupporterSection({
   children,
   og = false,
   storyParagraphs = [],
+  concertCount,
+  cityCount,
 }: SupporterSectionProps) {
   const {
     loadTrack,
@@ -126,6 +131,7 @@ export function SupporterSection({
   const containerRef = useRef<HTMLDivElement>(null);
   const tierSectionRef = useRef<HTMLElement>(null);
   const [showBottomCta, setShowBottomCta] = useState(false);
+  const [timelineOpen, setTimelineOpen] = useState(false);
   const [activeYear, setActiveYear] = useState<string | null>(null);
   const yearRefs = useRef<Map<string, HTMLElement>>(new Map());
   const timelineRef = useRef<HTMLDivElement>(null);
@@ -148,6 +154,10 @@ export function SupporterSection({
     window.history.replaceState({}, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
     setVerifyRedirectToPortal(true);
     setShowVerifyForm(true);
+  }, []);
+
+  useEffect(() => {
+    if (window.location.hash === "#timeline") setTimelineOpen(true);
   }, []);
 
   useEffect(() => {
@@ -207,6 +217,10 @@ export function SupporterSection({
       ),
   ];
 
+  const collapsible = !isModal && !og;
+  const timelineSummary =
+    concertCount && cityCount ? `${concertCount} concerts, ${cityCount} cities` : null;
+
   const hasUpcoming = journeyEvents.some(isUpcomingEvent);
 
   const eventsByYear = journeyEvents.reduce<
@@ -236,13 +250,13 @@ export function SupporterSection({
             {introText}
           </p>
         )}
-        <div className="rounded-xl border-2 border-neutral-200 dark:border-neutral-800 overflow-hidden">
+        <div className="rounded-xl border-2 border-neutral-200 dark:border-line overflow-hidden">
           {earlyAccessTracks.map((track) => (
             <button
               type="button"
               key={track.id}
               onClick={() => onTrackClick(track)}
-              className="w-full flex items-center gap-3 px-4 py-3 split:py-[clamp(0.625rem,calc(-32px_+_4vh),0.75rem)] hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors text-left"
+              className="w-full flex items-center gap-3 px-4 py-3 split:py-[clamp(0.625rem,calc(-32px_+_4vh),0.75rem)] hover:bg-neutral-100 dark:hover:bg-raised transition-colors text-left"
             >
               <PlayCircle playing={false} />
               <div className="flex-1 min-w-0">
@@ -281,7 +295,7 @@ export function SupporterSection({
           className="mb-16"
         >
           <div
-            className={`flex items-end justify-between gap-3 sticky ${isModal ? "top-0" : "top-16 split:top-0"} backdrop-blur-md ${isModal ? "bg-white/80 dark:bg-neutral-900/80" : "bg-neutral-50/80 dark:bg-gray-900/80 split:backdrop-blur-none split:bg-neutral-50 dark:split:bg-gray-900"} z-10 py-3`}
+            className={`flex items-end justify-between gap-3 sticky ${isModal ? "top-0" : "top-[var(--header-offset,0px)] split:top-0 transition-[top] duration-300"} backdrop-blur-md ${isModal ? "bg-white/80 dark:bg-page/80" : "bg-white/80 dark:bg-page/80 split:backdrop-blur-none split:bg-white dark:split:bg-page"} z-10 py-3`}
             style={{ alignItems: "last baseline" }}
           >
             <h2
@@ -378,7 +392,7 @@ export function SupporterSection({
               return (
                 <Fragment key={event.id}>
                   {groupLabel && (
-                    <div className="px-4 sm:px-6 lg:px-8 split:px-0 pt-4 pb-1 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-4 text-base font-medium text-neutral-500 dark:text-neutral-400">
+                    <div className="px-4 sm:px-6 lg:px-8 split:px-0 pt-4 pb-1 border-b border-neutral-200 dark:border-line flex items-center justify-between gap-4 text-base font-medium text-neutral-500 dark:text-neutral-400">
                       {groupLabel}
                       {isUpcoming && sponsorHref && !og && (
                         <a
@@ -519,10 +533,10 @@ export function SupporterSection({
     return (
       <Link
         href="/shop?tab=exhibit"
-        className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 split:px-0 py-3 sm:py-4 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-100/50 dark:bg-neutral-900/50 hover:bg-neutral-200/50 dark:hover:bg-neutral-800/50 transition-colors group"
+        className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 split:px-0 py-3 sm:py-4 border-t border-neutral-200 dark:border-line bg-neutral-100/50 dark:bg-surface/50 hover:bg-neutral-200/50 dark:hover:bg-raised/50 transition-colors group"
       >
         <div className="w-12 sm:w-14 shrink-0 flex items-center justify-center">
-          <ArchiveIcon className="w-11 h-11 sm:w-[3.125rem] sm:h-[3.125rem] text-neutral-400 dark:text-neutral-500" />
+          <ArchiveIcon className="w-11 h-11 sm:w-[3.125rem] sm:h-[3.125rem] text-neutral-400 dark:text-neutral-400" />
         </div>
         <div className="flex-1 min-w-0">
           <h3 className="font-medium text-lg text-neutral-700 dark:text-neutral-300">
@@ -539,7 +553,7 @@ export function SupporterSection({
   return (
     <div
       ref={containerRef}
-      className={`bg-neutral-50 relative ${isModal ? "dark:bg-neutral-950 h-full overflow-y-auto" : "dark:bg-gray-900 split:h-[calc(100dvh-var(--header-h,65px)-var(--player-h,0px))] split:overflow-hidden split:grid split:grid-cols-2 split:gap-x-0 split:max-w-7xl split:mx-auto split:px-8"}${og ? " supporter--og" : ""}`}
+      className={`bg-white relative ${isModal ? "dark:bg-page h-full overflow-y-auto" : "dark:bg-page split:h-[calc(100dvh-var(--header-h,65px)-var(--player-h,0px))] split:overflow-hidden split:grid split:grid-cols-2 split:gap-x-0 split:max-w-7xl split:mx-auto split:px-8"}${og ? " supporter--og" : ""}`}
     >
       {og && (
         <style>{`
@@ -550,21 +564,21 @@ export function SupporterSection({
         <div className="sticky top-0 z-20 flex items-center justify-end p-4 sm:p-6">
           <button
             onClick={onClose}
-            className="w-11 h-11 rounded-full bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 flex items-center justify-center transition-colors"
+            className="w-11 h-11 rounded-full bg-neutral-200 dark:bg-raised hover:bg-neutral-300 dark:hover:bg-line flex items-center justify-center transition-colors"
           >
             <XIcon size={20} weight="bold" className="text-neutral-500" />
           </button>
         </div>
       )}
 
-      <div className="split:min-w-0 split:overflow-y-auto split:[scrollbar-width:none] split:[&::-webkit-scrollbar]:hidden split:-ml-8 split:pl-8 split:pr-6 split:border-r split:border-neutral-200 dark:split:border-neutral-800 split:pb-[clamp(0rem,calc(-144px_+_16vh),2rem)]">
+      <div className="split:min-w-0 split:overflow-y-auto split:[scrollbar-width:none] split:[&::-webkit-scrollbar]:hidden split:-ml-8 split:pl-8 split:pr-6 split:border-r split:border-neutral-200 dark:split:border-line split:pb-[clamp(0rem,calc(-144px_+_16vh),2rem)]">
         <div id="ask-slot">{ask}</div>
 
         {!isSupporter && (
           <section
             id="supporter"
             ref={tierSectionRef}
-            className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 md:pb-12 split:pb-[clamp(0.5rem,calc(-172px_+_20vh),3rem)] split:px-0 split:max-w-none split:mx-0 scroll-mt-16"
+            className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 md:pb-12 split:pb-[clamp(0.5rem,calc(-172px_+_20vh),3rem)] split:px-0 split:max-w-none split:mx-0 md:scroll-mt-16"
           >
             <div className="max-w-lg mx-auto split:max-w-none split:mx-0">
               <MonthlySupporter
@@ -588,7 +602,7 @@ export function SupporterSection({
         {isSupporter && (
           <section
             id="supporter"
-            className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 md:pb-12 split:pb-[clamp(0.5rem,calc(-172px_+_20vh),3rem)] split:px-0 split:max-w-none split:mx-0 scroll-mt-16"
+            className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pb-8 md:pb-12 split:pb-[clamp(0.5rem,calc(-172px_+_20vh),3rem)] split:px-0 split:max-w-none split:mx-0 md:scroll-mt-16"
           >
             <div className="max-w-lg mx-auto split:max-w-none split:mx-0">
               <div className="mb-5 split:mb-[clamp(0.25rem,calc(-50px_+_6vh),1rem)]">
@@ -606,7 +620,7 @@ export function SupporterSection({
                 <button
                   type="button"
                   onClick={() => window.location.assign("/api/stripe-portal")}
-                  className="w-full py-3.5 split:py-[clamp(0.5rem,calc(-32px_+_4vh),0.875rem)] rounded-btn border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 text-base font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                  className="w-full py-3.5 split:py-[clamp(0.5rem,calc(-32px_+_4vh),0.875rem)] rounded-btn border border-neutral-300 dark:border-line text-neutral-700 dark:text-neutral-200 text-base font-medium hover:bg-neutral-100 dark:hover:bg-raised transition-colors"
                 >
                   Manage my subscription
                 </button>
@@ -619,20 +633,45 @@ export function SupporterSection({
       </div>
 
       <section
-        className={`px-4 sm:px-6 lg:px-8 split:px-0 split:pl-6 split:max-w-none split:mx-0 split:min-w-0 split:flex split:flex-col split:min-h-0 split:pb-0 ${isSupporter ? "pb-8" : "pb-32"}`}
+        className={`px-4 sm:px-6 lg:px-8 split:px-0 split:pl-6 split:max-w-none split:mx-0 split:min-w-0 split:flex split:flex-col split:min-h-0 split:pb-0 ${isSupporter ? "pb-8" : "pb-20 md:pb-32"}`}
       >
         <div
           ref={timelineRef}
           className="split:flex-1 split:min-h-0 split:overflow-y-auto split:[scrollbar-width:none] split:[&::-webkit-scrollbar]:hidden split:pb-8"
         >
           <div className={`max-w-lg mx-auto w-full split:max-w-none split:mx-0 split:pt-[clamp(1.5rem,calc(-84px_+_12vh),3rem)] `}>
-            <h1 className="font-bebas text-3xl text-neutral-900 dark:text-white">
-              Stacking the Days
-            </h1>
-            <p className="text-base text-neutral-500 dark:text-neutral-400 mb-4">
-              From The Ground Up
-            </p>
-            <PendingRsvpProvider>{renderTimeline()}</PendingRsvpProvider>
+            {collapsible && (
+              <button
+                type="button"
+                aria-expanded={timelineOpen}
+                aria-controls="timeline-panel"
+                onClick={() => setTimelineOpen((o) => !o)}
+                className="split:hidden w-full min-h-[64px] flex items-center justify-between gap-3 rounded-btn bg-neutral-100 dark:bg-surface px-4 py-3 text-left"
+              >
+                <span className="min-w-0">
+                  <span className="block font-bebas text-3xl leading-none text-neutral-900 dark:text-white">
+                    Stacking the Days
+                  </span>
+                  {timelineSummary && (
+                    <span className="block text-base text-neutral-500 dark:text-neutral-400 mt-1">{timelineSummary}</span>
+                  )}
+                </span>
+                <CaretDownIcon
+                  size={22}
+                  weight="bold"
+                  className={`shrink-0 text-neutral-500 transition-transform duration-200 ${timelineOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+            )}
+            <div id="timeline-panel" className={collapsible ? `${timelineOpen ? "pt-2" : "hidden"} split:block split:pt-0` : undefined}>
+              <h1 className={`font-bebas text-3xl text-neutral-900 dark:text-white${collapsible ? " hidden split:block" : ""}`}>
+                Stacking the Days
+              </h1>
+              <p className={`text-base text-neutral-500 dark:text-neutral-400 mb-4${collapsible ? " hidden split:block" : ""}`}>
+                From The Ground Up
+              </p>
+              <PendingRsvpProvider>{renderTimeline()}</PendingRsvpProvider>
+            </div>
           </div>
         </div>
       </section>
@@ -659,7 +698,7 @@ export function SupporterSection({
           onClick={closeVerifyForm}
         >
           <div
-            className="bg-white dark:bg-neutral-900 rounded-2xl p-6 max-w-md w-full shadow-xl"
+            className="bg-white dark:bg-surface rounded-2xl p-6 max-w-md w-full shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="mb-4 text-xl font-semibold text-neutral-900 dark:text-white">
@@ -684,7 +723,7 @@ export function SupporterSection({
           onClick={() => setShowCalendarInfo(false)}
         >
           <div
-            className="bg-white dark:bg-neutral-900 rounded-2xl p-6 max-w-md w-full shadow-xl"
+            className="bg-white dark:bg-surface rounded-2xl p-6 max-w-md w-full shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -693,7 +732,7 @@ export function SupporterSection({
               </h3>
               <button
                 onClick={() => setShowCalendarInfo(false)}
-                className="w-11 h-11 rounded-full bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 flex items-center justify-center transition-colors"
+                className="w-11 h-11 rounded-full bg-neutral-100 dark:bg-raised hover:bg-neutral-200 dark:hover:bg-line flex items-center justify-center transition-colors"
               >
                 <XIcon className="w-4 h-4 text-neutral-500" weight="bold" />
               </button>

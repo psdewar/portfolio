@@ -419,7 +419,7 @@ export default function RSVPForm({
     marginBottom: `max(0px, calc(clamp(0.375rem, 0.5vw, 0.625rem) + round(down, 1.5 * ${TYPE.label}, 1px) - 1.5 * ${TYPE.body}))`,
   };
   const fieldClass =
-    "w-full bg-transparent border-b border-neutral-300 dark:border-neutral-700 focus:outline-none focus:border-neutral-900 dark:focus:border-white pb-2 text-neutral-900 dark:text-white";
+    "w-full bg-transparent border-b border-neutral-300 dark:border-line focus:outline-none focus:border-neutral-900 dark:focus:border-white pb-2 text-neutral-900 dark:text-white";
 
   const stepBtn =
     "flex-1 min-w-0 self-stretch flex items-center px-2 touch-manipulation text-neutral-700 dark:text-neutral-200 [@media(hover:hover)]:hover:text-neutral-900 dark:[@media(hover:hover)]:hover:text-white active:bg-neutral-900/5 dark:active:bg-white/10 disabled:text-neutral-300 dark:disabled:text-neutral-600 disabled:active:bg-transparent disabled:cursor-not-allowed transition-colors select-none";
@@ -443,7 +443,7 @@ export default function RSVPForm({
     minusLabel: string;
     plusLabel: string;
   }) => (
-    <div className="[container-type:inline-size] border-b border-neutral-300 dark:border-neutral-700 focus-within:border-neutral-900 dark:focus-within:border-white transition-colors">
+    <div className="[container-type:inline-size] border-b border-neutral-300 dark:border-line focus-within:border-neutral-900 dark:focus-within:border-white transition-colors">
     <div className="flex items-stretch h-[clamp(3.5rem,2.5vw+2.5rem,4.25rem)]">
       <button
         type="button"

@@ -396,7 +396,7 @@ export default function StayConnected({
         {isModal && onClose && (
           <button
             onClick={() => handleClose()}
-            className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-neutral-700 hover:bg-neutral-200 dark:hover:bg-neutral-600 flex items-center justify-center transition-colors shrink-0"
+            className="w-8 h-8 rounded-full bg-neutral-100 dark:bg-line hover:bg-neutral-200 dark:hover:bg-line flex items-center justify-center transition-colors shrink-0"
             aria-label="Close"
           >
             <svg
@@ -437,10 +437,10 @@ export default function StayConnected({
                 if (errors.otp) setErrors({});
               }}
               onKeyDown={(e) => e.key === "Enter" && handleVerifyCode()}
-              className={`w-full px-4 py-3 text-base rounded-lg border-2 transition-colors bg-white dark:bg-neutral-700 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 text-center tracking-[0.5em] font-mono ${
+              className={`w-full px-4 py-3 text-base rounded-lg border-2 transition-colors bg-white dark:bg-line text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 text-center tracking-[0.5em] font-mono ${
                 errors.otp
                   ? "border-red-500 focus:border-red-500"
-                  : "border-gray-200 dark:border-neutral-600 focus:border-neutral-900 dark:focus:border-neutral-100"
+                  : "border-gray-200 dark:border-line focus:border-neutral-900 dark:focus:border-neutral-100"
               } focus:outline-none`}
             />
             {errors.otp && (

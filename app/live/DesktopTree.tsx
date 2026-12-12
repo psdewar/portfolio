@@ -2,22 +2,17 @@
 
 import { type RefObject } from "react";
 import { LIVE_DESKTOP_FLEX } from "./live-breakpoint";
-import { MenuRailPanel, useRailMenu } from "../components/MenuRail";
 import { LiveClips, type EnergyClipHandlers } from "./LiveClips";
 import { LiveSupportAsk, type LiveSupportAskCore } from "./LiveSupportAsk";
-import { Stage, type StageProps } from "./Stage";
+import { OFFLINE_BAND_FIRST_ROW, OfflinePills, Stage, type StageProps } from "./Stage";
 import { DesktopChatRail } from "./ChatRail";
 import { DESKTOP_STAGE_ASPECT, OFFLINE_STAGE_ASPECT, CLIP_WRAPPER_MIN_PX } from "./useLiveLayout";
-import { MenuBrand } from "./MenuButton";
 import type { UseAdlibSocketResult } from "../hooks/useAdlibSocket";
 
 export function DesktopTree({
   desktopRowRef,
-  railRowCount,
   liveStripColumns,
   liveStripRowPx,
-  railNavRef,
-  railCompact,
   isLive,
   supportAsk,
   isDesktop,
@@ -35,11 +30,8 @@ export function DesktopTree({
   stageProps,
 }: {
   desktopRowRef: RefObject<HTMLDivElement>;
-  railRowCount: number;
   liveStripColumns: number;
   liveStripRowPx: number | null;
-  railNavRef: RefObject<HTMLElement>;
-  railCompact: boolean;
   isLive: boolean;
   supportAsk: LiveSupportAskCore;
   isDesktop: boolean | null;
@@ -56,15 +48,13 @@ export function DesktopTree({
   onOpenSupport: () => void;
   stageProps: Omit<StageProps, "isDesktopStage">;
 }) {
-  const { menuOpen, menuPanelRef, menuControl, closeMenuOnLink } = useRailMenu(desktopRowRef);
-
   const desktopStageBox = (
     <div
       ref={desktopStageSlotRef}
       data-live-stage
       className={`relative shrink-0 overflow-hidden transition-[width,height] motion-reduce:transition-none ${
         !isLive
-          ? `bg-[linear-gradient(#fafafa,#fafafa)] dark:bg-[linear-gradient(#000,#000)] ${docScroll ? "sticky top-0 self-start" : ""}`
+          ? `bg-[linear-gradient(#fafafa,#fafafa)] dark:bg-[linear-gradient(#0F1E33,#0F1E33)] ${docScroll ? "sticky top-[var(--live-hh)] self-start" : ""}`
           : ""
       }`}
       style={{
@@ -77,10 +67,10 @@ export function DesktopTree({
             : { width: "100%", aspectRatio: DESKTOP_STAGE_ASPECT }
           : desktopStageWidthPx != null && desktopStageHeightPx != null
             ? { width: desktopStageWidthPx, height: desktopStageHeightPx }
-            : { height: "100dvh", aspectRatio: OFFLINE_STAGE_ASPECT }),
+            : { height: "calc(100dvh - var(--live-hh))", aspectRatio: OFFLINE_STAGE_ASPECT }),
       }}
     >
-      <Stage {...stageProps} isDesktopStage menuBlock={<MenuBrand {...menuControl} />} />
+      <Stage {...stageProps} isDesktopStage />
     </div>
   );
 
@@ -88,20 +78,9 @@ export function DesktopTree({
     <div
       ref={desktopRowRef}
       className={`hidden ${LIVE_DESKTOP_FLEX} ${
-        docScroll ? "relative min-h-[100dvh]" : "absolute inset-0 z-[2]"
-      } bg-neutral-50 dark:bg-black`}
+        docScroll ? "relative min-h-[calc(100dvh-var(--live-hh))]" : "absolute inset-0 z-[2]"
+      } bg-neutral-50 dark:bg-page`}
     >
-        <MenuRailPanel
-          open={menuOpen}
-          panelRef={menuPanelRef}
-          menuControl={menuControl}
-          onNavClick={closeMenuOnLink}
-          position={docScroll ? "fixed" : "absolute"}
-          railRowCount={railRowCount}
-          railCompact={railCompact}
-          railNavRef={railNavRef}
-        />
-
         {isLive ? (
           <div
             data-live-left-col
@@ -124,7 +103,7 @@ export function DesktopTree({
             {desktopStageBox}
             <div
               data-live-secondary
-              className={`relative z-10 flex min-w-0 flex-1 flex-col bg-neutral-50 dark:bg-black ${
+              className={`relative z-10 flex min-w-0 flex-1 flex-col bg-neutral-50 dark:bg-page ${
                 docScroll ? "" : "h-full overflow-hidden"
               }`}
             >
@@ -132,6 +111,16 @@ export function DesktopTree({
                 {...supportAsk}
                 variant="side"
               />
+              {!stageProps.isSupporter && (
+                <div className={`flex shrink-0 px-4 pt-4 ${OFFLINE_BAND_FIRST_ROW} first:pb-0`}>
+                  <OfflinePills
+                    isSupporter={false}
+                    onOpenSupport={onOpenSupport}
+                    onNotify={() => stageProps.setNotifyPurpose("notify")}
+                    posthog={stageProps.posthog}
+                  />
+                </div>
+              )}
               <div data-live-strip className="relative min-h-0 flex-1" style={{ minHeight: CLIP_WRAPPER_MIN_PX }}>
                 <div className="absolute inset-0 overflow-x-auto">
                   <LiveClips

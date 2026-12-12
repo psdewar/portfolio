@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useVisualViewportHeight } from "../hooks/useVisualViewportHeight";
 import { CLIP_MIN_H } from "../components/EnergyVideos";
-import { navItems } from "../Navbar";
 import { LIVE_DESKTOP_MEDIA_QUERY } from "./live-breakpoint";
 
 export const PHOTO_NAT_W = 3953;
@@ -17,17 +16,21 @@ function computePhotoFit(boxW: number, boxH: number) {
   return Math.min(0, Math.max(boxH - s * PHOTO_NAT_H, raw));
 }
 
-const RAIL_ROW_COMPACT_PX = 52;
-export const RAIL_ROW_COMPACT_HEIGHT_PX = 44;
-export const MENU_PANEL_WIDTH_PX = 288;
+export const MOBILE_STAGE_FLOOR_PX = 260;
+export const MOBILE_BAND_PAD_PX = 16;
+const MOBILE_NAT_VW = (100 * PHOTO_NAT_H) / PHOTO_NAT_W;
+const MOBILE_HAIR_VW = MOBILE_NAT_VW * PHOTO_HAIR_FRAC;
+export const MOBILE_STAGE_NAT_CSS = `${MOBILE_NAT_VW.toFixed(2)}vw`;
+export const MOBILE_PILL_H_CSS = "max(44px, min(48px, calc((100vw - 48px) * 0.15094)))";
+export const MOBILE_BAND_H_CSS = "var(--band-h-full)";
+export const MOBILE_STAGE_H_CSS = `max(${MOBILE_STAGE_FLOOR_PX}px, min(var(--stage-nat), calc(var(--vh100) - var(--live-hh) - var(--band-h))))`;
+export const MOBILE_PHOTO_POSITION_CSS = `50% min(0px, max(calc(var(--stage-h) - var(--stage-nat)), calc(${PHOTO_TARGET_PX}px - ${MOBILE_HAIR_VW.toFixed(2)}vw)))`;
+
 const LIVE_STRIP_HEADING_PX = 56;
 export const LIVE_STRIP_ROW_PX = 56;
 const LIVE_STRIP_PAD_PX = 12;
 const LIVE_STRIP_WIDE_PX = 960;
 const LIVE_STRIP_MAX_SHOWS = 4;
-// Menu rows are the whole site nav; the row for the page you are on is marked, not hidden.
-export const MENU_NAV_ITEMS = navItems;
-export const MENU_ROW_COUNT = MENU_NAV_ITEMS.length;
 const CHAT_RAIL_MIN_PX = 280;
 const RAIL_MAX_PX = 400;
 const RAIL_PCT = 0.24;
@@ -40,7 +43,6 @@ export const DESKTOP_STAGE_ASPECT = 16 / 9;
 export const OFFLINE_STAGE_ASPECT = 4 / 5;
 const OFFLINE_SECONDARY_MIN_PX = 420;
 export const CLIP_WRAPPER_MIN_PX = CLIP_MIN_H + 24;
-const MOBILE_STAGE_MIN_PX = 44;
 const MOBILE_CHAT_PANEL_MIN_PX = 240;
 
 const RAIL_DURATION_MS = 250;
@@ -61,24 +63,6 @@ export function useLiveLayout({
   const vvHeight = useVisualViewportHeight();
 
   const fullBleedDesktop = isDesktop === true;
-
-  const railRowCount = MENU_ROW_COUNT;
-  const railNavRef = useRef<HTMLElement>(null);
-  const [railCompact, setRailCompact] = useState(false);
-  useLayoutEffect(() => {
-    if (!fullBleedDesktop) return;
-    const el = railNavRef.current;
-    if (!el) return;
-    const update = () => {
-      const { height } = el.getBoundingClientRect();
-      if (!height) return;
-      setRailCompact(height / railRowCount < RAIL_ROW_COMPACT_PX);
-    };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [fullBleedDesktop, railRowCount]);
 
   const [reducedMotion, setReducedMotion] = useState(false);
   useEffect(() => {
@@ -144,12 +128,6 @@ export function useLiveLayout({
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["style"] });
     return () => observer.disconnect();
   }, []);
-  const [mobileScheduleIdealPx, setMobileScheduleIdealPx] = useState<number | null>(null);
-  const handleMobileScheduleMeasured = useCallback((px: number) => {
-    const rounded = Math.round(px);
-    setMobileScheduleIdealPx((prev) => (prev === rounded ? prev : rounded));
-  }, []);
-
   useLayoutEffect(() => {
     if (isOgMode) {
       setIsDesktop(true);
@@ -200,11 +178,11 @@ export function useLiveLayout({
   const [viewportHeightPx, setViewportHeightPx] = useState<number | null>(null);
   useLayoutEffect(() => {
     if (!fullBleedDesktop) return;
-    const update = () => setViewportHeightPx(window.innerHeight);
+    const update = () => setViewportHeightPx(window.innerHeight - headerHeightPx);
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, [fullBleedDesktop]);
+  }, [fullBleedDesktop, headerHeightPx]);
 
   const offlineStageHeightPx =
     viewportHeightPx != null && rowWidthPx != null
@@ -233,22 +211,6 @@ export function useLiveLayout({
     : mobileColRect?.height ?? null;
   const mobileLandscape =
     !!mobileColRect && mobileViewportHeightPx != null && mobileColRect.width > mobileViewportHeightPx;
-  const mobileStageFloorPx =
-    mobileLandscape && mobileViewportHeightPx != null ? mobileViewportHeightPx * 0.4 : MOBILE_STAGE_MIN_PX;
-  const mobileScheduleCapPx =
-    mobileViewportHeightPx != null
-      ? Math.min(mobileScheduleIdealPx ?? mobileViewportHeightPx, Math.max(0, mobileViewportHeightPx - mobileStageFloorPx))
-      : mobileScheduleIdealPx;
-  const mobileNaturalStageHeightPx = mobileColRect ? mobileColRect.width * (PHOTO_NAT_H / PHOTO_NAT_W) : null;
-  const mobileStageHeightPx =
-    mobileViewportHeightPx != null && mobileNaturalStageHeightPx != null && mobileScheduleCapPx != null
-      ? Math.ceil(Math.min(mobileNaturalStageHeightPx, Math.max(mobileStageFloorPx, mobileViewportHeightPx - mobileScheduleCapPx)))
-      : null;
-  const mobileStageConstrained =
-    !!mobileStageHeightPx && !!mobileNaturalStageHeightPx && mobileStageHeightPx < mobileNaturalStageHeightPx - 0.5;
-  const mobilePhotoFit =
-    mobileColRect && mobileStageHeightPx ? computePhotoFit(mobileColRect.width, mobileStageHeightPx) : 0;
-
   const mobileStageForChatPx =
     mobileColRect != null
       ? stageAspect >= 1
@@ -266,26 +228,19 @@ export function useLiveLayout({
     fullBleedDesktop,
     vvHeight,
     mobileOfflineScroll,
-    railRowCount,
     liveStripColumns,
     liveStripRowPx,
-    railNavRef,
-    railCompact,
     railMotionStyle,
     desktopRowRef,
     chatCollapsed,
     setChatCollapsed,
     mobileColRef,
-    handleMobileScheduleMeasured,
     desktopStageHeightPx,
     desktopStageWidthPx,
     desktopChatRailVisible,
     desktopLeftColWidthPx,
     desktopPhotoFit,
     mobileLandscape,
-    mobileStageHeightPx,
-    mobileStageConstrained,
-    mobilePhotoFit,
     mobilePanelChat,
   };
 }

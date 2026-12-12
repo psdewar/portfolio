@@ -18,7 +18,7 @@ export const TEE_DEFAULT_SIZE = "M";
 const NAME_TONES = {
   neutral: {
     on: "text-stone-900 dark:text-white",
-    off: "text-stone-400 dark:text-neutral-500",
+    off: "text-stone-400 dark:text-neutral-400",
   },
   ink: { on: "text-[#262b3f]", off: "text-[#262b3f]/50" },
 };
@@ -138,7 +138,7 @@ export function SizeGrid({
               className={`tee-size flex h-12 min-w-0 flex-1 items-center justify-center rounded-btn border text-base font-semibold transition-all lgtall:h-16 lgtall:text-xl ${
                 active
                   ? activeTextClass
-                  : "border-stone-300 text-stone-700 hover:border-stone-900 dark:border-neutral-700 dark:text-neutral-300 dark:hover:border-white"
+                  : "border-stone-300 text-stone-700 hover:border-stone-900 dark:border-line dark:text-neutral-300 dark:hover:border-white"
               }`}
             >
               {s}

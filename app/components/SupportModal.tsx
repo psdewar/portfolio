@@ -105,7 +105,7 @@ export function ModalShell({
     <button
       onClick={onClose}
       aria-label="Close"
-      className="absolute z-20 right-4 top-4 w-11 h-11 rounded-full bg-neutral-200 dark:bg-neutral-800 hover:bg-neutral-300 dark:hover:bg-neutral-700 flex items-center justify-center transition-colors"
+      className="absolute z-20 right-4 top-4 w-11 h-11 rounded-full bg-neutral-200 dark:bg-raised hover:bg-neutral-300 dark:hover:bg-line flex items-center justify-center transition-colors"
     >
       <XIcon className="w-4 h-4 text-neutral-500" weight="bold" />
     </button>
@@ -123,7 +123,7 @@ export function ModalShell({
           role="dialog"
           aria-modal="true"
           aria-label={ariaLabel}
-          className={`t-modal ${tierModal.stageClass} relative w-full max-w-md max-h-full overflow-y-auto overscroll-y-contain rounded-2xl bg-neutral-50 dark:bg-neutral-950 ${panelClassName} shadow-xl`}
+          className={`t-modal ${tierModal.stageClass} relative w-full max-w-md max-h-full overflow-y-auto overscroll-y-contain rounded-2xl bg-neutral-50 dark:bg-surface ${panelClassName} shadow-xl`}
           onClick={(e) => e.stopPropagation()}
         >
           <style>{`body:has([role="dialog"][aria-modal="true"]) button[title="Dev Tools"] { display: none; }`}</style>
@@ -271,7 +271,7 @@ export function MonthlySupporter({
             <button
               type="button"
               onClick={onToggleDetails}
-              className="-mx-[var(--tp-x,1.5rem)] w-[calc(100%+2*var(--tp-x,1.5rem))] px-[var(--tp-x,1.5rem)] py-2 -my-2 flex items-center justify-between gap-3 text-left transition-colors hover:bg-neutral-200/50 dark:hover:bg-neutral-800/40 active:bg-neutral-200/50 dark:active:bg-neutral-800/40 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
+              className="-mx-[var(--tp-x,1.5rem)] w-[calc(100%+2*var(--tp-x,1.5rem))] px-[var(--tp-x,1.5rem)] py-2 -my-2 flex items-center justify-between gap-3 text-left transition-colors hover:bg-neutral-200/50 dark:hover:bg-raised/40 active:bg-neutral-200/50 dark:active:bg-raised/40 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900 dark:focus-visible:outline-white"
             >
               <span className="flex flex-col">
                 <span className="font-bebas text-neutral-900 dark:text-white text-3xl">
@@ -347,8 +347,8 @@ interface ToneClasses {
 
 const TIER_TONES: Record<TierTone, ToneClasses> = {
   neutral: {
-    panel: "bg-neutral-100 dark:bg-neutral-900",
-    group: "border-neutral-200 dark:border-neutral-800",
+    panel: "bg-neutral-100 dark:bg-surface",
+    group: "border-neutral-200 dark:border-line",
     rowIdle:
       "bg-neutral-900/[0.03] hover:bg-neutral-900/[0.05] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]",
     rowSelected: "bg-neutral-900/[0.07] dark:bg-white/[0.14]",
@@ -357,16 +357,16 @@ const TIER_TONES: Record<TierTone, ToneClasses> = {
       "bg-neutral-900/[0.03] hover:bg-neutral-900/[0.05] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]",
     togglePlaying: "bg-neutral-900/[0.03] dark:bg-white/[0.06]",
     previewBar:
-      "bg-neutral-100/80 dark:bg-neutral-900/80 hover:bg-neutral-200/50 dark:hover:bg-neutral-800/40 active:bg-neutral-200/50 dark:active:bg-neutral-800/40",
+      "bg-neutral-100/80 dark:bg-surface/80 hover:bg-neutral-200/50 dark:hover:bg-raised/40 active:bg-neutral-200/50 dark:active:bg-raised/40",
     card: GRADIENT_CTA_OVERRIDE,
     ink: "text-neutral-900 dark:text-white",
     muted: "text-neutral-600 dark:text-neutral-300",
     accent: "",
     checkInk: "white",
     soulHint: "rounded-md bg-pink-500/15 py-0.5 text-pink-600 dark:text-pink-300 min-w-0 px-2",
-    soulInput: "border-neutral-300 dark:border-neutral-600 focus:border-neutral-900 dark:focus:border-white",
+    soulInput: "border-neutral-300 dark:border-line focus:border-neutral-900 dark:focus:border-white",
     toggleOn: "bg-orange-500",
-    toggleOff: "bg-neutral-300 dark:bg-neutral-700",
+    toggleOff: "bg-neutral-300 dark:bg-line",
     toggleKnob: "text-orange-500",
     free: "rounded-md bg-green-500/15 font-normal whitespace-nowrap text-green-700 dark:text-green-400 px-2 py-0.5",
     progress: "bg-gradient-to-r from-orange-400 to-pink-500",

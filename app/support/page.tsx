@@ -70,11 +70,13 @@ export default async function SupportPage({
   )?.show;
 
   return (
-    <div className="bg-neutral-50 dark:bg-gray-900">
+    <div className="bg-white dark:bg-page">
       <SupporterSection
         upcomingShows={upcomingShows}
         pastShows={pastShows}
         og={og}
+        concertCount={concertCount}
+        cityCount={cityCount}
         storyParagraphs={paragraphs}
         sponsorHref={sponsorHref}
         ask={

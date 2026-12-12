@@ -35,7 +35,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react";
 import { LEG_INTRO_VIDEOS, rowClipFor } from "../lib/videos.config";
 import { Tile } from "../components/VideoRow";
 import StatusShield from "../components/StatusShield";
-import BrandWordmark from "../components/BrandWordmark";
+import { InlineNavbar } from "../Navbar";
 import { ExpenseHead,
   displayLabel, ExpenseTotal, fundVenmoNote, flightByLabel, lineNote, money, sumLines } from "./TripExpenses";
 
@@ -559,7 +559,12 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .site-foot-inner { max-width: 780px; margin: 0 auto; padding: 20px 16px 0; }
 @media (min-width: 640px) { .site-foot-inner { padding: 20px 40px 0; } }
 .site-foot-row { display: flex; flex-direction: column; gap: 16px; }
-.site-foot .bf-brand { color: var(--paper); align-self: flex-start; }
+.site-foot [data-nav-placement="inline"] { color: var(--paper); }
+.site-foot [data-nav-placement="inline"] :is(a, button) { color: var(--paper); background: transparent; }
+.site-foot [data-nav-placement="inline"] a:not([aria-current]) { opacity: 0.72; }
+.site-foot [data-nav-placement="inline"] a:not([aria-current]):is(:hover, :focus-visible), .site-foot [data-nav-placement="inline"] a[href="/"] { opacity: 1; }
+.site-foot [data-nav-placement="inline"] a[aria-current]:not(.relative) { background: var(--surface-2); }
+.site-foot [data-nav-placement="inline"] a[aria-current] svg { color: var(--row); }
 .site-foot .soc .soc-btn { color: var(--paper); background: var(--surface); border-color: var(--rule-strong); }
 @media (prefers-color-scheme: light) { .site-foot .soc .soc-btn { color: #262b3f; background: #fff; border-color: rgba(38,43,63,0.16); } }
 .bf-h1 {
@@ -992,9 +997,7 @@ button.stat-body:focus-visible { outline: 2px solid var(--gold); outline-offset:
         <footer className="site-foot">
           <div className="site-foot-inner">
             <div className="site-foot-row">
-              <a href="/" className="bf-brand group">
-                <BrandWordmark />
-              </a>
+              <InlineNavbar />
               <SocialButtons
                 showAppleMusic
                 onTap={(platform) => posthog.capture("fund_social_tap", { trip: leg.slug, platform })}

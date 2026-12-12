@@ -13,7 +13,7 @@ export function ProgressBar({
 
   return (
     <div className="w-full">
-      <div className="relative h-2 w-full rounded-full bg-gray-200 dark:bg-gray-700">
+      <div className="relative h-2 w-full rounded-full bg-gray-200 dark:bg-line">
         <div
           className="h-2 rounded-full bg-green-600 dark:bg-green-400"
           style={{ width: `${displayPct}%` }}

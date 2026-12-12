@@ -5,7 +5,7 @@
   --layer-sticky: 5;
   --ring: var(--paper);
   --sub: rgba(38,43,63,0.62);
-  --press: color-mix(in srgb, #262b3f 7%, #eef0f3);
+  --press: #e0e2e6;
   --ink: #262b3f;
   --mustard: #d4a553;
   --venmo: #008cff;
@@ -25,7 +25,7 @@
   --th: round(down, calc(40 * var(--u)), 1px);
   --gap: calc(12 * var(--u));
   --th-glyph: calc(var(--th) * 0.55);
-  --tile: color-mix(in srgb, #262b3f 7%, #eef0f3);
+  --tile: #e0e2e6;
   --ck-icon: clamp(20px, calc(20px + (var(--vw) - 320px) * 0.05), 26px);
   --road-x: calc(var(--gut) + var(--th) / 2 - 1px);
   --road-gap: 6px;

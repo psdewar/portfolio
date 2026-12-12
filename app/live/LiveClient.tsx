@@ -28,7 +28,6 @@ const WHEP_URL = process.env.NEXT_PUBLIC_WHEP_URL || "/live/whep";
 const HLS_URL = process.env.NEXT_PUBLIC_HLS_URL || "https://stream.peytspencer.com/live_aac/index.m3u8";
 
 export default function LiveClient({
-  pastShows,
   initialStatus,
   nextStream,
   upcomingShows,
@@ -37,7 +36,6 @@ export default function LiveClient({
   tripLeg,
   path = "live",
 }: {
-  pastShows: TimelineEvent[];
   initialStatus: LiveStatus;
   nextStream: string | null;
   upcomingShows: TimelineEvent[];
@@ -120,29 +118,21 @@ export default function LiveClient({
 
   const {
     isDesktop,
-    fullBleedDesktop,
     vvHeight,
     mobileOfflineScroll,
-    railRowCount,
     liveStripColumns,
     liveStripRowPx,
-    railNavRef,
-    railCompact,
     railMotionStyle,
     desktopRowRef,
     chatCollapsed,
     setChatCollapsed,
     mobileColRef,
-    handleMobileScheduleMeasured,
     desktopStageHeightPx,
     desktopStageWidthPx,
     desktopChatRailVisible,
     desktopLeftColWidthPx,
     desktopPhotoFit,
     mobileLandscape,
-    mobileStageHeightPx,
-    mobileStageConstrained,
-    mobilePhotoFit,
     mobilePanelChat,
   } = useLiveLayout({ isOgMode, isLive, stageAspect, liveStripShowCount: upcomingShows.length });
 
@@ -275,7 +265,6 @@ export default function LiveClient({
 
   const supportAsk: LiveSupportAskCore = {
     upcomingShows,
-    pastShows,
     onOpenSupport,
     place: tripPlace,
   };
@@ -298,37 +287,33 @@ export default function LiveClient({
     posthog,
     nextStream,
     desktopPhotoFit,
-    mobilePhotoFit,
-    mobileStageConstrained,
   };
 
-  const clearsHeader = !isOgMode && !fullBleedDesktop;
+  const clearsHeader = !isOgMode;
   const desktopDocScroll = isDesktop === true && !isLive && !isOgMode;
   return (
     <div
       className={
         mobileOfflineScroll || desktopDocScroll
-          ? "relative bg-neutral-50 dark:bg-black text-neutral-900 dark:text-white"
-          : `fixed inset-x-0 bottom-0 bg-neutral-50 dark:bg-black text-neutral-900 dark:text-white overflow-hidden ${
+          ? "live-color-flags relative bg-neutral-50 dark:bg-page text-neutral-900 dark:text-white"
+          : `live-color-flags fixed inset-x-0 bottom-0 bg-neutral-50 dark:bg-surface text-neutral-900 dark:text-white overflow-hidden ${
               clearsHeader ? "" : "top-0"
             }`
       }
       style={
         desktopDocScroll
-          ? { minHeight: "100dvh" }
+          ? { minHeight: "calc(100dvh - var(--live-hh))" }
           : mobileOfflineScroll
           ? {
               minHeight:
                 vvHeight != null
-                  ? `calc(${vvHeight}px - var(--header-h, 56px))`
-                  : "calc(100dvh - var(--header-h, 56px))",
+                  ? `calc(${vvHeight}px - var(--live-hh))`
+                  : "calc(100dvh - var(--live-hh))",
             }
           : {
-              ...(clearsHeader ? { top: "var(--header-h, 56px)" } : {}),
-              ...(fullBleedDesktop
-                ? { height: "100dvh" }
-                : !isOgMode && vvHeight != null
-                  ? { height: `calc(${vvHeight}px - var(--header-h, 56px))` }
+              ...(clearsHeader ? { top: "var(--live-hh)" } : {}),
+              ...(!isOgMode && vvHeight != null
+                  ? { height: `calc(${vvHeight}px - var(--live-hh))` }
                   : {}),
             }
       }
@@ -354,11 +339,8 @@ export default function LiveClient({
 
       <DesktopTree
         desktopRowRef={desktopRowRef}
-        railRowCount={railRowCount}
         liveStripColumns={liveStripColumns}
         liveStripRowPx={liveStripRowPx}
-        railNavRef={railNavRef}
-        railCompact={railCompact}
         isLive={isLive}
         supportAsk={supportAsk}
         isDesktop={isDesktop}
@@ -383,12 +365,10 @@ export default function LiveClient({
         isOgMode={isOgMode}
         isDesktop={isDesktop}
         mobileOfflineScroll={mobileOfflineScroll}
-        mobileStageHeightPx={mobileStageHeightPx}
         mobileLandscape={mobileLandscape}
         mobilePanelChat={mobilePanelChat}
         stageAspect={stageAspect}
         supportAsk={supportAsk}
-        handleMobileScheduleMeasured={handleMobileScheduleMeasured}
         energyClip={energyClip}
         adlib={adlib}
         stageProps={stageProps}

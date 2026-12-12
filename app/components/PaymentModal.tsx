@@ -36,7 +36,7 @@ export default function PaymentModal({
       onClose={onClose}
       label="Payment options"
       wrapClass="fixed inset-0 flex items-end justify-center bg-black/65 backdrop-blur-sm sm:items-center sm:p-4"
-      cardClass="animate-slide-up-fade max-h-[92vh] w-full max-w-md overflow-y-auto bg-white shadow-2xl dark:bg-neutral-900"
+      cardClass="animate-slide-up-fade max-h-[92vh] w-full max-w-md overflow-y-auto bg-white shadow-2xl dark:bg-surface"
     >
       <div className="px-6 pt-5">
         <div className="flex items-start justify-between gap-3">
@@ -51,7 +51,7 @@ export default function PaymentModal({
                 {labelParts[0] ?? "Payment"}
               </span>
               {labelParts.length > 1 && (
-                <span className="truncate text-sm text-neutral-400 dark:text-neutral-500">
+                <span className="truncate text-sm text-neutral-400 dark:text-neutral-400">
                   {labelParts.slice(1).join(" · ")}
                 </span>
               )}
@@ -66,7 +66,7 @@ export default function PaymentModal({
           </button>
         </div>
       </div>
-      <div className="mt-4 border-t-2 border-dashed border-neutral-300 dark:border-neutral-700" />
+      <div className="mt-4 border-t-2 border-dashed border-neutral-300 dark:border-line" />
       <div className="px-6 pb-5 pt-4">
         {hint && (
           <p className="mb-4 text-sm text-neutral-500 dark:text-neutral-400">
@@ -75,7 +75,7 @@ export default function PaymentModal({
         )}
         {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
         <PaymentOptions venmoUrl={venmoUrl} onCard={onCard} zelle={zelle} />
-        <p className="mt-1 text-center text-[11px] uppercase tracking-[0.2em] text-neutral-400 dark:text-neutral-500">
+        <p className="mt-1 text-center text-[11px] uppercase tracking-[0.2em] text-neutral-400 dark:text-neutral-400">
           Thank you for supporting independent music
         </p>
       </div>

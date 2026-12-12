@@ -23,7 +23,8 @@
 .og-mode .support-cta-bg {
   background: rgba(255, 255, 255, 0.2) !important;
 }
-.og-mode .support-cta-flag {
+.og-mode .support-cta-flag,
+.live-color-flags .support-cta-flag {
   filter: grayscale(0) !important;
   opacity: 1 !important;
 }
@@ -315,6 +316,15 @@
 }
 
 :root {
+  --live-hh: var(--header-h, 65px);
+}
+@media (min-width: 768px) {
+  :root {
+    --live-hh: var(--header-h, 56px);
+  }
+}
+
+:root {
   --tour-geo-fill: rgb(229 231 235);
   --tour-geo-stroke: rgb(209 213 219);
   --sh-class: #2d5e9d;
@@ -336,8 +346,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tour-geo-fill: rgb(38 38 38);
-    --tour-geo-stroke: rgb(64 64 64);
+    --tour-geo-fill: #172A45;
+    --tour-geo-stroke: #2C4568;
     --sh-class: #4c97f8;
     --sh-identifier: white;
     --sh-keyword: #f47067;
@@ -367,7 +377,7 @@
 }
 
 .prose .anchor:after {
-  @apply text-neutral-300 dark:text-neutral-700;
+  @apply text-neutral-300 dark:text-neutral-400;
   content: "#";
 }
 
@@ -376,7 +386,7 @@
 }
 
 .prose pre {
-  @apply bg-neutral-50 dark:bg-neutral-900 rounded-lg overflow-x-auto border border-neutral-200 dark:border-neutral-900;
+  @apply bg-neutral-50 dark:bg-surface rounded-lg overflow-x-auto border border-neutral-200 dark:border-surface;
 }
 
 .prose code {
@@ -991,13 +1001,14 @@ input[type="email"] {
   --rsvp-row-press-text: var(--rsvp-ink);
   background: var(--z-page);
 }
+html:has(.rsvp-root) { --nav-bg: #f7f4ec; }
 .rsvp-root .rsvp-grain { background: var(--rsvp-ink); opacity: 0.1; }
 .rsvp-root .rsvp-hair { display: block; background: var(--rsvp-gold); }
 @media (prefers-color-scheme: dark) {
   html:not([data-scheme="light"]) .rsvp-root {
     --z-fg: #fff; --z-fg2: rgba(255,255,255,.8); --z-fg3: rgba(255,255,255,.7); --z-ico: rgba(255,255,255,.8);
     --z-bd: rgba(255,255,255,.4); --z-pill: rgba(255,255,255,.15); --z-pill-h: rgba(255,255,255,.25);
-    --z-pillfg: #fff; --z-pillbd: transparent; --z-page: #111827;
+    --z-pillfg: #fff; --z-pillbd: transparent; --z-page: #0F1E33;
     --rsvp-row-hover: color-mix(in srgb, #fff 6%, transparent); --rsvp-row-press: color-mix(in srgb, #fff 12%, transparent); --rsvp-row-press-text: #fff;
   }
   html:not([data-scheme="light"]) .rsvp-root .rsvp-grain { display: none; }
@@ -1005,7 +1016,7 @@ input[type="email"] {
 html[data-scheme="dark"] .rsvp-root {
   --z-fg: #fff; --z-fg2: rgba(255,255,255,.8); --z-fg3: rgba(255,255,255,.7); --z-ico: rgba(255,255,255,.8);
   --z-bd: rgba(255,255,255,.4); --z-pill: rgba(255,255,255,.15); --z-pill-h: rgba(255,255,255,.25);
-  --z-pillfg: #fff; --z-pillbd: transparent; --z-page: #111827;
+  --z-pillfg: #fff; --z-pillbd: transparent; --z-page: #0F1E33;
   --rsvp-row-hover: color-mix(in srgb, #fff 6%, transparent); --rsvp-row-press: color-mix(in srgb, #fff 12%, transparent); --rsvp-row-press-text: #fff;
 }
 html[data-scheme="dark"] .rsvp-root .rsvp-grain { display: none; }

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useContext, useEffect, useRef, useState } from "react";
 import { useSearchParams, usePathname, useRouter } from "next/navigation";
 import { PostHogProvider } from "./components/PostHogProvider";
 import { AudioProvider } from "./contexts/AudioContext";
@@ -16,9 +16,9 @@ import { TRACK_DATA } from "./data/tracks";
 import { isSupporterTrack } from "./data/supporter-config";
 import { useSupporterStatus } from "./hooks/useSupporterStatus";
 import SingleOverlay from "./components/SingleOverlay";
-import { SiteRail } from "./components/SiteRail";
-import { hasSiteRail, hidesDesktopHeader, isFundPath, isSignPath } from "./lib/route-checks";
-import { LIVE_DESKTOP_HIDDEN } from "./live/live-breakpoint";
+import { isLivePath, isSignPath, isStandalonePath } from "./lib/route-checks";
+import type { NavPlacement } from "./Navbar";
+import { InlineNavContext, UpcomingShowsContext } from "./lib/site-nav";
 
 const RELOAD_KEY = "chunk-reloaded";
 function withChunkRecovery<T>(load: () => Promise<T>): () => Promise<T> {
@@ -38,21 +38,35 @@ function withChunkRecovery<T>(load: () => Promise<T>): () => Promise<T> {
     );
 }
 
-function NavbarPlaceholder() {
-  const pathname = usePathname() ?? "/";
-  if (isFundPath(pathname) || isSignPath(pathname)) return null;
+const PLACEHOLDER_CLASS: Record<"top" | "bottom", string> = {
+  top: "md:h-14",
+  bottom: "mt-auto md:h-[72px]",
+};
+
+function NavbarPlaceholder({ placement }: { placement: "top" | "bottom" }) {
   return (
     <div
       aria-hidden
-      className={`w-full h-[65px] shrink-0 ${hasSiteRail(pathname) ? "hidden" : hidesDesktopHeader(pathname) ? LIVE_DESKTOP_HIDDEN : ""}`}
+      className={`w-full h-[65px] shrink-0 ${PLACEHOLDER_CLASS[placement]}`}
     />
   );
 }
 
-const Navbar = dynamic(
+const NavbarTop = dynamic(
   withChunkRecovery(() => import("./Navbar").then((mod) => mod.Navbar)),
-  { ssr: false, loading: () => <NavbarPlaceholder /> },
+  { ssr: false, loading: () => <NavbarPlaceholder placement="top" /> },
 );
+const NavbarBottom = dynamic(
+  withChunkRecovery(() => import("./Navbar").then((mod) => mod.Navbar)),
+  { ssr: false, loading: () => <NavbarPlaceholder placement="bottom" /> },
+);
+
+function SiteNav({ placement }: { placement: NavPlacement | "none" }) {
+  const hasUpcomingShows = useContext(UpcomingShowsContext);
+  const { active: inlineNav } = useContext(InlineNavContext);
+  if (placement === "none" || (placement === "bottom" && inlineNav)) return null;
+  return placement === "bottom" ? <NavbarBottom placement="bottom" hasUpcomingShows={hasUpcomingShows} /> : <NavbarTop placement="top" hasUpcomingShows={hasUpcomingShows} />;
+}
 const GlobalAudioPlayer = dynamic(
   withChunkRecovery(() =>
     import("./components/GlobalAudioPlayer").then((mod) => mod.GlobalAudioPlayer),
@@ -178,17 +192,20 @@ type SiteShellProps = {
   showFooter?: boolean;
   bare?: boolean;
   clearPlayer?: boolean;
+  placement?: NavPlacement | "none";
 };
 
-function SiteShell({ children, mainClassName, showFooter, bare, clearPlayer }: SiteShellProps) {
+function SiteShell({ children, mainClassName, showFooter, bare, clearPlayer, placement = "top" }: SiteShellProps) {
   const base = mainClassName ?? "flex-auto min-w-0 flex flex-col";
+  const nav = <SiteNav placement={placement} />;
+  const atTop = placement === "top";
 
   if (bare) {
     return (
       <>
-        <Navbar />
-        <SiteRail />
+        {atTop && nav}
         <Suspense>{children}</Suspense>
+        {!atTop && nav}
         <GlobalAudioPlayer />
         <SiteTools />
       </>
@@ -196,11 +213,11 @@ function SiteShell({ children, mainClassName, showFooter, bare, clearPlayer }: S
   }
   return (
     <>
-      <Navbar />
-      <SiteRail />
+      {atTop && nav}
       <main className={base} style={clearPlayer ? { paddingBottom: "var(--player-h, 0px)" } : undefined}>
         <Suspense>{children}</Suspense>
       </main>
+      {!atTop && nav}
       {showFooter && <Footer />}
       <GlobalAudioPlayer />
       <SiteTools />
@@ -223,7 +240,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isHomePage || pathname === "/moments" || pathname === "/ftgu") {
+  if (isHomePage) {
     return (
       <>
         <div className="h-[100dvh] overflow-hidden">
@@ -234,12 +251,27 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (pathname === "/moments" || pathname === "/ftgu") {
+    return (
+      <>
+        <div className="h-[100dvh] overflow-hidden">
+          <Suspense>{children}</Suspense>
+        </div>
+        <SiteNav placement="bottom" />
+        <SiteTools />
+      </>
+    );
+  }
+
+  const isStandalone = isStandalonePath(pathname ?? "/") || TRACK_DATA.some((t) => `/${t.id}` === pathname);
+
   if (pathname === "/book" || pathname?.startsWith("/book/")) {
     return (
       <>
         <main className="flex-auto min-w-0 flex flex-col">
           <Suspense>{children}</Suspense>
         </main>
+        <SiteNav placement="bottom" />
         <GlobalAudioPlayer />
         <SiteTools />
       </>
@@ -247,7 +279,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
   }
 
   if (isSignPath(pathname)) {
-    return <SiteShell bare>{children}</SiteShell>;
+    return <SiteShell bare placement="bottom">{children}</SiteShell>;
   }
 
   if (pathname === "/support") {
@@ -258,15 +290,18 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
     return <SiteShell clearPlayer mainClassName="flex-auto min-w-0 flex flex-col bg-neutral-900">{children}</SiteShell>;
   }
 
-  if (pathname === "/live") {
+  if (isLivePath(pathname ?? "")) {
     return <SiteShell>{children}</SiteShell>;
   }
 
-  return <SiteShell showFooter>{children}</SiteShell>;
+  return <SiteShell showFooter placement={pathname?.startsWith("/checkin") ? "none" : isStandalone ? "bottom" : "top"}>{children}</SiteShell>;
 }
 
-export function ClientLayout({ children }: { children: React.ReactNode }) {
+export function ClientLayout({ children, hasUpcomingShows }: { children: React.ReactNode; hasUpcomingShows: boolean }) {
+  const [inlineNav, setInlineNav] = useState(false);
   return (
+    <UpcomingShowsContext.Provider value={hasUpcomingShows}>
+    <InlineNavContext.Provider value={{ active: inlineNav, claim: setInlineNav }}>
     <PostHogProvider>
       <DevToolsProvider>
         <AudioProvider>
@@ -281,5 +316,7 @@ export function ClientLayout({ children }: { children: React.ReactNode }) {
         </AudioProvider>
       </DevToolsProvider>
     </PostHogProvider>
+    </InlineNavContext.Provider>
+    </UpcomingShowsContext.Provider>
   );
 }

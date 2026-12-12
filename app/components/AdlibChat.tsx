@@ -169,7 +169,7 @@ export function AdlibChat({
 
   return (
     <div
-      className="relative flex h-full min-h-0 flex-col bg-neutral-100 dark:bg-neutral-900"
+      className="relative flex h-full min-h-0 flex-col bg-neutral-100 dark:bg-surface"
     >
       <style>{`.chat-row-time { transform: translateY(-1px); }`}</style>
       <div
@@ -182,13 +182,13 @@ export function AdlibChat({
             {Array.from({ length: SKELETON_ROWS }).map((_, i) => (
               <div
                 key={i}
-                className="h-4 animate-pulse rounded bg-neutral-200 dark:bg-neutral-800"
+                className="h-4 animate-pulse rounded bg-neutral-200 dark:bg-raised"
                 style={{ width: `${55 + ((i * 13) % 40)}%` }}
               />
             ))}
           </div>
         ) : messages.length === 0 ? (
-          <p className="flex-1 flex items-center justify-center text-center text-sm text-neutral-400 dark:text-neutral-600">
+          <p className="flex-1 flex items-center justify-center text-center text-sm text-neutral-400 dark:text-neutral-400">
             No messages yet.
           </p>
         ) : (
@@ -225,10 +225,10 @@ export function AdlibChat({
       {reactionsBar && <div className="shrink-0 px-2 pt-1">{reactionsBar}</div>}
 
       <div
-        className={`shrink-0 p-2 ${reactionsBar ? "" : "border-t border-neutral-200 dark:border-neutral-800"}`}
+        className={`shrink-0 p-2 ${reactionsBar ? "" : "border-t border-neutral-200 dark:border-line"}`}
       >
         {authState === "loading" ? (
-          <div className="h-9 animate-pulse rounded-lg bg-neutral-200 dark:bg-neutral-800" />
+          <div className="h-9 animate-pulse rounded-lg bg-neutral-200 dark:bg-raised" />
         ) : (
           <form onSubmit={submit} className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
@@ -239,7 +239,7 @@ export function AdlibChat({
                 aria-label="Send a message"
                 placeholder="Send a message"
                 maxLength={ADLIB_MESSAGE_MAX_LENGTH}
-                className="min-w-0 flex-1 rounded-full bg-white px-4 py-2 text-[16px] text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:bg-neutral-800 dark:text-white dark:placeholder:text-neutral-500 dark:focus:ring-neutral-600"
+                className="min-w-0 flex-1 rounded-full bg-white px-4 py-2 text-[16px] text-neutral-900 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-400 dark:bg-raised dark:text-white dark:placeholder:text-neutral-400 dark:focus:ring-line"
               />
               <button
                 type="submit"
@@ -256,7 +256,7 @@ export function AdlibChat({
                 {error ? adlibErrorText(error) : ""}
               </p>
               {nearLimit && (
-                <p className="text-xs tabular-nums text-neutral-400 dark:text-neutral-500">
+                <p className="text-xs tabular-nums text-neutral-400 dark:text-neutral-400">
                   {draft.length}/{ADLIB_MESSAGE_MAX_LENGTH}
                 </p>
               )}
@@ -305,7 +305,7 @@ function ChatRow({
     >
       <span className="min-w-0 flex-1 break-words">
         <span
-          className="chat-row-time mr-1 text-[11px] leading-snug tabular-nums text-neutral-400 dark:text-neutral-500"
+          className="chat-row-time mr-1 text-[11px] leading-snug tabular-nums text-neutral-400 dark:text-neutral-400"
           title={new Date(message.ts).toLocaleString()}
           suppressHydrationWarning
         >
@@ -340,14 +340,14 @@ function ChatRow({
           <button
             onClick={onHide}
             aria-label="Hide message"
-            className="rounded p-1 -my-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 dark:hover:bg-neutral-700 dark:hover:text-neutral-200"
+            className="rounded p-1 -my-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 dark:hover:bg-line dark:hover:text-neutral-200"
           >
             <EyeSlashIcon size={14} />
           </button>
           <button
             onClick={onMute}
             aria-label="Mute user"
-            className="rounded p-1 -my-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 dark:hover:bg-neutral-700 dark:hover:text-neutral-200"
+            className="rounded p-1 -my-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 dark:hover:bg-line dark:hover:text-neutral-200"
           >
             <SpeakerSlashIcon size={14} />
           </button>

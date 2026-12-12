@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { PaperPlaneRightIcon } from "@phosphor-icons/react";
 import { nameColorClass, displayName, SourceLabel } from "./AdlibChat";
 import { AdlibReactionButtons } from "./AdlibReactions";
-import { FundPill } from "./FundPill";
+import { SupportPill } from "./SupportPill";
 import { ADLIB_MESSAGE_MAX_LENGTH, adlibErrorText } from "../lib/adlib";
 import type { UseAdlibSocketResult } from "../hooks/useAdlibSocket";
 
@@ -84,7 +84,7 @@ export function AdlibChatOverlay({
           <AdlibReactionButtons
             onReact={socket.react}
             variant="overlay"
-            action={<FundPill onClick={onOpenSupport} tone="overlay" />}
+            action={<SupportPill variant="overlay" onClick={onOpenSupport} />}
           />
         </div>
       </form>

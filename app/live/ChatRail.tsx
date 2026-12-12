@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { AdlibChat } from "../components/AdlibChat";
-import { FundPill } from "../components/FundPill";
+import { SupportPill } from "../components/SupportPill";
 import { AdlibReactionButtons } from "../components/AdlibReactions";
 import type { UseAdlibSocketResult } from "../hooks/useAdlibSocket";
 import { chatToggleIcon } from "./Stage";
@@ -23,7 +23,7 @@ export function DesktopChatRail({
   return (
     <div
       data-live-rail
-      className="relative z-10 shrink-0 h-full bg-neutral-100 dark:bg-neutral-900 flex flex-col overflow-hidden shadow-[-16px_0_24px_-6px_rgba(0,0,0,0.18)] dark:shadow-[-16px_0_24px_-6px_rgba(0,0,0,0.55)]"
+      className="relative z-10 shrink-0 h-full bg-neutral-100 dark:bg-surface flex flex-col overflow-hidden shadow-[-16px_0_24px_-6px_rgba(0,0,0,0.18)] dark:shadow-[-16px_0_24px_-6px_rgba(0,0,0,0.55)]"
       style={{ width: RAIL_WIDTH_CSS }}
     >
       <div className="shrink-0 h-11 flex items-center px-1">
@@ -49,7 +49,7 @@ export function DesktopChatRail({
           <AdlibReactionButtons
             onReact={adlib.react}
             variant="panel"
-            action={<FundPill onClick={onOpenSupport} />}
+            action={<SupportPill onClick={onOpenSupport} />}
           />
         }
       />

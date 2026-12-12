@@ -86,7 +86,7 @@ export function ShopContent({
   if (section === "media") {
     return (
       <div
-        className={`relative aspect-square w-full overflow-hidden bg-white ${stacked ? "" : "lg:aspect-auto lg:h-full lg:min-h-60 lg:rounded-2xl lg:border lg:border-neutral-200 dark:lg:border-neutral-700"}`}
+        className={`relative aspect-square w-full overflow-hidden bg-white ${stacked ? "" : "lg:aspect-auto lg:h-full lg:min-h-60 lg:rounded-2xl lg:border lg:border-neutral-200 dark:lg:border-line"}`}
       >
         {COLORS.map((c) => {
           const active = c.id === colorId;
@@ -142,7 +142,7 @@ export function ShopContent({
         )}
         <div
           ref={footerRef}
-          className="fixed inset-x-0 z-30 bg-white/95 px-4 pb-3 pt-3 backdrop-blur dark:bg-gray-900/95 sm:px-6 lg:static lg:z-auto lg:flex lg:flex-col lg:gap-6 lg:bg-transparent lg:p-0 lg:backdrop-blur-0"
+          className="fixed inset-x-0 z-30 bg-white/95 px-4 pb-3 pt-3 backdrop-blur dark:bg-page dark:lg:bg-transparent sm:px-6 lg:static lg:z-auto lg:flex lg:flex-col lg:gap-6 lg:bg-transparent lg:p-0 lg:backdrop-blur-0"
           style={{ bottom: "var(--player-h, 0px)" }}
         >
           <div className="lg:flex lg:flex-col lg:gap-6">
@@ -172,13 +172,13 @@ export function ShopContent({
             />
           </div>
           {!size && (
-            <p className="mt-2 text-center text-sm text-stone-500 dark:text-neutral-500">
+            <p className="mt-2 text-center text-sm text-stone-500 dark:text-neutral-400">
               Select a size first
             </p>
           )}
           {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
         </div>
-        <ul className="mt-4 lg:mt-0 space-y-1 text-[10px] uppercase tracking-[0.14em] text-stone-500 dark:text-neutral-500 lgtall:mt-0 lgtall:space-y-1.5 lgtall:text-xs">
+        <ul className="mt-4 lg:mt-0 space-y-1 text-[10px] uppercase tracking-[0.14em] text-stone-500 dark:text-neutral-400 lgtall:mt-0 lgtall:space-y-1.5 lgtall:text-xs">
           {FINE_PRINT.map((item) => (
             <li key={item} className="flex items-start gap-2">
               <span

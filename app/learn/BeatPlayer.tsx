@@ -130,7 +130,7 @@ export default function BeatPlayer() {
               aria-pressed={on}
               aria-label={`${on ? "Pause" : "Play"} ${b.title}, ${b.year}`}
               onClick={() => toggle(i)}
-              className="relative z-10 h-[44px] min-h-[44px] w-[88px] flex-none rounded-full border border-neutral-500 bg-white font-semibold leading-none text-black focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-black dark:border-neutral-400 dark:bg-gray-900 dark:text-white dark:focus-visible:outline-white"
+              className="relative z-10 h-[44px] min-h-[44px] w-[88px] flex-none rounded-full border border-neutral-500 bg-white font-semibold leading-none text-black focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-black dark:border-neutral-400 dark:bg-surface dark:text-white dark:focus-visible:outline-white"
             >
               {label}
               <span
@@ -150,7 +150,7 @@ export default function BeatPlayer() {
             {i < BEATS.length - 1 && (
               <span
                 aria-hidden
-                className="pointer-events-none absolute left-[108px] top-[44px] h-[calc(100%-24px)] w-px bg-neutral-300 dark:bg-neutral-700"
+                className="pointer-events-none absolute left-[108px] top-[44px] h-[calc(100%-24px)] w-px bg-neutral-300 dark:bg-line"
               >
                 <span
                   className="absolute inset-0 origin-top bg-black dark:bg-white"

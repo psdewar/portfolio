@@ -87,7 +87,7 @@ export function createAutocomplete(
 
   const list = document.createElement("ul");
   list.className =
-    "absolute z-50 left-0 right-0 top-full mt-1 max-h-52 overflow-y-auto bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg shadow-lg py-1 hidden [input:disabled~&]:hidden";
+    "absolute z-50 left-0 right-0 top-full mt-1 max-h-52 overflow-y-auto bg-white dark:bg-surface border border-neutral-200 dark:border-line rounded-lg shadow-lg py-1 hidden [input:disabled~&]:hidden";
 
   wrapper.appendChild(input);
   wrapper.appendChild(list);
@@ -117,7 +117,7 @@ export function createAutocomplete(
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className =
-        "w-full text-left px-3 py-2 text-sm hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors text-neutral-700 dark:text-neutral-300";
+        "w-full text-left px-3 py-2 text-sm hover:bg-neutral-100 dark:hover:bg-raised transition-colors text-neutral-700 dark:text-neutral-300";
       btn.textContent = s.placePrediction.text.text;
       btn.addEventListener("mousedown", async (e) => {
         e.preventDefault();

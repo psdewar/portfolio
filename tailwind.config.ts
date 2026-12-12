@@ -2,6 +2,10 @@ import type { Config } from "tailwindcss";
 import typography from "@tailwindcss/typography";
 import forms from "@tailwindcss/forms";
 
+// Dark-mode palette, one navy family (From the Ground Up poster ink). Use via dark:bg-page / dark:bg-surface / dark:bg-raised / dark:border-line.
+// page = site background, surface = cards, inputs, sheets, navbar, menus, player; raised = chips, hover and fields sitting on a surface; line = borders, dividers, skeletons.
+const navy = { page: "#0F1E33", surface: "#172A45", raised: "#213A5C", line: "#2C4568" };
+
 export default {
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -15,6 +19,7 @@ export default {
       '&:where([data-scheme="dark"], [data-scheme="dark"] *)',
     ],
   ],
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       screens: {
@@ -32,8 +37,12 @@ export default {
         lyrist: "#007AFF",
         venmo: "#008CFF",
         // From The Ground Up series palette. Navy = poster ink (dark /book background, text on gold); gold = CTA fills and every accent on /book.
-        "ftgu-blue": "#0F1E33",
-        "ftgu-blue-surface": "#172A45",
+        page: navy.page,
+        surface: navy.surface,
+        raised: navy.raised,
+        line: navy.line,
+        "ftgu-blue": navy.page,
+        "ftgu-blue-surface": navy.surface,
         "ftgu-gold": { DEFAULT: "#d4a553", light: "#e0b860" },
         "ftgu-cream": "#f0ede6",
       },

@@ -93,10 +93,10 @@ export function ShopTabs({
                   aria-selected={active}
                   aria-controls={`shop-panel-${t.id}`}
                   onClick={() => select(t.id)}
-                  className={`relative flex min-w-0 min-h-[2.75rem] flex-col justify-center gap-1 rounded-xl border-2 px-3 py-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-950 sm:px-3.5 ${
+                  className={`relative flex min-w-0 min-h-[2.75rem] flex-col justify-center gap-1 rounded-xl border-2 px-3 py-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-surface sm:px-3.5 ${
                     active
                       ? "border-neutral-900 shadow-[3px_3px_0_#0a0a0a] dark:shadow-[3px_3px_0_#f5f5f4]"
-                      : "border-stone-300 text-stone-600 hover:border-stone-500 dark:border-neutral-600 dark:bg-white/5 dark:text-neutral-200 dark:hover:border-neutral-400"
+                      : "border-stone-300 text-stone-600 hover:border-stone-500 dark:border-line dark:bg-white/5 dark:text-neutral-200 dark:hover:border-neutral-400"
                   }`}
                   style={{
                     ["--tw-ring-color" as string]: t.accent,

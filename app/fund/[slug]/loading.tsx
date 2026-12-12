@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <div className="min-h-screen bg-[#fafafa] px-4 pt-12 dark:bg-[#0d0e11] sm:px-10">
+    <div className="min-h-screen bg-[#fafafa] px-4 pt-12 dark:bg-page sm:px-10">
       <div className="mx-auto max-w-[780px] animate-pulse">
         <div className="h-12 w-3/4 rounded-lg bg-black/10 dark:bg-white/10" />
         <div className="mt-5 flex gap-2">

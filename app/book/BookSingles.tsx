@@ -46,7 +46,7 @@ export default function BookSingles() {
                 width={400}
                 height={400}
                 loading="lazy"
-                className="aspect-square w-full bg-neutral-200 object-cover dark:bg-neutral-800"
+                className="aspect-square w-full bg-neutral-200 object-cover dark:bg-raised"
               />
               {hosted && (
                 <span className="play-badge absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 transition-transform duration-200 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.45))] group-hover:scale-[1.04]">

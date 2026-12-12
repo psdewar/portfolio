@@ -78,7 +78,7 @@ export default function LiveBanner() {
         href="/live"
         className="live-banner fixed top-4 inset-x-0 z-50 animate-fade-in flex justify-center pointer-events-none"
       >
-        <div className="pointer-events-auto flex items-center gap-2 bg-neutral-900/95 text-white px-5 py-2 backdrop-blur-sm border border-neutral-700 hover:border-neutral-500 transition-colors">
+        <div className="pointer-events-auto flex items-center gap-2 bg-neutral-900/95 dark:bg-surface/95 text-white px-5 py-2 backdrop-blur-sm border border-neutral-700 dark:border-line hover:border-neutral-500 transition-colors">
           <span className="font-bold text-sm uppercase tracking-widest text-amber-400">
             Live in {countdown}
           </span>

@@ -109,9 +109,9 @@ export default function SocialCards() {
 
   const glass =
     "absolute top-1/2 -translate-y-1/2 z-10 grid place-items-center w-10 h-10 rounded-full " +
-    "bg-white/45 dark:bg-neutral-900/40 backdrop-blur-xl ring-1 ring-black/[0.06] dark:ring-white/15 " +
+    "bg-white/45 dark:bg-surface/40 backdrop-blur-xl ring-1 ring-black/[0.06] dark:ring-white/15 " +
     "shadow-lg shadow-black/10 text-neutral-900 dark:text-white transition duration-200 " +
-    "hover:bg-white/65 dark:hover:bg-neutral-900/60 active:scale-90";
+    "hover:bg-white/65 dark:hover:bg-surface/60 active:scale-90";
 
   return (
     <div className="relative">

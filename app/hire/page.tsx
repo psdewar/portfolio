@@ -67,7 +67,7 @@ export default function Page() {
   };
 
   const inputClassName =
-    "mt-1 block w-full py-2 px-3 rounded-md bg-white dark:bg-neutral-800 border border-gray-300 dark:border-neutral-700 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-neutral-500 focus:outline-none focus:border-orange-500 transition-colors sm:text-sm";
+    "mt-1 block w-full py-2 px-3 rounded-md bg-white dark:bg-raised border border-gray-300 dark:border-line text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-neutral-400 focus:outline-none focus:border-orange-500 transition-colors sm:text-sm";
 
   return (
     <div className="flex justify-center mb-32 pt-8">

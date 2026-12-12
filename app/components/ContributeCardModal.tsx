@@ -45,7 +45,7 @@ export default function ContributeCardModal({
       onBack={presetSecret ? onClose : () => setSecret(null)}
     >
       <div className="flex items-center gap-1 min-[360px]:gap-1.5">
-        <label className="inline-flex h-[54px] min-w-0 flex-[1.75] items-center gap-1 rounded-lg border border-neutral-300 bg-neutral-100 px-2 min-[360px]:px-2.5 focus-within:border-neutral-900 dark:border-neutral-700 dark:bg-neutral-800 dark:focus-within:border-white">
+        <label className="inline-flex h-[54px] min-w-0 flex-[1.75] items-center gap-1 rounded-lg border border-neutral-300 bg-neutral-100 px-2 min-[360px]:px-2.5 focus-within:border-neutral-900 dark:border-line dark:bg-raised dark:focus-within:border-white">
           <span className="text-[clamp(1.125rem,9.1vw-10px,1.5rem)] font-bold text-neutral-400">$</span>
           <input
             type="number"
@@ -64,7 +64,7 @@ export default function ContributeCardModal({
             key={p}
             aria-label={`Add $${p}`}
             onClick={() => setAmount(clampAmount(String((parseFloat(amount) || 0) + p)))}
-            className="h-[54px] min-w-0 flex-1 whitespace-nowrap rounded-lg border-[1.5px] border-neutral-300 inline-flex items-center justify-center gap-0.5 px-0 text-neutral-900 transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a553] dark:border-neutral-600 dark:text-white [@media(hover:hover)]:hover:border-neutral-900 [@media(hover:hover)]:hover:bg-neutral-900 [@media(hover:hover)]:hover:text-white dark:[@media(hover:hover)]:hover:border-white dark:[@media(hover:hover)]:hover:bg-white dark:[@media(hover:hover)]:hover:text-neutral-900"
+            className="h-[54px] min-w-0 flex-1 whitespace-nowrap rounded-lg border-[1.5px] border-neutral-300 inline-flex items-center justify-center gap-0.5 px-0 text-neutral-900 transition active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d4a553] dark:border-line dark:text-white [@media(hover:hover)]:hover:border-neutral-900 [@media(hover:hover)]:hover:bg-neutral-900 [@media(hover:hover)]:hover:text-white dark:[@media(hover:hover)]:hover:border-white dark:[@media(hover:hover)]:hover:bg-white dark:[@media(hover:hover)]:hover:text-neutral-900"
           >
             <span className="text-[clamp(1.125rem,9.1vw-10px,1.5rem)] font-semibold opacity-60">+</span>
             <span className="text-[clamp(1.125rem,9.1vw-10px,1.5rem)] font-bold tabular-nums">{p}</span>

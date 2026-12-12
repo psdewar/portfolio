@@ -51,7 +51,7 @@ export default async function ShopSuccessPage({ searchParams }: Props) {
   // Verify payment
   if (session.payment_status !== "paid") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-neutral-950 text-white p-4">
+      <div className="min-h-screen flex items-center justify-center bg-neutral-950 dark:bg-page text-white p-4">
         <div className="text-center">
           <h1 className="text-2xl font-semibold mb-4">Payment Pending</h1>
           <p className="text-neutral-400">Your payment is still being processed.</p>

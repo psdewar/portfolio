@@ -24,7 +24,7 @@ export default function Error({ error, reset }: { error: Error; reset: () => voi
           </button>
           <Link
             href="/"
-            className="px-6 py-3 bg-neutral-200 dark:bg-neutral-800 text-neutral-900 dark:text-white rounded-lg font-medium hover:bg-neutral-300 dark:hover:bg-neutral-700 transition-colors"
+            className="px-6 py-3 bg-neutral-200 dark:bg-raised text-neutral-900 dark:text-white rounded-lg font-medium hover:bg-neutral-300 dark:hover:bg-line transition-colors"
           >
             Go home
           </Link>

@@ -1,8 +1,10 @@
 "use client";
 
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
+import posthog from "posthog-js";
 import { PendingRsvpProvider, ShowRow, isRsvpEvent } from "../components/ShowRow";
 import type { TimelineEvent } from "../data/timeline";
+import { getViewport } from "../Navbar";
 import { LIVE_STRIP_ROW_PX } from "./useLiveLayout";
 
 const STRIP_ROW_LG_PX = 72;
@@ -10,87 +12,53 @@ const STRIP_ROW_MAX_PX = 120;
 
 export interface LiveSupportAskCore {
   upcomingShows: TimelineEvent[];
-  pastShows?: TimelineEvent[];
   onOpenSupport: () => void;
   place?: string | null;
 }
 
 const MOBILE_SHEET_HEADING_FONT = "clamp(1.75rem, 7vw, 2.25rem)";
-const MOBILE_SHEET_HEADING_MARGIN_PX = 20;
-const MOBILE_SHEET_MAX_ROWS = 4;
-
-export function mobileSheetIdealCss(showCount: number, hasHeading: boolean) {
-  const rows = Math.min(showCount, MOBILE_SHEET_MAX_ROWS);
-  const heading = hasHeading ? ` + ${MOBILE_SHEET_HEADING_MARGIN_PX}px + 0.95 * ${MOBILE_SHEET_HEADING_FONT}` : "";
-  return `(${rows} * var(--sheet-row, 48px)${heading})`;
-}
 
 export function LiveSupportAsk({
   upcomingShows,
-  pastShows = [],
   place,
   tone = "auto",
   variant = "sheet",
   stripColumns = 2,
   stripRowPx = null,
-  onFirstScreenMeasured,
   children,
 }: LiveSupportAskCore & {
   tone?: "auto" | "dark";
   variant?: "sheet" | "strip" | "side";
   stripColumns?: number;
   stripRowPx?: number | null;
-  onFirstScreenMeasured?: (px: number) => void;
   children?: ReactNode;
 }) {
-  const firstScreenRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (!onFirstScreenMeasured) return;
-    const el = firstScreenRef.current;
-    if (!el) return;
-    const update = () => onFirstScreenMeasured(el.getBoundingClientRect().height);
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [onFirstScreenMeasured, place, upcomingShows]);
-
-  const hasHeading = !!place;
   const cityHeadingClass = "font-semibold leading-[0.95]";
   const mobileHeadingSize = { fontSize: MOBILE_SHEET_HEADING_FONT };
-  const headingRowClass = `mt-3 mb-2 px-4 w-fit shrink-0 ${cityHeadingClass}`;
   const headingText = place ? `Pull up in ${place}` : null;
   const picked = new Set(
     [...upcomingShows.filter(isRsvpEvent), ...upcomingShows.filter((event) => !isRsvpEvent(event))].slice(0, 4),
   );
   const firstFour = upcomingShows.filter((event) => picked.has(event));
-  const firstScreenClone = (
-    <div
-      ref={firstScreenRef}
-      aria-hidden
-      className="absolute inset-x-0 top-0 -z-10 flex flex-col opacity-0 pointer-events-none"
-    >
-      {hasHeading && (
-        <div aria-hidden className={`${headingRowClass} text-white`} style={mobileHeadingSize}>
-          {headingText}
-        </div>
-      )}
-      <div className="px-4 flex flex-col">
-        {upcomingShows.slice(0, 4).map((event) => (
-          <ShowRow key={`measure-${event.id}`} event={event} tone="dark" quietRsvp />
-        ))}
-      </div>
-    </div>
-  );
-
   const headingToneClass = tone === "dark" ? "text-white" : "text-neutral-900 dark:text-white";
-  const surfaceToneClass = tone === "dark" ? "bg-black" : "bg-neutral-50 dark:bg-black";
+  const showCount = variant === "sheet" ? upcomingShows.length : firstFour.length;
+  const shownCaptured = useRef(false);
+  useEffect(() => {
+    if (showCount === 0 || shownCaptured.current) return;
+    shownCaptured.current = true;
+    posthog.capture("live_support_ask_shown", { variant, show_count: showCount });
+  }, [showCount, variant]);
 
-  const pastTextClass = tone === "dark" ? "text-neutral-400" : "text-neutral-500 dark:text-neutral-400";
-  const pastShowsLink =
-    pastShows.length > 0 ? (
-      <p className={`shrink-0 px-4 py-3 text-sm ${pastTextClass}`}>{pastShows.length} shows since March</p>
-    ) : null;
+  const trackShowTap = (event: TimelineEvent, position: number) => {
+    if (!isRsvpEvent(event)) return;
+    posthog.capture("live_show_row_tap", {
+      variant,
+      position,
+      slug: event.url?.split("/").filter(Boolean).pop(),
+    });
+  };
+
+  const surfaceToneClass = tone === "dark" ? "bg-black" : "bg-neutral-50 dark:bg-page";
 
   const sideHeading = variant === "side";
   const scheduleHeadingRow = (
@@ -107,23 +75,21 @@ export function LiveSupportAsk({
           {headingText}
         </h3>
       )}
-      {pastShows.length > 0 && (
-        <span className={`ml-auto shrink-0 text-sm font-normal ${pastTextClass}`}>
-          {pastShows.length} shows since March
-        </span>
-      )}
     </div>
   );
 
   if (variant === "side") {
+    if (!headingText && firstFour.length === 0) return null;
     return (
       <PendingRsvpProvider>
         <div className={`flex flex-col ${surfaceToneClass}`}>
           {scheduleHeadingRow}
           {firstFour.length > 0 && (
             <div className="flex shrink-0 flex-col px-4">
-              {firstFour.map((event) => (
-                <ShowRow key={event.id} event={event} tone={tone} quietRsvp size="lg" />
+              {firstFour.map((event, i) => (
+                <div key={event.id} className="contents" onClick={() => trackShowTap(event, i)}>
+                  <ShowRow event={event} tone={tone} quietRsvp size="lg" />
+                </div>
               ))}
             </div>
           )}
@@ -145,8 +111,10 @@ export function LiveSupportAsk({
               className={`grid shrink-0 gap-x-4 px-4 ${stripColumns === 4 ? "grid-cols-4" : "grid-cols-2"}`}
               style={rowPx != null ? { gridAutoRows: `${rowPx}px` } : undefined}
             >
-              {firstFour.map((event) => (
-                <ShowRow key={event.id} event={event} tone={tone} quietRsvp size={stripSize} />
+              {firstFour.map((event, i) => (
+                <div key={event.id} className="contents" onClick={() => trackShowTap(event, i)}>
+                  <ShowRow event={event} tone={tone} quietRsvp size={stripSize} />
+                </div>
               ))}
             </div>
           )}
@@ -167,13 +135,13 @@ export function LiveSupportAsk({
           </h3>
         )}
         <div className="px-4 flex flex-col">
-          {upcomingShows.map((event) => (
-            <ShowRow key={event.id} event={event} tone={tone} quietRsvp />
+          {upcomingShows.map((event, i) => (
+            <div key={event.id} className="contents" onClick={() => trackShowTap(event, i)}>
+              <ShowRow event={event} tone={tone} quietRsvp />
+            </div>
           ))}
         </div>
-        {pastShowsLink}
         {children}
-        {firstScreenClone}
       </div>
     </PendingRsvpProvider>
   );

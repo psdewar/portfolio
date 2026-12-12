@@ -81,7 +81,7 @@ export default function CheckoutEmbed({
   if (!slotClaimed) {
     return (
       <div className="flex justify-center px-6 py-12">
-        <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-neutral-200 border-t-neutral-900 dark:border-neutral-700 dark:border-t-white" />
+        <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-neutral-200 border-t-neutral-900 dark:border-line dark:border-t-white" />
       </div>
     );
   }

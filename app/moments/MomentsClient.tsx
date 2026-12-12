@@ -131,7 +131,7 @@ export default function MomentsClient({
   }
 
   return (
-    <main className="flex h-full flex-col overflow-hidden bg-white text-neutral-900 dark:bg-neutral-950 dark:text-white">
+    <main className="flex h-full flex-col overflow-hidden bg-white text-neutral-900 dark:bg-page dark:text-white">
       <SunScheme />
       <MomentsGallery items={items} />
 
@@ -228,7 +228,7 @@ function DropZone({ onFiles }: { onFiles: (files: FileList | null) => void }) {
       className={`group flex flex-1 cursor-pointer flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed px-6 py-12 text-center transition-colors ${
         dragActive
           ? "border-[#d4a553] bg-[#d4a553]/5"
-          : "border-neutral-300 hover:border-[#d4a553] dark:border-neutral-700 dark:hover:border-[#d4a553]"
+          : "border-neutral-300 hover:border-[#d4a553] dark:border-line dark:hover:border-[#d4a553]"
       }`}
     >
       <input

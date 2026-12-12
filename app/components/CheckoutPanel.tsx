@@ -4,7 +4,7 @@ import { ArrowLeftIcon } from "@phosphor-icons/react";
 import CheckoutEmbed from "./CheckoutEmbed";
 
 export const CHECKOUT_CARD =
-  "relative w-full max-w-[428px] rounded-2xl bg-white dark:bg-neutral-900 py-6 shadow-xl";
+  "relative w-full max-w-[428px] rounded-2xl bg-white dark:bg-surface py-6 shadow-xl";
 
 export const CHECKOUT_WRAP =
   "fixed inset-0 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4";

@@ -264,13 +264,13 @@ export function ExhibitPsdContent({
           />
         </div>
         {!size && (
-          <p className="mt-2 text-center text-sm text-stone-500 dark:text-neutral-500">
+          <p className="mt-2 text-center text-sm text-stone-500 dark:text-neutral-400">
             Select a size first
           </p>
         )}
         {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
       </div>
-      <ul className="mt-4 lg:mt-0 space-y-1 text-[10px] uppercase tracking-[0.14em] text-stone-500 dark:text-neutral-500 lgtall:mt-0 lgtall:space-y-1.5 lgtall:text-xs">
+      <ul className="mt-4 lg:mt-0 space-y-1 text-[10px] uppercase tracking-[0.14em] text-stone-500 dark:text-neutral-400 lgtall:mt-0 lgtall:space-y-1.5 lgtall:text-xs">
         {FINE_PRINT.map((item) => (
           <li key={item} className="flex items-start gap-2">
             <span

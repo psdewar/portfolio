@@ -7,12 +7,12 @@ export default function Loading() {
         <MusicNoteIcon
           size={48}
           weight="duotone"
-          className="text-neutral-400 dark:text-neutral-500 animate-pulse"
+          className="text-neutral-400 dark:text-neutral-400 animate-pulse"
         />
         <div className="flex gap-1.5">
-          <span className="w-2 h-2 bg-neutral-400 dark:bg-neutral-600 rounded-full animate-bounce [animation-delay:-0.3s]" />
-          <span className="w-2 h-2 bg-neutral-400 dark:bg-neutral-600 rounded-full animate-bounce [animation-delay:-0.15s]" />
-          <span className="w-2 h-2 bg-neutral-400 dark:bg-neutral-600 rounded-full animate-bounce" />
+          <span className="w-2 h-2 bg-neutral-400 dark:bg-line rounded-full animate-bounce [animation-delay:-0.3s]" />
+          <span className="w-2 h-2 bg-neutral-400 dark:bg-line rounded-full animate-bounce [animation-delay:-0.15s]" />
+          <span className="w-2 h-2 bg-neutral-400 dark:bg-line rounded-full animate-bounce" />
         </div>
       </div>
     </div>
