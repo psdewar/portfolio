@@ -21,8 +21,7 @@ import {
 } from "../BookFormParts";
 import { ContactFields, FormError, SubmitButton, type Contact } from "../../components/booking/fields";
 import { DateDoorFields, VenueField, useVenuePicker } from "../../components/booking/PlaceDateFields";
-
-const NUMBER_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four" };
+import { dayFullHint, useOpenDoorTimes, type DayAvailability } from "../../components/booking/useOpenDoorTimes";
 
 export default function ConfirmForm({
   slug,
@@ -54,8 +53,6 @@ export default function ConfirmForm({
   const [doorTime, setDoorTime] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [open, setOpen] = useState<string[] | null>(null);
-  const [blockers, setBlockers] = useState(0);
   const dateRowRef = useRef<HTMLDivElement>(null);
 
   const [agreed, setAgreed] = useState(false);
@@ -78,24 +75,20 @@ export default function ConfirmForm({
   const picker = useVenuePicker({ enabled: needsLocation, placeholder: VENUE_PLACEHOLDER });
   const { venue, address, city, region, country } = picker.place;
 
+  const availability = useOpenDoorTimes({
+    slug,
+    sig,
+    dates: [date],
+    place: needsLocation ? picker.place : undefined,
+  });
+  const [conflict, setConflict] = useState<DayAvailability | null>(null);
+  const day = conflict ?? availability[date] ?? null;
+  const open = day?.open ?? null;
+
   useEffect(() => {
-    if (!date) return;
-    const controller = new AbortController();
-    const params = new URLSearchParams({ slug, sig, date });
-    if (needsLocation && city && region) {
-      Object.entries({ venue, address, city, region, country }).forEach(([k, v]) => params.set(k, v));
-    }
-    fetch(`/api/confirm?${params}`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (!data) return;
-        setOpen(data.open);
-        setBlockers(data.blockers);
-        setDoorTime((t) => (data.open.includes(t) ? t : ""));
-      })
-      .catch(() => {});
-    return () => controller.abort();
-  }, [slug, sig, date, needsLocation, venue, address, city, region, country]);
+    const live = availability[date];
+    if (live) setDoorTime((t) => (live.open.includes(t) ? t : ""));
+  }, [availability, date]);
 
   const handleConfirm = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -152,8 +145,7 @@ export default function ConfirmForm({
       const data = await res.json().catch(() => ({}));
       if (res.status === 409 && data.error === "conflict") {
         setDoorTime("");
-        setOpen(data.open);
-        setBlockers(data.blockers);
+        setConflict({ open: data.open, blockers: data.blockers });
         setLoading(false);
         submitting.current = false;
         dateRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -177,8 +169,6 @@ export default function ConfirmForm({
 
   const isBlocked = (t: string) => open !== null && !open.includes(t);
   const dayFull = open !== null && open.length === 0;
-  const showsPhrase = blockers === 1 ? "a show" : `${NUMBER_WORDS[blockers] ?? blockers} shows`;
-  const dayFullHint = `I'm booked for ${showsPhrase} that day. Pick another day.`;
 
   return (
     <form onSubmit={handleConfirm} noValidate className="grid gap-4">
@@ -203,12 +193,12 @@ export default function ConfirmForm({
         date={date}
         onDate={(v) => {
           setDate(v);
-          setOpen(null);
+          setConflict(null);
         }}
         doorTime={doorTime}
         onDoorTime={setDoorTime}
         isBlocked={isBlocked}
-        hint={dayFull ? dayFullHint : undefined}
+        hint={day && dayFull ? dayFullHint(day.blockers) : undefined}
         rowRef={dateRowRef}
       />
       <PaymentFields checked={paid} onToggle={togglePaid} table={table} onTable={setTable} />

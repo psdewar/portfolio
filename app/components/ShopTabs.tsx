@@ -20,7 +20,7 @@ const TEES = [
     price: "$30",
     accent: "#b02b1e",
     accentText: "#ffffff",
-    stockLeft: 10,
+    stockLeft: 2,
   },
 ];
 

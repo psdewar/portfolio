@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ACCENT_TEXT, BOOK_CTA, SUBMIT_LABEL } from "./book-tokens";
 import { AGREE_ERROR, AGREEMENT_ITEMS, AgreementCheckbox, focusAgreement, CoverFields, PaymentFields, PublishNote, TABLE_ITEM, toggleIn, VENUE_PLACEHOLDER } from "./BookFormParts";
@@ -16,14 +16,9 @@ import {
   type Contact,
 } from "../components/booking/fields";
 import { DateDoorFields, DatePicker, DoorTimePicker, VenueField, useVenuePicker } from "../components/booking/PlaceDateFields";
+import { dayFullHint, useOpenDoorTimes, type DayAvailability } from "../components/booking/useOpenDoorTimes";
 
 const MAX_OTHER_DATES = 3;
-
-const NUMBER_WORDS: Record<number, string> = { 2: "two", 3: "three", 4: "four" };
-type Conflict = { open: string[]; blockers: number };
-
-const dayFullHint = (blockers: number) =>
-  `I'm booked for ${blockers === 1 ? "a show" : `${NUMBER_WORDS[blockers] ?? blockers} shows`} that day. Pick another day.`;
 
 export default function RequestForm({ slug, sig }: { slug: string; sig: string }) {
   const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
@@ -42,7 +37,29 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
   const [bookedSlugs, setBookedSlugs] = useState<Record<string, string>>({});
   const anyBooked = Object.keys(bookedSlugs).length > 0;
   const rowBooked = (d: string, t: string) => !!bookedSlugs[`${d}|${t}`];
-  const [conflicts, setConflicts] = useState<Record<number, Conflict>>({});
+  const [conflicts, setConflicts] = useState<Record<number, DayAvailability>>({});
+  const mainRowRef = useRef<HTMLDivElement>(null);
+  const otherRowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const live = useOpenDoorTimes({ slug, sig, dates: [date, ...otherDates.map((o) => o.date)], place: venue.place });
+  const dayAt = (idx: number, d: string): DayAvailability | undefined => conflicts[idx] ?? live[d];
+  const blockedAt = (idx: number, d: string) => {
+    const day = dayAt(idx, d);
+    return day ? (t: string) => !day.open.includes(t) : undefined;
+  };
+  const hintAt = (idx: number, d: string) => {
+    const day = dayAt(idx, d);
+    return day?.open.length === 0 ? dayFullHint(day.blockers) : undefined;
+  };
+
+  useEffect(() => {
+    const day = live[date];
+    if (day && !day.open.includes(doorTime)) setDoorTime("");
+    setOtherDates((prev) =>
+      prev.some((o) => o.doors && live[o.date] && !live[o.date].open.includes(o.doors))
+        ? prev.map((o) => (o.doors && live[o.date] && !live[o.date].open.includes(o.doors) ? { ...o, doors: "" } : o))
+        : prev,
+    );
+  }, [live, date, otherDates]);
   const toggle = toggleIn(setChecked);
   const togglePaid = toggleIn(setPaid);
 
@@ -113,6 +130,7 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
           if (slots[i].idx === 0) setDoorTime("");
           else setOtherDates((prev) => prev.map((x, j) => (j === slots[i].idx - 1 ? { ...x, doors: "" } : x)));
           setError(`${formatLongDate(slots[i].date)} isn't open at that time. Pick another.`);
+          (slots[i].idx === 0 ? mainRowRef.current : otherRowRefs.current[slots[i].idx - 1])?.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
         }
         if (!res.ok) {
@@ -159,8 +177,9 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
         }}
         doorTime={doorTime}
         onDoorTime={setDoorTime}
-        isBlocked={conflicts[0] ? (t) => !conflicts[0].open.includes(t) : undefined}
-        hint={conflicts[0]?.open.length === 0 ? dayFullHint(conflicts[0].blockers) : undefined}
+        isBlocked={blockedAt(0, date)}
+        hint={hintAt(0, date)}
+        rowRef={mainRowRef}
       />
       </fieldset>
       <div className="grid justify-items-start gap-3">
@@ -170,7 +189,12 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
             disabled={rowBooked(o.date, o.doors)}
             className={`grid w-full min-w-0 justify-items-start gap-1 border-0 p-0 ${rowBooked(o.date, o.doors) ? "opacity-60" : ""}`}
           >
-            <div className="grid w-full grid-cols-2 gap-4">
+            <div
+              ref={(el) => {
+                otherRowRefs.current[i] = el;
+              }}
+              className="grid w-full grid-cols-2 gap-4"
+            >
               <div className="min-w-0">
                 <span className={`mb-1 block ${LABEL}`}>Other date {i + 1}</span>
                 <DatePicker
@@ -187,13 +211,13 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
                 <DoorTimePicker
                   value={o.doors}
                   ariaLabel={`Doors open, other date ${i + 1}`}
-                  isBlocked={conflicts[i + 1] ? (t) => !conflicts[i + 1].open.includes(t) : undefined}
+                  isBlocked={blockedAt(i + 1, o.date)}
                   onChange={(v) => setOtherDates((prev) => prev.map((x, j) => (j === i ? { ...x, doors: v } : x)))}
                 />
               </div>
             </div>
-            {conflicts[i + 1]?.open.length === 0 && (
-              <p className="text-xs text-gray-500 dark:text-gray-400">{dayFullHint(conflicts[i + 1].blockers)}</p>
+            {hintAt(i + 1, o.date) && (
+              <p className="text-xs text-gray-500 dark:text-gray-400">{hintAt(i + 1, o.date)}</p>
             )}
             <button
               type="button"
