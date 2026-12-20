@@ -5,7 +5,7 @@ import { supabaseAdmin } from "../../../../../../lib/supabase-admin";
 import { getActiveInvite, getVerseSong } from "../../../../../lib/verse";
 import { MAX_DOWNLOADS } from "../../../../../lib/verse-limits";
 
-export const maxDuration = 300;
+export const maxDuration = 60;
 
 const FORMATS = {
   mp3: { type: "audio/mpeg", cache: "private, max-age=3600" },
