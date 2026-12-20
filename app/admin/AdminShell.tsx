@@ -13,6 +13,7 @@ const adminPages = [
   { segment: "moments", title: "Moments", href: "/admin/moments" },
   { segment: "ledger", title: "Ledger", href: "/admin/ledger" },
   { segment: "printouts", title: "Printouts", href: "/admin/printouts" },
+  { segment: "verses", title: "Verses", href: "/admin/verses" },
   { segment: "sync", title: "Sync lyrics", href: "/admin/sync" },
 ];
 

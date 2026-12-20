@@ -14,6 +14,7 @@ import {
   logDevWarning,
   generateMockAudioBuffer,
   fetchVps,
+  passthroughVpsHeaders,
 } from "../../shared/audio-utils";
 import { isSupporterTrack } from "../../../data/supporter-config";
 import { verifySupporterToken } from "../../../../lib/session";
@@ -104,14 +105,7 @@ export async function GET(
       return new NextResponse("Track not found", { status: 404 });
     }
 
-    const passthrough = new Headers();
-    const fwd = ["content-length", "content-range", "content-type", "etag", "last-modified"];
-    fwd.forEach((h) => {
-      const v = response.headers.get(h);
-      if (v) passthrough.set(h, v);
-    });
-    if (!passthrough.has("content-type")) passthrough.set("Content-Type", "audio/mpeg");
-    passthrough.set("Accept-Ranges", "bytes");
+    const passthrough = passthroughVpsHeaders(response, "audio/mpeg");
     passthrough.set("Cache-Control", cacheControl);
 
     return new NextResponse(response.body, {

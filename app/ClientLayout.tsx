@@ -17,7 +17,7 @@ import { LISTEN_ORDER } from "./data/listen-order";
 import { isSupporterTrack } from "./data/supporter-config";
 import { useSupporterStatus } from "./hooks/useSupporterStatus";
 import SingleOverlay from "./components/SingleOverlay";
-import { isLivePath, isSignPath, isStandalonePath } from "./lib/route-checks";
+import { isLivePath, isSignPath, isStandalonePath, isVersePath } from "./lib/route-checks";
 import type { NavPlacement } from "./Navbar";
 import { InlineNavContext, UpcomingShowsContext } from "./lib/site-nav";
 
@@ -116,7 +116,7 @@ function OverlayManager() {
     : null;
 
   const isOgMode = searchParams?.get("og") === "true";
-  const isAdminPage = pathname.startsWith("/admin");
+  const isAdminPage = pathname.startsWith("/admin") || isVersePath(pathname);
 
   useEffect(() => {
     const playable = LISTEN_ORDER.flatMap((id) => TRACK_DATA.find((t) => t.id === id) ?? [])
@@ -230,7 +230,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const isOgMode = searchParams?.get("og") === "true";
-  const isAdminPage = pathname?.startsWith("/admin");
+  const isAdminPage = pathname?.startsWith("/admin") || isVersePath(pathname ?? "");
   const isHomePage = pathname === "/" || pathname === "/2026";
 
   if (isOgMode || isAdminPage) {

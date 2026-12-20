@@ -21,6 +21,19 @@ export function fetchVps(path: string, headers: HeadersInit = {}): Promise<Respo
   return fetch(`${VPS_AUDIO_BASE_URL}/${path}`, { headers: { ...access, ...headers } });
 }
 
+const PASSTHROUGH_HEADERS = ["content-length", "content-range", "content-type", "etag", "last-modified"];
+
+export function passthroughVpsHeaders(response: Response, fallbackType: string): Headers {
+  const headers = new Headers();
+  PASSTHROUGH_HEADERS.forEach((h) => {
+    const v = response.headers.get(h);
+    if (v) headers.set(h, v);
+  });
+  if (!headers.has("content-type")) headers.set("Content-Type", fallbackType);
+  headers.set("Accept-Ranges", "bytes");
+  return headers;
+}
+
 export function isVpsAsset(trackId: string): boolean {
   return DIGITAL_ASSETS[trackId]?.blobPrefix === "vps";
 }

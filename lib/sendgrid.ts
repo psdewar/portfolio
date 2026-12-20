@@ -463,3 +463,20 @@ export async function sendSignedLetter(params: {
     "Signed letter",
   );
 }
+
+export async function sendVerseArrived(params: {
+  name: string;
+  songTitle: string;
+  fileName: string;
+}): Promise<boolean> {
+  const { name, songTitle, fileName } = params;
+  return trySend(
+    {
+      to: process.env.RECIPIENT!,
+      from: FROM,
+      subject: `${name} sent a verse for ${songTitle}`,
+      text: `${fileName}\n\nhttps://peytspencer.com/admin/verses`,
+    },
+    "Verse arrived",
+  );
+}

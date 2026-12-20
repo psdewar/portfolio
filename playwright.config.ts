@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { MUTE_ARGS } from "./e2e/helpers/mute";
 
 /**
  * Read environment variables from file.
@@ -48,7 +49,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: MUTE_ARGS } },
     },
 
     {

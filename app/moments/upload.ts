@@ -18,8 +18,13 @@ import exifr from "exifr";
 import { NetworkError, networkFetch } from "../lib/network-error";
 
 export type UploadMeta = {
-  passcode: string;
+  passcode?: string;
+  endpoint?: string;
+  keyPrefix?: string;
 };
+
+const MOMENTS_ENDPOINT = "/api/moments/multipart";
+const MOMENTS_KEY_PREFIX = "drops/";
 
 export type UploadResult = {
   key: string;
@@ -49,6 +54,7 @@ function releaseTransfer() {
 }
 
 class PermanentError extends Error {}
+export const isPermanentError = (e: unknown) => e instanceof PermanentError;
 class CancelledError extends PermanentError {
   constructor() {
     super("Upload cancelled");
@@ -395,9 +401,10 @@ function dropRecord(key: string) {
   saveRecords(loadRecords().filter((r) => r.key !== key));
 }
 
-function matchRecord(file: File): UploadRecord | undefined {
+function matchRecord(file: File, keyPrefix: string): UploadRecord | undefined {
   return loadRecords().find(
     (r) =>
+      r.key.startsWith(keyPrefix) &&
       r.name === file.name &&
       r.size === file.size &&
       r.lastModified === file.lastModified,
@@ -463,8 +470,12 @@ async function putWithPermit(
   }
 }
 
-async function postAction(payload: Record<string, unknown>, fallbackError: string) {
-  const res = await networkFetch("/api/moments/multipart", {
+async function postAction(
+  endpoint: string,
+  payload: Record<string, unknown>,
+  fallbackError: string,
+) {
+  const res = await networkFetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -543,7 +554,8 @@ async function uploadMultipart(
   onProgress: (percent: number) => void,
   signal?: AbortSignal,
 ): Promise<UploadResult> {
-  const existing = matchRecord(file);
+  const endpoint = meta.endpoint ?? MOMENTS_ENDPOINT;
+  const existing = matchRecord(file, meta.keyPrefix ?? MOMENTS_KEY_PREFIX);
   let key: string;
   let uploadId: string;
   let partSize: number;
@@ -551,7 +563,7 @@ async function uploadMultipart(
   let uploadedParts: Array<{ partNumber: number; etag: string }> = [];
 
   if (existing) {
-    const res = await networkFetch("/api/moments/multipart", {
+    const res = await networkFetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -571,6 +583,11 @@ async function uploadMultipart(
       throw httpError(res.status, data.error || "Could not resume upload");
     }
     const data = await res.json();
+    if (data.done) {
+      dropRecord(existing.key);
+      onProgress(100);
+      return { key: existing.key };
+    }
     key = existing.key;
     uploadId = existing.uploadId;
     partSize = data.partSize;
@@ -578,6 +595,7 @@ async function uploadMultipart(
     uploadedParts = Array.isArray(data.uploadedParts) ? data.uploadedParts : [];
   } else {
     const data = (await postAction(
+      endpoint,
       {
         action: "create",
         passcode: meta.passcode,
@@ -680,6 +698,7 @@ async function uploadMultipart(
       Array.from({ length: Math.min(PART_CONCURRENCY, partUrls.length) }, worker),
     );
     await postAction(
+      endpoint,
       {
         action: "complete",
         passcode: meta.passcode,
@@ -696,6 +715,7 @@ async function uploadMultipart(
   } catch (err) {
     if (err instanceof PermanentError) {
       await postAction(
+        endpoint,
         { action: "abort", passcode: meta.passcode, key, uploadId },
         "abort failed",
       ).catch(() => {});
@@ -742,4 +762,20 @@ function sendOriginal(
 ): Promise<UploadResult> {
   if (file.size <= SINGLE_PART_MAX) return uploadSingle(file, fp, gps, meta, onProgress, signal);
   return uploadMultipart(file, fp, gps, meta, onProgress, signal);
+}
+
+export function uploadVerse(
+  file: File,
+  token: string,
+  onProgress: (percent: number) => void,
+  signal?: AbortSignal,
+): Promise<UploadResult> {
+  return uploadMultipart(
+    file,
+    undefined,
+    null,
+    { endpoint: `/api/verse/${token}/upload`, keyPrefix: `verses/${token}/` },
+    onProgress,
+    signal,
+  );
 }

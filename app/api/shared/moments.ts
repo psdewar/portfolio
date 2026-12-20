@@ -91,7 +91,7 @@ export type MomentSource = {
   lastModified: Date | null;
 };
 
-async function listAll(prefix: string) {
+export async function listAll(prefix: string) {
   const out: Array<{ key: string; size: number; lastModified: Date | null }> = [];
   if (!s3 || !s3Bucket) return out;
   let token: string | undefined;

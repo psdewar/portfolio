@@ -1,0 +1,127 @@
+.range {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.range::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--fg) var(--p, 0%), var(--raised) var(--p, 0%));
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--fg);
+}
+.range::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--raised);
+}
+.range::-moz-range-progress {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--fg);
+}
+.range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fg);
+}
+
+.col {
+  container-type: inline-size;
+}
+.player {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+}
+.switch {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  margin: 0 0 -8.5px;
+  padding: 0;
+  font-size: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+.icon {
+  width: 18px;
+  height: 18px;
+}
+.track {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  margin-left: 4px;
+  padding: 2px;
+  border-radius: 999px;
+  transition: background-color 150ms ease;
+}
+.knob {
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+.on {
+  transform: translateX(20px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .knob,
+  .track {
+    transition: none;
+  }
+}
+@container (min-width: 400px) {
+  .player {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .switch {
+    grid-column: auto;
+    justify-self: auto;
+    width: auto;
+    justify-content: normal;
+    height: 44px;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+  }
+  .icon {
+    width: 14px;
+    height: 14px;
+  }
+  .track {
+    width: 36px;
+    height: 20px;
+    padding: 2px;
+    margin-left: 4px;
+  }
+  .knob {
+    width: 16px;
+    height: 16px;
+  }
+  .on {
+    transform: translateX(16px);
+  }
+}
