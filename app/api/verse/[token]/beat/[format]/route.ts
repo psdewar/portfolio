@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { checkRateLimit, getClientIP } from "../../../../shared/rate-limit";
 import { fetchVps, passthroughVpsHeaders } from "../../../../shared/audio-utils";
+import { s3, s3Bucket } from "../../../../shared/s3";
 import { supabaseAdmin } from "../../../../../../lib/supabase-admin";
-import { getActiveInvite, getVerseSong } from "../../../../../lib/verse";
+import { findBeatWavKey, getActiveInvite, getVerseSong } from "../../../../../lib/verse";
 import { MAX_DOWNLOADS } from "../../../../../lib/verse-limits";
 
 export const maxDuration = 60;
-
-const FORMATS = {
-  mp3: { type: "audio/mpeg", cache: "private, max-age=3600" },
-  wav: { type: "audio/wav", cache: "private, no-store" },
-} as const;
 
 export async function GET(
   request: NextRequest,
@@ -28,32 +26,32 @@ export async function GET(
     return new NextResponse("Too many streaming requests", { status: 429 });
   }
 
+  if (format === "wav") {
+    if (invite.downloads >= MAX_DOWNLOADS) return new NextResponse("Not found", { status: 404 });
+    const key = await findBeatWavKey(song.id);
+    if (!key) return new NextResponse("Not found", { status: 404 });
+    const { data } = await supabaseAdmin.rpc("verse_take_download", { p_token: token, p_max: MAX_DOWNLOADS });
+    if (data !== true) return new NextResponse("Not found", { status: 404 });
+    const fileName = `Peyt Spencer - ${song.title} (Instrumental).wav`.replace(/["\\]/g, "");
+    const url = await getSignedUrl(
+      s3!,
+      new GetObjectCommand({
+        Bucket: s3Bucket!,
+        Key: key,
+        ResponseContentDisposition: `attachment; filename="${fileName}"`,
+      }),
+      { expiresIn: 900 },
+    );
+    return new NextResponse(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store" } });
+  }
+
   const range = request.headers.get("range");
-  if (format === "wav" && range && !/^bytes=0-\d*$/.test(range)) {
-    return new NextResponse("Range not satisfiable", { status: 416 });
-  }
-  if (format === "wav" && invite.downloads >= MAX_DOWNLOADS) {
-    return new NextResponse("Not found", { status: 404 });
-  }
-  const response = await fetchVps(`instrumentals/${song.id}.${format}`, range ? { Range: range } : {});
+  const response = await fetchVps(`instrumentals/${song.id}.mp3`, range ? { Range: range } : {});
   if (!response.ok && response.status !== 206) {
     return new NextResponse("Not found", { status: 404 });
   }
-  if (format === "wav") {
-    const { data } = await supabaseAdmin.rpc("verse_take_download", { p_token: token, p_max: MAX_DOWNLOADS });
-    if (data !== true) {
-      void response.body?.cancel().catch(() => {});
-      return new NextResponse("Not found", { status: 404 });
-    }
-  }
-
-  const headers = passthroughVpsHeaders(response, FORMATS[format].type);
-  headers.set("Cache-Control", FORMATS[format].cache);
-  if (format === "wav") {
-    const fileName = `Peyt Spencer - ${song.title} (Instrumental).wav`.replace(/["\\]/g, "");
-    headers.set("Content-Disposition", `attachment; filename="${fileName}"`);
-  }
-
+  const headers = passthroughVpsHeaders(response, "audio/mpeg");
+  headers.set("Cache-Control", "private, max-age=3600");
   return new NextResponse(response.body, { status: response.status, headers });
 }
 

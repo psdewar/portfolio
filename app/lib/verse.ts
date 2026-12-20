@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { GetObjectCommand } from "@aws-sdk/client-s3";
+import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { supabaseAdmin } from "../../lib/supabase-admin";
 import { listAll } from "../api/shared/moments";
@@ -26,6 +26,18 @@ export type VerseInvite = {
 export type VerseSong = { id: string; title: string; cover: string; duration: number };
 
 const INSTRUMENTAL_IDS = ["best-foot-forward"];
+
+const beatKeys = new Map<string, string>();
+
+export async function findBeatWavKey(songId: string) {
+  const known = beatKeys.get(songId);
+  if (known) return known;
+  const res = await s3!.send(new ListObjectsV2Command({ Bucket: s3Bucket!, Prefix: "instrumentals/" }));
+  const key = res.Contents?.find((o) => o.Key?.endsWith(`/${songId}.wav`))?.Key;
+  if (!key) return null;
+  beatKeys.set(songId, key);
+  return key;
+}
 
 export const versePrefixFor = (token: string) => `${VERSE_PREFIX}${token}/`;
 

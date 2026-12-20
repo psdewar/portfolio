@@ -201,17 +201,22 @@ test("mp3 answers Range with 206", async ({ request }) => {
   expect(h["etag"]).toBeTruthy();
 });
 
-test("wav downloads as an attachment", async ({ request }) => {
+test("wav redirects to a presigned download that arrives as an attachment", async ({
+  request,
+}) => {
   const res = await request.get(`/api/verse/${tokens.active}/beat/wav`, {
-    headers: { range: "bytes=0-99" },
+    maxRedirects: 0,
   });
-  expect(res.status()).toBe(206);
-  const h = res.headers();
-  expect(h["content-disposition"]).toBe(
+  expect(res.status()).toBe(302);
+  expect(res.headers()["cache-control"]).toBe("no-store");
+  const location = new URL(res.headers()["location"]);
+  expect(location.host.endsWith(new URL(env.S3_ENDPOINT).host)).toBe(true);
+  const file = await fetch(location);
+  expect(file.status).toBe(200);
+  expect(file.headers.get("content-disposition")).toBe(
     'attachment; filename="Peyt Spencer - Best Foot Forward (Instrumental).wav"',
   );
-  expect(h["cache-control"]).toBe("private, no-store");
-  expect(h["accept-ranges"]).toBe("bytes");
+  expect((await file.arrayBuffer()).byteLength).toBe(38534580);
 });
 
 test("complete, abort and resume reject keys outside this token's prefix", async ({
@@ -386,27 +391,18 @@ const countOf = async () =>
       .single()
   ).data!.downloads;
 
-test("the third wav download is 404, ranges off byte 0 and HEAD never count", async ({
+test("the third wav download is 404 and HEAD never counts", async ({
   request,
 }) => {
   await setDownloads(0);
   const url = `/api/verse/${tokens.dl}/beat/wav`;
-  const get = (range?: string) =>
-    request.get(url, { headers: range ? { range } : {} });
-  expect((await get("bytes=100-199")).status()).toBe(416);
-  expect((await get("bytes=1-")).status()).toBe(416);
-  expect((await get("bytes=-500")).status()).toBe(416);
-  expect(await countOf()).toBe(0);
+  const get = () => request.get(url, { maxRedirects: 0 });
   expect((await request.head(url)).status()).toBe(405);
   expect(await countOf()).toBe(0);
-  expect((await get("bytes=0-9")).status()).toBe(206);
+  expect((await get()).status()).toBe(302);
   expect(await countOf()).toBe(1);
-  expect((await get("bytes=1-")).status()).toBe(416);
-  expect(await countOf()).toBe(1);
-  expect((await get("bytes=0-")).status()).toBe(206);
+  expect((await get()).status()).toBe(302);
   expect(await countOf()).toBe(2);
-  expect((await get("bytes=100-199")).status()).toBe(416);
-  expect((await get("bytes=0-9")).status()).toBe(404);
   expect((await get()).status()).toBe(404);
   expect((await request.head(url)).status()).toBe(405);
   expect(await countOf()).toBe(2);
