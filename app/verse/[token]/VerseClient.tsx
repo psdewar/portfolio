@@ -58,9 +58,7 @@ export function VerseClient({
   const fileRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const audio = useVerseAudio({ token, songId, songTitle, duration });
-  const { playing, waiting, time, length, vocals } = audio;
-  const beatProps = audio.elementProps("beat");
-  const origProps = audio.elementProps("orig");
+  const { playing, waiting, error, time, length, vocals } = audio;
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const uploading = phase.kind === "uploading";
 
@@ -223,6 +221,11 @@ export function VerseClient({
               </span>
             </button>
           </div>
+          {error && (
+            <p role="status" className="mt-2 text-[15px] text-[var(--muted)]">
+              Couldn&apos;t load the song. Tap play to try again.
+            </p>
+          )}
           <div className="mt-[18px] grid gap-[10px]">
             {taken < MAX_DOWNLOADS && (
               <a
@@ -295,8 +298,6 @@ export function VerseClient({
           </div>
         </div>
       </div>
-      {beatProps && <audio {...beatProps} />}
-      {origProps && <audio {...origProps} />}
     </div>
   );
 }

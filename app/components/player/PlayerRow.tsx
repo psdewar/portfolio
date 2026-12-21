@@ -16,6 +16,7 @@ interface PlayerRowProps {
   duration: number;
   buffered: number;
   isLoading?: boolean;
+  error?: boolean;
   onSeek: (time: number) => void;
   isPlaying: boolean;
   onToggle: () => void;
@@ -41,6 +42,7 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
   duration,
   buffered,
   isLoading,
+  error,
   onSeek,
   isPlaying,
   onToggle,
@@ -75,7 +77,15 @@ export const PlayerRow: React.FC<PlayerRowProps> = ({
         {...lyricRest}
         className={`${hasArt ? "col-start-2" : "col-start-1"} row-start-2 flex items-center min-w-0 ${lyricPadding} ${lyricClassName} ${pulse}`}
       >
-        <div className="w-full min-w-0">{children}</div>
+        <div className="w-full min-w-0">
+          {error ? (
+            <p className="text-left text-sm font-medium leading-snug text-neutral-600 dark:text-white/55">
+              Couldn&apos;t load. Tap play.
+            </p>
+          ) : (
+            children
+          )}
+        </div>
       </div>
 
       <Transport

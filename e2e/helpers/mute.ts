@@ -25,11 +25,16 @@ const muteScript = () => {
     return connect.call(this, target, ...rest);
   } as typeof AudioNode.prototype.connect;
 
-  const play = HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
-    this.volume = 0;
-    return play.call(this);
-  };
+  for (const [prop, value] of [
+    ["volume", 0],
+    ["muted", true],
+  ] as const) {
+    Object.defineProperty(HTMLMediaElement.prototype, prop, {
+      configurable: true,
+      get: () => value,
+      set: () => {},
+    });
+  }
 };
 
 export const muteBrowserAudio = (context: BrowserContext) =>

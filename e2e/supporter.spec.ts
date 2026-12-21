@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { muteBrowserAudio } from "./helpers/mute";
 import { openSupport, payButton } from "./helpers";
 
 const SUPPORTER_TRACK_IDS = ["crg-freestyle", "so-good", "see-this-through"];
@@ -125,6 +126,10 @@ test.describe("Supporter view of /support", () => {
 });
 
 test.describe("Supporter songs on /listen", () => {
+  test.beforeEach(async ({ context }) => {
+    await muteBrowserAudio(context);
+  });
+
   test("tapping a supporter-only song offers the way to become a supporter", async ({ page }) => {
     await page.goto("/listen");
 

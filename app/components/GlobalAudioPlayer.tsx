@@ -80,6 +80,7 @@ export const GlobalAudioPlayer: React.FC = () => {
     duration,
     buffered,
     isLoading,
+    error,
     toggle,
     pause,
     seekTo,
@@ -172,6 +173,7 @@ export const GlobalAudioPlayer: React.FC = () => {
           duration={duration}
           buffered={buffered}
           isLoading={isLoading}
+          error={error}
           onSeek={seekTo}
           isPlaying={isPlaying || isLoading}
           onToggle={toggle}

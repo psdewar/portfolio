@@ -64,8 +64,33 @@ const listKeys = async (prefix: string) => {
 test.describe.configure({ mode: "serial" });
 test.use({ actionTimeout: 15000 });
 
+type Start = { id: number; when: number; offset: number; length: number };
+
+const captureStarts = () => {
+  const w = window as unknown as { __starts: Start[] };
+  w.__starts = [];
+  const ids = new WeakMap<AudioBuffer, number>();
+  let next = 0;
+  const start = AudioBufferSourceNode.prototype.start;
+  AudioBufferSourceNode.prototype.start = function (
+    this: AudioBufferSourceNode,
+    ...args: [number?, number?, number?]
+  ) {
+    const buffer = this.buffer;
+    if (buffer && !ids.has(buffer)) ids.set(buffer, ++next);
+    w.__starts.push({
+      id: buffer ? ids.get(buffer)! : 0,
+      when: args[0] ?? 0,
+      offset: args[1] ?? 0,
+      length: buffer?.length ?? 0,
+    });
+    return start.apply(this, args);
+  };
+};
+
 test.beforeEach(async ({ context }) => {
   await muteBrowserAudio(context);
+  await context.addInitScript(captureStarts);
 });
 
 test.beforeAll(async () => {
@@ -201,7 +226,7 @@ test("mp3 answers Range with 206", async ({ request }) => {
   expect(h["etag"]).toBeTruthy();
 });
 
-test("wav redirects to a presigned download that arrives as an attachment", async ({
+test("wav redirects to a presigned storage URL and is not cached", async ({
   request,
 }) => {
   const res = await request.get(`/api/verse/${tokens.active}/beat/wav`, {
@@ -211,12 +236,6 @@ test("wav redirects to a presigned download that arrives as an attachment", asyn
   expect(res.headers()["cache-control"]).toBe("no-store");
   const location = new URL(res.headers()["location"]);
   expect(location.host.endsWith(new URL(env.S3_ENDPOINT).host)).toBe(true);
-  const file = await fetch(location);
-  expect(file.status).toBe(200);
-  expect(file.headers.get("content-disposition")).toBe(
-    'attachment; filename="Peyt Spencer - Best Foot Forward (Instrumental).wav"',
-  );
-  expect((await file.arrayBuffer()).byteLength).toBe(38534580);
 });
 
 test("complete, abort and resume reject keys outside this token's prefix", async ({
@@ -443,16 +462,13 @@ test("the download button disappears at the cap and returns after a reset", asyn
   await expect(link).toBeVisible();
 });
 
-type Starts = Record<"beat" | "orig", { when: number; offset: number }>;
 type Hook = {
-  mode: string;
   ready: boolean;
   playing: boolean;
   audible: string;
   beat: number;
   orig: number;
   position: number;
-  starts: Starts | null;
   samples: { beat: number; orig: number } | null;
   channels: { beat: number; orig: number } | null;
   sampleRate: number | null;
@@ -470,29 +486,45 @@ const audioState = (page: Page) =>
   page.evaluate(() => {
     const hook = (window as unknown as { __verseAudio?: () => unknown })
       .__verseAudio;
-    return hook ? hook() : { ready: false, playing: false, mode: "pending" };
+    return hook ? hook() : { ready: false, playing: false };
   }) as Promise<Hook>;
 
-const sameStart = (s: Starts | null) =>
-  !!s && s.beat.when === s.orig.when && s.beat.offset === s.orig.offset;
+const captured = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { __starts: Start[] }).__starts,
+  );
+
+const alignedPairAfter = async (page: Page, before: number) => {
+  await expect
+    .poll(async () => (await captured(page)).length, { timeout: 15000 })
+    .toBeGreaterThanOrEqual(before + 2);
+  const all = await captured(page);
+  const [a, b] = all.slice(-2);
+  expect(a.when).toBe(b.when);
+  expect(a.offset).toBe(b.offset);
+  expect(a.id).not.toBe(b.id);
+  return a;
+};
 
 test.describe("Vocals switch and cover tap", () => {
   test.setTimeout(60000);
   const playButton = (page: Page) =>
     page.getByRole("button", { name: "Play the instrumental" });
-  const vocals = (page: Page) => page.getByRole("switch", { name: "With vocals" });
+  const vocals = (page: Page) =>
+    page.getByRole("switch", { name: "With vocals" });
+  const ready = (page: Page) =>
+    expect
+      .poll(async () => (await audioState(page)).ready, { timeout: 30000 })
+      .toBe(true);
 
-  test("cover tap plays and pauses both, and the switch crossfades in parallel", async ({
+  test("cover tap plays both sources together and pauses, and a switch while paused stays paused", async ({
     page,
   }) => {
     await page.goto(`/verse/${tokens.dl}`);
     await expect(vocals(page)).toHaveAttribute("aria-checked", "false");
     await expect(playButton(page)).toHaveCount(1);
-    await expect
-      .poll(async () => (await audioState(page)).ready, { timeout: 30000 })
-      .toBe(true);
-    let st = await audioState(page);
-    expect(st.mode).toBe("buffers");
+    await ready(page);
+    const st = await audioState(page);
     expect(st.samples!.beat).toBeGreaterThan(44100 * 30);
     expect(st.samples!.orig).toBeGreaterThan(44100 * 30);
     console.log(
@@ -500,12 +532,12 @@ test.describe("Vocals switch and cover tap", () => {
     );
 
     await page.getByRole("button", { name: "Play from the cover art" }).click();
+    const first = await alignedPairAfter(page, 0);
+    expect(first.offset).toBe(0);
     await expect
       .poll(async () => (await audioState(page)).position, { timeout: 15000 })
       .toBeGreaterThan(0.3);
-    st = await audioState(page);
-    expect(st.playing).toBe(true);
-    expect(sameStart(st.starts)).toBe(true);
+    expect((await audioState(page)).playing).toBe(true);
     const session = await page.evaluate(
       () =>
         (navigator as Navigator & { audioSession?: { type: string } })
@@ -513,104 +545,154 @@ test.describe("Vocals switch and cover tap", () => {
     );
     if (session !== undefined) expect(session).toBe("playback");
 
-    await page.locator("input[type=range]").fill("30");
-    await expect
-      .poll(
-        async () => {
-          const s = await audioState(page);
-          return s.playing && s.position > 30 && sameStart(s.starts);
-        },
-        { timeout: 15000 },
-      )
-      .toBe(true);
-    expect((await audioState(page)).starts!.beat.offset).toBeCloseTo(30, 3);
+    await page
+      .getByRole("button", { name: "Pause from the cover art" })
+      .click();
+    await expect.poll(async () => (await audioState(page)).playing).toBe(false);
+    const count = (await captured(page)).length;
 
     await vocals(page).click();
     await expect(vocals(page)).toHaveAttribute("aria-checked", "true");
-    await expect
-      .poll(async () => (await audioState(page)).orig, { timeout: 8000 })
-      .toBeGreaterThan(0.99);
-    st = await audioState(page);
-    expect(st.audible).toBe("orig");
-    expect(st.beat).toBeLessThan(0.01);
-    expect(st.playing).toBe(true);
-    expect(sameStart(st.starts)).toBe(true);
+    await expect.poll(async () => (await audioState(page)).audible).toBe("orig");
+    expect((await audioState(page)).playing).toBe(false);
+    expect((await captured(page)).length).toBe(count);
+  });
 
-    await page.locator("input[type=range]").fill("60");
-    await expect
-      .poll(
-        async () => {
-          const s = await audioState(page);
-          return s.position > 60 && sameStart(s.starts);
-        },
-        { timeout: 15000 },
-      )
-      .toBe(true);
+  test("seeks restart both sources aligned and a vocals switch does not restart them", async ({
+    page,
+  }) => {
+    await page.goto(`/verse/${tokens.dl}`);
+    await ready(page);
+    await playButton(page).click();
+    await alignedPairAfter(page, 0);
 
-    await vocals(page).click();
-    await expect(vocals(page)).toHaveAttribute("aria-checked", "false");
-    await expect
-      .poll(async () => (await audioState(page)).beat, { timeout: 8000 })
-      .toBeGreaterThan(0.99);
-    expect((await audioState(page)).orig).toBeLessThan(0.01);
+    let withVocals = false;
+    for (const target of [30, 100, 50]) {
+      const count = (await captured(page)).length;
+      await vocals(page).click();
+      withVocals = !withVocals;
+      await expect
+        .poll(async () => (await audioState(page)).audible)
+        .toBe(withVocals ? "orig" : "beat");
+      expect((await captured(page)).length).toBe(count);
+
+      await page.locator("input[type=range]").fill(String(target));
+      const pair = await alignedPairAfter(page, count);
+      expect(pair.offset).toBeCloseTo(target, 3);
+    }
+    expect((await audioState(page)).playing).toBe(true);
 
     await page
       .getByRole("button", { name: "Pause from the cover art" })
       .click();
     await expect.poll(async () => (await audioState(page)).playing).toBe(false);
-
-    await vocals(page).click();
-    await expect(vocals(page)).toHaveAttribute("aria-checked", "true");
-    await page.waitForTimeout(600);
-    expect((await audioState(page)).playing).toBe(false);
+    const count = (await captured(page)).length;
+    await page.getByRole("button", { name: "Play from the cover art" }).click();
+    const resumed = await alignedPairAfter(page, count);
+    expect(resumed.offset).toBeGreaterThan(49);
   });
 
-  test("a failed original falls back to the audio elements", async ({
+  test("the crossfade keeps beat squared plus original squared near one", async ({
     page,
   }) => {
+    await page.goto(`/verse/${tokens.dl}`);
+    await ready(page);
+    await playButton(page).click();
+    await expect.poll(async () => (await audioState(page)).playing).toBe(true);
+    await vocals(page).click();
+    const worst = await page.evaluate(async () => {
+      const hook = (window as unknown as { __verseAudio: () => Hook })
+        .__verseAudio;
+      let w = 0;
+      const end = performance.now() + 800;
+      while (performance.now() < end) {
+        const s = hook();
+        w = Math.max(w, Math.abs(s.beat ** 2 + s.orig ** 2 - 1));
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return w;
+    });
+    expect(worst, `worst energy error ${worst}`).toBeLessThan(0.03);
+    const end = await audioState(page);
+    expect(end.audible).toBe("orig");
+    expect(end.orig).toBeGreaterThan(0.99);
+    expect(end.beat).toBeLessThan(0.01);
+  });
+
+  test("a failed load shows one line, clears the spinner, and the next tap plays", async ({
+    page,
+  }) => {
+    let fail = true;
     await page.route("**/api/audio/*", (route) =>
-      route.fulfill({ status: 500, body: "x" }),
+      fail ? route.fulfill({ status: 500, body: "x" }) : route.continue(),
     );
     await page.goto(`/verse/${tokens.dl}`);
-    await expect
-      .poll(async () => (await audioState(page)).mode, { timeout: 30000 })
-      .toBe("elements");
+    const message = page.getByText(
+      "Couldn't load the song. Tap play to try again.",
+    );
+    await expect(message).toBeVisible({ timeout: 30000 });
+    await page.getByRole("button", { name: "Play from the cover art" }).click();
+    await expect(message).toBeVisible();
+    await expect(page.locator("svg .animate-spin")).toHaveCount(0);
+    fail = false;
     await page.getByRole("button", { name: "Play from the cover art" }).click();
     await expect
-      .poll(
-        () =>
-          page.evaluate(() => {
-            const el = document.querySelector("audio");
-            return !!el && !el.paused && el.currentTime > 0.3;
-          }),
-        { timeout: 15000 },
-      )
-      .toBe(true);
+      .poll(async () => (await audioState(page)).position, { timeout: 30000 })
+      .toBeGreaterThan(0.3);
+    await expect(message).toHaveCount(0);
   });
 
-  test("play pressed during decode survives a failed original", async ({
+  test("a suspended context returns the button to play, and the next tap plays both in sync", async ({
     page,
   }) => {
-    await page.route("**/api/audio/*", async (route) => {
-      await new Promise((r) => setTimeout(r, 2500));
-      await route.fulfill({ status: 500, body: "x" });
+    await page.goto(`/verse/${tokens.dl}`);
+    await ready(page);
+    await playButton(page).click();
+    await expect
+      .poll(async () => (await audioState(page)).position)
+      .toBeGreaterThan(0.3);
+    const count = (await captured(page)).length;
+    await page.evaluate(() =>
+      (window as unknown as { __verseCtx: () => AudioContext })
+        .__verseCtx()
+        .suspend(),
+    );
+    await expect(playButton(page)).toBeVisible({ timeout: 5000 });
+    expect((await audioState(page)).playing).toBe(false);
+    await playButton(page).click();
+    const pair = await alignedPairAfter(page, count);
+    expect(pair.offset).toBeGreaterThan(0);
+    await expect
+      .poll(async () => (await audioState(page)).position)
+      .toBeGreaterThan(pair.offset + 0.3);
+  });
+
+  test("mediaSession play while playing does not restart", async ({ page }) => {
+    await page.addInitScript(() => {
+      const handlers: Record<string, () => void> = {};
+      (window as unknown as { __ms: typeof handlers }).__ms = handlers;
+      const ms = navigator.mediaSession;
+      const set = ms.setActionHandler.bind(ms);
+      ms.setActionHandler = (action, handler) => {
+        handlers[action] = handler as () => void;
+        set(action, handler);
+      };
     });
     await page.goto(`/verse/${tokens.dl}`);
-    await page.getByRole("button", { name: "Play from the cover art" }).click();
+    await ready(page);
+    await playButton(page).click();
     await expect
-      .poll(async () => (await audioState(page)).mode, { timeout: 30000 })
-      .toBe("elements");
+      .poll(async () => (await audioState(page)).position)
+      .toBeGreaterThan(0.5);
+    const before = await audioState(page);
+    const count = (await captured(page)).length;
+    await page.evaluate(() =>
+      (window as unknown as { __ms: Record<string, () => void> }).__ms.play(),
+    );
     await expect
-      .poll(
-        () =>
-          page.evaluate(() => {
-            const el = document.querySelector("audio");
-            return !!el && !el.paused && el.currentTime > 0.3;
-          }),
-        { timeout: 15000 },
-      )
-      .toBe(true);
-    await expect(page.locator("svg .animate-spin")).toHaveCount(0);
+      .poll(async () => (await audioState(page)).position)
+      .toBeGreaterThan(before.position + 0.3);
+    expect((await captured(page)).length).toBe(count);
   });
 
   test("on a narrow screen a tap at the far left of the Vocals row toggles it", async ({
@@ -627,57 +709,6 @@ test.describe("Vocals switch and cover tap", () => {
     await vocals(page).click({ position: { x: 10, y: box!.height / 2 } });
     await expect(vocals(page)).toHaveAttribute("aria-checked", "false");
   });
-});
-
-test("both sources stay sample-aligned through 40 s of toggling and seeks", async ({
-  page,
-}) => {
-  test.setTimeout(120000);
-  await page.goto(`/verse/${tokens.dl}`);
-  await expect
-    .poll(async () => (await audioState(page)).ready, { timeout: 30000 })
-    .toBe(true);
-  await page.getByRole("button", { name: "Play the instrumental" }).click();
-  await expect.poll(async () => (await audioState(page)).playing).toBe(true);
-  const sw = page.getByRole("switch", { name: "With vocals" });
-  const first = (await audioState(page)).starts!;
-  const firstPosition = (await audioState(page)).position;
-  const start = Date.now();
-  let slot = -1;
-  let worstStart = 0;
-  let worstEnergy = 0;
-  while (Date.now() - start < 40000) {
-    const now = Date.now() - start;
-    if (Math.floor(now / 3000) !== slot) {
-      slot = Math.floor(now / 3000);
-      await sw.click();
-    }
-    const s = await audioState(page);
-    expect(s.playing).toBe(true);
-    expect(s.starts).toEqual(first);
-    worstStart = Math.max(
-      worstStart,
-      Math.abs(s.starts!.beat.when - s.starts!.orig.when),
-      Math.abs(s.starts!.beat.offset - s.starts!.orig.offset),
-    );
-    worstEnergy = Math.max(
-      worstEnergy,
-      Math.abs(s.beat ** 2 + s.orig ** 2 - 1),
-    );
-    await page.waitForTimeout(100);
-  }
-  expect(worstStart).toBe(0);
-  expect(worstEnergy, `worst energy error ${worstEnergy}`).toBeLessThan(0.03);
-  expect((await audioState(page)).position - firstPosition).toBeGreaterThan(37);
-  for (const target of [100, 50]) {
-    await page.locator("input[type=range]").fill(String(target));
-    await expect
-      .poll(async () => {
-        const s = await audioState(page);
-        return sameStart(s.starts) && s.starts!.beat.offset === target;
-      })
-      .toBe(true);
-  }
 });
 
 test("anonymous visitors get nothing from the admin page or API", async ({

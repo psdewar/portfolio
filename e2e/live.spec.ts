@@ -1,7 +1,9 @@
 import { test, expect, Page } from "@playwright/test";
+import { muteBrowserAudio } from "./helpers/mute";
 import { mockLiveStatus, mockLivestreamSchedule, seedDevTools } from "./helpers";
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context }) => {
+  await muteBrowserAudio(context);
   await seedDevTools(page);
 });
 

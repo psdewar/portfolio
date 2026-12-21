@@ -31,6 +31,7 @@ interface AudioState {
   duration: number;
   volume: number;
   isLoading: boolean;
+  error: boolean;
   buffered: number;
   playlist: Track[];
 }
@@ -108,12 +109,12 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
     duration: 0,
     volume: 1.0,
     isLoading: false,
+    error: false,
     buffered: 0,
     playlist: [],
   });
   const [currentTime, setCurrentTime] = useState(0);
 
-  const pendingReload = useRef(false);
   const radio = useRef(false);
   const advance = useRef<() => void>(() => {});
   const nextSource = useRef<PlayerSource>("tap");
@@ -211,7 +212,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
         s.started = true;
         posthog.capture("song_play", { track: s.id, autoplay: s.arrival, source: s.source, viewport: viewportClass() });
       }
-      setState((prev) => ({ ...prev, isPlaying: true, isLoading: false }));
+      setState((prev) => ({ ...prev, isPlaying: true, isLoading: false, error: false }));
       cancelAnimationFrame(animationId);
       animationId = requestAnimationFrame(tick);
     };
@@ -283,7 +284,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
     const handleError = () => {
       isTransitioning.current = false;
-      setState((prev) => ({ ...prev, isPlaying: false, isLoading: false, buffered: 0 }));
+      setState((prev) => ({ ...prev, isPlaying: false, isLoading: false, error: true, buffered: 0 }));
     };
 
     audio.addEventListener("playing", handlePlaying);
@@ -322,12 +323,10 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const play = useCallback(async () => {
     if (!audio || !audio.src) return;
-    if (pendingReload.current) {
-      pendingReload.current = false;
-      audio.load();
-    }
+    if (!audio.paused && !audio.error) return;
+    if (audio.error) audio.load();
     const token = playToken.current;
-    setState((prev) => ({ ...prev, isLoading: true }));
+    setState((prev) => ({ ...prev, isLoading: true, error: false }));
     try {
       await audio.play();
     } catch (err) {
@@ -342,11 +341,9 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const pause = useCallback(() => {
     if (!audio) return;
-    if (audio.readyState < 3) {
-      pendingReload.current = true;
-    }
+    isTransitioning.current = false;
+    setState((prev) => ({ ...prev, loadingTrack: null }));
     audio.pause();
-    if (hasMediaSession()) navigator.mediaSession.playbackState = "paused";
   }, [audio]);
 
   const stop = useCallback(() => {
@@ -362,6 +359,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       loadingTrack: null,
       isPlaying: false,
       isLoading: false,
+      error: false,
       buffered: 0,
     }));
     setCurrentTime(0);
@@ -369,7 +367,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const toggle = useCallback(() => {
     if (!audio) return;
-    if (audio.paused) play();
+    if (audio.paused || audio.error) play();
     else pause();
   }, [audio, play, pause]);
 
@@ -395,7 +393,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
       radio.current = isRadio ?? isRadioContext(track.id);
 
       if (currentId.current === track.id) {
-        if (autoPlay && audio.paused) {
+        if (autoPlay && (audio.paused || audio.error)) {
           await play();
         }
         return;
@@ -416,6 +414,7 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
         currentTrack: track,
         loadingTrack: autoPlay ? track : null,
         isLoading: autoPlay,
+        error: false,
         isPlaying: false,
         duration: track.duration || 0,
         buffered: 0,
@@ -520,12 +519,10 @@ export const AudioProvider: FC<{ children: ReactNode }> = ({ children }) => {
     const canStep = radio.current && state.playlist.length > 1;
     ms.setActionHandler("play", () => {
       act("play");
-      ms.playbackState = "playing";
       void play();
     });
     ms.setActionHandler("pause", () => {
       act("pause");
-      ms.playbackState = "paused";
       pause();
     });
     ms.setActionHandler(

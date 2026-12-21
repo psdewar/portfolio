@@ -134,6 +134,7 @@ export default function SingleOverlay({
     restartIfPast,
     isPlaying,
     isLoading,
+    error,
     buffered,
     duration,
     toggle,
@@ -679,6 +680,7 @@ export default function SingleOverlay({
             duration={isCurrent ? duration : 0}
             buffered={isCurrent ? buffered : 0}
             isLoading={isLoadingCurrent}
+            error={error && isCurrent}
             onSeek={seekTo}
             isPlaying={playing || isLoadingCurrent}
             onToggle={handlePlayToggle}

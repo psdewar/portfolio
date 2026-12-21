@@ -12,6 +12,7 @@ import posthog from "posthog-js";
 import { TRACK_DATA, type TrackData } from "../data/tracks";
 import { isSupporterTrack } from "../data/supporter-config";
 import { useAudio } from "../contexts/AudioContext";
+import { useMediaPlaying } from "../lib/useMediaPlaying";
 
 const PLAYLIST: TrackData[] = TRACK_DATA.filter(
   (t) => (t.source ?? "hosted") === "hosted" && !isSupporterTrack(t.id),
@@ -40,7 +41,7 @@ export default function MomentsPlayer({
   const onPlayingChangeRef = useRef(onPlayingChange);
   const wasGlobalPlaying = useRef(globalIsPlaying);
   const [index, setIndex] = useState(START_INDEX);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const { playing: isPlaying, error } = useMediaPlaying(audioRef);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(PLAYLIST[START_INDEX].duration ?? 0);
 
@@ -57,11 +58,13 @@ export default function MomentsPlayer({
     if (!audio) return;
     audio.src = `${PLAYLIST[START_INDEX].audioUrl}#t=${LISTEN_AT}`;
     setCurrentTime(LISTEN_AT);
-    pauseGlobal();
     posthog.capture("moments_track_play", { track: PLAYLIST[START_INDEX].id });
     audio.play().catch(() => {});
-    setIsPlaying(true);
-  }, [autoplay, pauseGlobal]);
+  }, [autoplay]);
+
+  useEffect(() => {
+    if (isPlaying) pauseGlobal();
+  }, [isPlaying, pauseGlobal]);
 
   useEffect(() => {
     onPlayingChange?.(isPlaying);
@@ -79,7 +82,6 @@ export default function MomentsPlayer({
     wasGlobalPlaying.current = globalIsPlaying;
     if (started) {
       audioRef.current?.pause();
-      setIsPlaying(false);
     }
   }, [globalIsPlaying]);
 
@@ -89,19 +91,13 @@ export default function MomentsPlayer({
     setCurrentTime(0);
     setDuration(nextTrack.duration ?? 0);
     const audio = audioRef.current;
-    if (!audio || !audio.src) {
-      setIsPlaying(false);
-      return;
-    }
+    if (!audio || !audio.src) return;
+    audio.pause();
     audio.src = nextTrack.audioUrl;
     audio.currentTime = 0;
     if (keepPlaying) {
-      pauseGlobal();
       posthog.capture("moments_track_play", { track: nextTrack.id });
       audio.play().catch(() => {});
-      setIsPlaying(true);
-    } else {
-      setIsPlaying(false);
     }
   }
 
@@ -110,14 +106,12 @@ export default function MomentsPlayer({
     if (!audio) return;
     if (isPlaying) {
       audio.pause();
-      setIsPlaying(false);
       return;
     }
     if (!audio.src) audio.src = track.audioUrl;
-    pauseGlobal();
+    else if (audio.error) audio.load();
     posthog.capture("moments_track_play", { track: track.id });
     audio.play().catch(() => {});
-    setIsPlaying(true);
   }
 
   function skipBack() {
@@ -183,7 +177,7 @@ export default function MomentsPlayer({
             <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[3px] bg-white/30">
               <MusicNoteIcon size={11} weight="fill" />
             </span>
-            <span className="truncate">{track.artist}</span>
+            <span className="truncate">{error ? "Couldn't load. Tap play." : track.artist}</span>
           </p>
           <div onPointerDown={seek} className="relative mt-auto h-6 cursor-pointer sm:h-7">
             <div
