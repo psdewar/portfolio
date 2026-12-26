@@ -25,6 +25,7 @@ export function useMediaPlaying(ref: RefObject<HTMLMediaElement | null>) {
     on("ended", idle);
     on("waiting", () => !el.paused && setState((s) => ({ ...s, loading: true })));
     on("canplay", () => setState((s) => ({ ...s, loading: false })));
+    on("loadstart", () => setState((s) => ({ ...s, error: false })));
     on("error", () => setState({ playing: false, loading: false, error: true }));
     return () => off.forEach((fn) => fn());
   }, [ref]);

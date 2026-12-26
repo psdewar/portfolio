@@ -30,6 +30,9 @@ export async function chorusFetch(resource: string, init: RequestInit = {}) {
   return res;
 }
 
+// Public reads of show data go through chorusRead: cached, and refreshed by tag after a
+// write through chorusFetch. Uncached chorusFetch / chorusList are for admin reads and
+// read-before-write.
 export function chorusRead(
   resource: string,
   revalidateSeconds = 60,

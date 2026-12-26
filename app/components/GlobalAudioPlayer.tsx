@@ -106,6 +106,9 @@ export const GlobalAudioPlayer: React.FC = () => {
     if (isPlayerSuppressedRoute && isPlaying) pause();
   }, [isPlayerSuppressedRoute, isPlaying, pause]);
 
+  // --player-h is the player's height while visible. /listen pads the page with it; elsewhere,
+  // clear what the player would cover with max(<baseline>, var(--player-h, 0px)) as a bottom
+  // offset or padding, never a hardcoded one.
   useEffect(() => {
     if (!bar) return;
     const root = document.documentElement;

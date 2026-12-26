@@ -27,6 +27,7 @@ import { type LiveSupportAskCore } from "./LiveSupportAsk";
 const WHEP_URL = process.env.NEXT_PUBLIC_WHEP_URL || "/live/whep";
 const HLS_URL = process.env.NEXT_PUBLIC_HLS_URL || "https://stream.peytspencer.com/live_aac/index.m3u8";
 
+// Layout is documented in app/live/LIVE_SPEC.md, the video element in app/live/PLAYER_SPEC.md.
 export default function LiveClient({
   initialStatus,
   nextStream,

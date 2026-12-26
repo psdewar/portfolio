@@ -50,6 +50,7 @@ const parseSupportDollars = (draft: string) =>
 const formatWhole = (dollars: number) => new Intl.NumberFormat("en-US").format(dollars);
 
 const SUPPORT_MAX_HINT = `${formatDollars(MAX_SUPPORT_DOLLARS * 100)} max`;
+const MIN_STEP_SUPPORT_CENTS = 1000;
 
 const ROW_CLASS =
   "group flex items-center justify-between gap-3 w-full min-w-0";
@@ -400,7 +401,10 @@ export default function RSVPForm({
   }
 
   const adjustSupport = (deltaCents: number) => {
-    const next = supportCents + deltaCents;
+    let next = supportCents + deltaCents;
+    if (next > 0 && next < MIN_STEP_SUPPORT_CENTS) {
+      next = deltaCents > 0 || supportCents > MIN_STEP_SUPPORT_CENTS ? MIN_STEP_SUPPORT_CENTS : 0;
+    }
     setSupportCents(Math.min(MAX_SUPPORT_DOLLARS * 100, Math.max(0, next)));
     setSupportClamped(next > MAX_SUPPORT_DOLLARS * 100);
     setSupportDraft(null);
@@ -518,8 +522,8 @@ export default function RSVPForm({
         onMinus: () => adjustSupport(-500),
         onPlus: () => adjustSupport(500),
         minusDisabled: supportCents <= 0,
-        minusLabel: "Decrease support by $5",
-        plusLabel: "Increase support by $5",
+        minusLabel: "Decrease support",
+        plusLabel: "Increase support",
       })}
       <p className="mt-2 text-neutral-500 dark:text-neutral-400 tabular-nums" style={pillText}>
         {supportClamped ? SUPPORT_MAX_HINT : supportCents > 0 ? "no fees with Venmo or Zelle" : "no charges"}

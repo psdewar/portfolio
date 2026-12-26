@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAudio } from "../contexts/AudioContext";
+import { useMediaPlaying } from "../lib/useMediaPlaying";
 
 const BEATS = [
   { year: "2011", title: "First beat I ever made", src: "/audio/first-beat-preview.mp3" },
@@ -18,7 +19,7 @@ export default function BeatPlayer() {
   const { isPlaying, pause } = useAudio();
   const audio = useRef<HTMLAudioElement>(null);
   const [current, setCurrent] = useState<number | null>(null);
-  const [playing, setPlaying] = useState(false);
+  const { playing, error } = useMediaPlaying(audio);
   const [elapsed, setElapsed] = useState(0);
   const [durations, setDurations] = useState<number[]>(BEATS.map(() => 0));
 
@@ -50,17 +51,16 @@ export default function BeatPlayer() {
   useEffect(() => {
     if (!isPlaying) return;
     audio.current?.pause();
-    setPlaying(false);
   }, [isPlaying]);
 
   const load = (i: number) => {
     const a = audio.current;
     if (!a) return;
+    a.pause();
     a.src = BEATS[i].src;
     setCurrent(i);
     setElapsed(0);
-    setPlaying(true);
-    a.play().catch(() => setPlaying(false));
+    a.play().catch(() => {});
   };
 
   const toggle = (i: number) => {
@@ -68,13 +68,11 @@ export default function BeatPlayer() {
     if (!a) return;
     if (current === i && playing) {
       a.pause();
-      setPlaying(false);
       return;
     }
     if (isPlaying) pause();
-    if (current === i) {
-      setPlaying(true);
-      a.play().catch(() => setPlaying(false));
+    if (current === i && !error) {
+      a.play().catch(() => {});
       return;
     }
     load(i);
@@ -86,7 +84,6 @@ export default function BeatPlayer() {
       return;
     }
     setCurrent(null);
-    setPlaying(false);
     setElapsed(0);
   };
 
@@ -101,8 +98,6 @@ export default function BeatPlayer() {
       <audio
         ref={audio}
         preload="none"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
         onEnded={onEnded}
       />
       {BEATS.map((b, i) => {
@@ -144,7 +139,7 @@ export default function BeatPlayer() {
             <span className="min-w-0 pt-[7px]">
               {b.note ? `${b.title} (${b.note})` : b.title}
               <small className="block text-[15px] tabular-nums text-neutral-500 dark:text-neutral-400">
-                {fmt(current === i ? elapsed : 0)} / {fmt(durations[i])}
+                {error && isCur ? "Couldn't load. Tap play to try again." : `${fmt(current === i ? elapsed : 0)} / ${fmt(durations[i])}`}
               </small>
             </span>
             {i < BEATS.length - 1 && (

@@ -119,7 +119,7 @@ export default async function BookLayout({
 
       <div style={{ containerType: "inline-size" }}>
       <div
-        className="grid gap-10 pb-[max(2rem,var(--player-h,0px))] split:grid-cols-[calc((100cqw-3*var(--grid-gap))/3.465*16/9)_minmax(0,1fr)] split:gap-[var(--grid-gap)]"
+        className="grid gap-10 pb-8 split:grid-cols-[calc((100cqw-3*var(--grid-gap))/3.465*16/9)_minmax(0,1fr)] split:gap-[var(--grid-gap)]"
       >
         <div className="hidden split:col-start-2 split:row-start-1 split:block"><div className="split:sticky split:top-7 split:self-start"><PosterPanel>{poster}</PosterPanel></div></div>
         <div className="min-w-0 split:col-start-1 split:row-start-1">{form}</div>
