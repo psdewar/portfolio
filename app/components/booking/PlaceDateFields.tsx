@@ -20,9 +20,24 @@ export function useVenuePicker({
 }: { enabled?: boolean; onChange?: (loc: LocationFields) => void; placeholder?: string } = {}) {
   const [place, setPlace] = useState<PlaceResult>({ venue: "", address: "", city: "", region: "", country: "US" });
   const ref = useRef<HTMLDivElement>(null);
-  const mapsReady = useGoogleMaps();
+  const [near, setNear] = useState(false);
+  const mapsReady = useGoogleMaps(near);
   const notify = useRef(onChange);
   notify.current = onChange;
+
+  // Maps is heavy, so it loads once the field is within a screen of the viewport or focused.
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el) return;
+    const load = () => setNear(true);
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && load(), { rootMargin: "600px" });
+    io.observe(el);
+    el.addEventListener("focusin", load);
+    return () => {
+      io.disconnect();
+      el.removeEventListener("focusin", load);
+    };
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled || !mapsReady || !ref.current) return;

@@ -2,9 +2,11 @@
 
 import type { StoryParagraph } from "../data/story";
 import { Fragment, useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import posthog from "posthog-js";
+import { originalOnError } from "../lib/posterSrc";
 import {
   XIcon,
   PlayIcon,
@@ -430,11 +432,13 @@ export function SupporterSection({
                     <DateStack date={dateInfo} hover={rowAccent?.day} />
                     {rowTrack && (
                       <div className="shrink-0 w-16 h-16 sm:w-20 sm:h-20 overflow-hidden relative">
-                        <img
+                        <Image
                           src={rowTrack.thumbnail}
                           alt={rowTrack.title}
-                          className="absolute inset-0 w-full h-full object-cover"
-                          loading="eager"
+                          fill
+                          sizes="(min-width: 640px) 80px, 64px"
+                          onError={originalOnError(rowTrack.thumbnail)}
+                          className="object-cover"
                         />
                         <div className="absolute inset-0 bg-black/40 group-hover:bg-black/50 transition-colors flex items-center justify-center">
                           {isRowLoading ? (

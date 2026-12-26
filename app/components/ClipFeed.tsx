@@ -19,6 +19,7 @@ import { useAudio } from "../contexts/AudioContext";
 import Image from "next/image";
 import posthog from "posthog-js";
 import { viewportClass } from "../lib/player-analytics";
+import { originalOnError, posterSrc, retryBroken } from "../lib/posterSrc";
 import Link from "next/link";
 import { ACCENT_BG, CONTROL_RADIUS } from "../book/book-tokens";
 import { HERO_TYPE } from "./SupportPill";
@@ -639,7 +640,10 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                   {clip.contain && clip.backdrop && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={clip.backdrop}
+                      ref={retryBroken}
+                      onError={originalOnError(clip.backdrop)}
+                      src={posterSrc(clip.backdrop, 1080)}
+                      loading={Math.abs(i - cur) <= 1 ? "eager" : "lazy"}
                       alt=""
                       aria-hidden
                       className="pointer-events-none absolute inset-0 h-full w-full scale-[1.15] object-cover [filter:blur(28px)_brightness(0.55)]"
@@ -669,8 +673,17 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                     <img
                       ref={(el) => {
                         covers.current[i] = el;
+                        retryBroken(el);
                       }}
-                      src={clip.thumbnail}
+                      onError={originalOnError(clip.thumbnail)}
+                      src={posterSrc(clip.thumbnail, 1080)}
+                      // Opened from a tile: its cached 640 cover shows while 1080 loads.
+                      style={
+                        startIndex != null && i === firstSlide
+                          ? { background: `center / ${clip.contain ? "contain no-repeat" : "cover"} url(${posterSrc(clip.thumbnail, 640)})` }
+                          : undefined
+                      }
+                      loading={Math.abs(i - cur) <= 1 ? "eager" : "lazy"}
                       alt=""
                       aria-hidden
                       className={`pointer-events-none absolute inset-0 h-full w-full ${clip.contain ? "object-contain" : "object-cover"} transition-opacity duration-500 ease-out motion-reduce:transition-none`}
@@ -704,7 +717,10 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
               {endBackdrop && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={endBackdrop}
+                  ref={retryBroken}
+                  onError={originalOnError(endBackdrop)}
+                  src={posterSrc(endBackdrop, 1080)}
+                  loading="lazy"
                   alt=""
                   aria-hidden
                   className="pointer-events-none absolute inset-0 h-full w-full scale-[1.15] object-cover [filter:blur(28px)_brightness(0.55)]"

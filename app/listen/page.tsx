@@ -100,12 +100,8 @@ const ALL_VISIBLE_TRACKS: TrackCard[] = LISTEN_ORDER.map((id) => CARDS_BY_ID.get
   (t): t is TrackCard => !!t && !t.hidden,
 );
 
-const PLAYABLE_TRACK_IDS = new Set(
-  TRACK_DATA.filter((t) => (t.source ?? "hosted") === "hosted").map((t) => t.id),
-);
-
 export default function Page() {
-  const { loadPlaylist, currentTrack, loadingTrack, playlist } = useAudio();
+  const { currentTrack, loadingTrack } = useAudio();
   const router = useRouter();
   const isSimulatingLoad = useSimulatedLoading();
   const isSupporter = useSupporterStatus();
@@ -163,31 +159,6 @@ export default function Page() {
   useEffect(() => {
     setShowStayConnected(shouldShowStayConnected());
   }, []);
-  useEffect(() => {
-    if (playlist.length === 0 && !currentTrack && !loadingTrack) {
-      const urlParams = new URLSearchParams(window.location.search);
-      const urlPlayParam = urlParams.get("play");
-      if (urlPlayParam && PLAYABLE_TRACK_IDS.has(urlPlayParam)) {
-        return;
-      }
-      const playable = TRACK_DATA
-        .filter((t) => (t.source ?? "hosted") === "hosted")
-        .map((t) => ({
-          id: t.id,
-          title: t.title,
-          artist: t.artist,
-          src: t.audioUrl,
-          thumbnail: t.thumbnail,
-          duration: t.duration,
-        }));
-      const startIdx = Math.max(0, playable.findIndex((t) => t.id === "patience"));
-      if (playable.length) {
-        loadPlaylist(playable, startIdx);
-      }
-    }
-  }, [loadPlaylist, playlist.length, currentTrack, loadingTrack]);
-
-
   if (isSimulatingLoad) {
     return <ListenLoading />;
   }

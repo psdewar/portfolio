@@ -11,10 +11,11 @@ export interface PlaceResult {
   country: string;
 }
 
-export function useGoogleMaps(): boolean {
+export function useGoogleMaps(wanted = true): boolean {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    if (!wanted) return;
     const w = window as any;
     if (w.google?.maps?.places?.AutocompleteSuggestion) {
       setReady(true);
@@ -45,7 +46,7 @@ export function useGoogleMaps(): boolean {
       }
     }, 100);
     return () => clearInterval(check);
-  }, []);
+  }, [wanted]);
 
   return ready;
 }

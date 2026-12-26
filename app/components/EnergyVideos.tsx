@@ -3,6 +3,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { PlayIcon } from "@phosphor-icons/react";
 import { getVideoMetadata } from "../lib/videos.config";
+import { originalOnError, posterSrc, retryBroken } from "../lib/posterSrc";
 import { feedClipFor, type ClipFeedHandle, type FeedClip } from "./ClipFeed";
 import ClipFeedDialog from "./ClipFeedDialog";
 import type { FeedEndSpec } from "./feedEnds";
@@ -278,7 +279,10 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
               {clip.thumbnail && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={clip.thumbnail}
+                  ref={retryBroken}
+                  onError={originalOnError(clip.thumbnail)}
+                  src={posterSrc(clip.thumbnail, 640)}
+                  loading="lazy"
                   alt=""
                   className="absolute inset-0 h-full w-full object-cover transition-transform duration-[400ms] ease-out group-hover:scale-[1.03]"
                 />
@@ -289,7 +293,7 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
                   else players.current.delete(clip.id);
                 }}
                 src={clip.src}
-                poster={clip.thumbnail}
+                poster={playing === clip.id && clip.thumbnail ? posterSrc(clip.thumbnail, 640) : undefined}
                 className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-200 ${
                   playing === clip.id && ready.has(clip.id) ? "opacity-100" : "opacity-0 pointer-events-none"
                 }`}

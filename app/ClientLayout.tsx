@@ -20,6 +20,7 @@ import SingleOverlay from "./components/SingleOverlay";
 import { isLivePath, isSignPath, isStandalonePath, isVersePath } from "./lib/route-checks";
 import type { NavPlacement } from "./Navbar";
 import { InlineNavContext, UpcomingShowsContext } from "./lib/site-nav";
+import { useOgMode } from "./lib/useOgMode";
 
 const RELOAD_KEY = "chunk-reloaded";
 function withChunkRecovery<T>(load: () => Promise<T>): () => Promise<T> {
@@ -227,9 +228,8 @@ function SiteShell({ children, mainClassName, showFooter, bare, clearPlayer, pla
 }
 
 function ClientLayoutInner({ children }: { children: React.ReactNode }) {
-  const searchParams = useSearchParams();
   const pathname = usePathname();
-  const isOgMode = searchParams?.get("og") === "true";
+  const isOgMode = useOgMode();
   const isAdminPage = pathname?.startsWith("/admin") || isVersePath(pathname ?? "");
   const isHomePage = pathname === "/" || pathname === "/2026";
 
@@ -310,6 +310,8 @@ export function ClientLayout({ children, hasUpcomingShows }: { children: React.R
             <ToastProvider>
               <Suspense>
                 <OverlayManager />
+              </Suspense>
+              <Suspense>
                 <ClientLayoutInner>{children}</ClientLayoutInner>
               </Suspense>
             </ToastProvider>

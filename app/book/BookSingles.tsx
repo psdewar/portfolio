@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ScrollStrip } from "../components/VideoRow";
 import { ACCENT_OUTLINE } from "./book-tokens";
@@ -39,13 +40,12 @@ export default function BookSingles() {
           const Glyph = active ? PauseGlyph : PlayGlyph;
           const cover = (
             <span className="relative block">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={t.thumbnail}
+              <Image
+                src={t.thumbnail!}
                 alt={`${t.title} cover`}
                 width={400}
                 height={400}
-                loading="lazy"
+                sizes="(min-width: 1024px) 25vw, (min-width: 640px) 40vw, 85vw"
                 className="aspect-square w-full bg-neutral-200 object-cover dark:bg-raised"
               />
               {hosted && (

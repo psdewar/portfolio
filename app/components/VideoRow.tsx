@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useBleed } from "../lib/useBleed";
+import { originalOnError, posterSrc, retryBroken } from "../lib/posterSrc";
 import ClipVideo from "./ClipVideo";
 import ClipFeedDialog from "./ClipFeedDialog";
 import type { FeedEndSpec } from "./feedEnds";
@@ -27,6 +28,7 @@ export function Tile({ clip, fill = false, bleed = false, strip = false, expand 
     const clips = feedClipsFrom(clip.id);
     if (clips.length) setOpen({ trigger, clips });
   };
+  const poster = posterSrc(clip.poster, clip.landscape ? 1080 : 640);
   return (
     <figure className={`${className} m-0 flex shrink-0 snap-start flex-col gap-2 ${clip.landscape && !fill ? "-mx-5 sm:mx-0" : ""} ${clip.landscape && fill && bleed ? "-mx-4 sm:mx-0" : ""}`}>
     <div
@@ -36,7 +38,7 @@ export function Tile({ clip, fill = false, bleed = false, strip = false, expand 
       {expand ? (
         <button type="button" aria-label={`Play ${clip.title ?? "clip"}`} onClick={(e) => openFeed(e.currentTarget)} className="group absolute inset-0 flex items-center justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={clip.poster} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <img ref={retryBroken} onError={originalOnError(clip.poster)} src={poster} loading="lazy" alt="" className="absolute inset-0 h-full w-full object-cover" />
           <span className="relative transition-transform duration-200 [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.45))] group-hover:scale-[1.04]">
             <PlayGlyph width={32} height={36} />
           </span>

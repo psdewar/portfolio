@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { ACCENT_TEXT, BOOK_CTA, SUBMIT_LABEL } from "./book-tokens";
 import { AGREE_ERROR, AGREEMENT_ITEMS, AgreementCheckbox, focusAgreement, CoverFields, PaymentFields, PublishNote, TABLE_ITEM, toggleIn, VENUE_PLACEHOLDER } from "./BookFormParts";
 import { usePreview } from "./PosterPreview";
@@ -19,6 +20,17 @@ import { DateDoorFields, DatePicker, DoorTimePicker, VenueField, useVenuePicker 
 import { dayFullHint, useOpenDoorTimes, type DayAvailability } from "../components/booking/useOpenDoorTimes";
 
 const MAX_OTHER_DATES = 3;
+let formStarted = false;
+
+// Event properties are fixed codes and counts only, never anything typed.
+const trackError = (reason: "agree" | "name" | "email" | "phone" | "location" | "date" | "conflict" | "server" | "network") =>
+  posthog.capture("booking_form_error", { reason });
+
+function trackStart() {
+  if (formStarted) return;
+  formStarted = true;
+  posthog.capture("booking_form_started");
+}
 
 export default function RequestForm({ slug, sig }: { slug: string; sig: string }) {
   const [contact, setContact] = useState<Contact>({ name: "", email: "", phone: "" });
@@ -63,23 +75,28 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
   const toggle = toggleIn(setChecked);
   const togglePaid = toggleIn(setPaid);
 
+  const fail = (reason: Parameters<typeof trackError>[0], message: string) => {
+    trackError(reason);
+    setError(message);
+  };
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (lock.current) return;
     if (!agreed) {
-      setError(AGREE_ERROR);
+      fail("agree", AGREE_ERROR);
       focusAgreement(agreeRef.current);
       return;
     }
-    if (!contact.name.trim()) return setError("Enter your name.");
+    if (!contact.name.trim()) return fail("name", "Enter your name.");
     if (!isEmailValid(contact.email.trim()))
-      return setError("Enter a valid email address, like name@school.org.");
+      return fail("email", "Enter a valid email address, like name@school.org.");
     if (contact.phone.replace(/\D/g, "").length < 7)
-      return setError("Enter a phone number where I can reach you.");
+      return fail("phone", "Enter a phone number where I can reach you.");
     const website = String(new FormData(e.currentTarget).get("website") ?? "");
     const resolved = venue.resolve();
-    if (resolved.loc === null) return setError(resolved.error);
-    if (!date || !doorTime) return setError("Pick a date and door time.");
+    if (resolved.loc === null) return fail("location", resolved.error);
+    if (!date || !doorTime) return fail("date", "Pick a date and door time.");
     lock.current = true;
     setPending(true);
     setError("");
@@ -91,12 +108,12 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
         ...otherDates.flatMap((o, j) => (o.date ? [{ idx: j + 1, date: o.date, doorTime: o.doors }] : [])),
       ];
       if (slots.some((s) => !isRealIsoDate(s.date) || s.date < today)) {
-        setError("Pick dates that have not passed.");
+        fail("date", "Pick dates that have not passed.");
         return;
       }
       const missing = slots.find((s) => !s.doorTime);
       if (missing) {
-        setError(`Pick a door time for ${formatLongDate(missing.date)}.`);
+        fail("date", `Pick a door time for ${formatLongDate(missing.date)}.`);
         return;
       }
       if (website) return;
@@ -129,21 +146,22 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
           setConflicts({ [slots[i].idx]: { open: data.open, blockers: data.blockers } });
           if (slots[i].idx === 0) setDoorTime("");
           else setOtherDates((prev) => prev.map((x, j) => (j === slots[i].idx - 1 ? { ...x, doors: "" } : x)));
-          setError(`${formatLongDate(slots[i].date)} isn't open at that time. Pick another.`);
+          fail("conflict", `${formatLongDate(slots[i].date)} isn't open at that time. Pick another.`);
           (slots[i].idx === 0 ? mainRowRef.current : otherRowRefs.current[slots[i].idx - 1])?.scrollIntoView({ behavior: "smooth", block: "center" });
           return;
         }
         if (!res.ok) {
-          setError(`${formatLongDate(slots[i].date)} didn't book: ${data.error || "try again in a moment."}`);
+          fail("server", `${formatLongDate(slots[i].date)} didn't book: ${data.error || "try again in a moment."}`);
           return;
         }
         booked.current[key] = data.slug as string;
         setBookedSlugs({ ...booked.current });
       }
       navigating = true;
+      posthog.capture("booking_submitted", { dates: slots.length });
       router.push(`/rsvp?submitted=${slots.map((s) => booked.current[`${s.date}|${s.doorTime}`]).join(",")}`);
     } catch {
-      setError("Could not reach the server. Check your connection and try again.");
+      fail("network", "Could not reach the server. Check your connection and try again.");
     } finally {
       if (!navigating) {
         setPending(false);
@@ -152,8 +170,9 @@ export default function RequestForm({ slug, sig }: { slug: string; sig: string }
     }
   }
 
+  // method="dialog" keeps a tap before hydration from sending the fields to the URL.
   return (
-    <form onSubmit={onSubmit} noValidate className="grid gap-4">
+    <form method="dialog" onSubmit={onSubmit} onInput={trackStart} noValidate className="grid gap-4">
       <h2 className="text-xl font-semibold text-gray-900 dark:text-white">{BOOK_CTA}</h2>
       <AgreementCheckbox
         checked={agreed}
