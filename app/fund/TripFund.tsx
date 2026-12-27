@@ -48,49 +48,32 @@ function wholeDollars(raw: string): string {
 }
 
 function BookedRow({ booking }: { booking: FundBooked }) {
-  const linkable = Boolean(booking.slug) && !booking.private;
+  const rsvpHref =
+    booking.slug && !booking.private ? `/rsvp/${booking.slug}` : undefined;
+  const href = booking.hostHref ?? rsvpHref;
   const timeAndDate = booking.date
     ? `${booking.doorTime ? `${booking.doorTime.toLowerCase()} ` : ""}${formatEventDateShort(booking.date)}`
     : "";
   const meta = [booking.eventName || booking.place, timeAndDate]
     .filter(Boolean)
     .join(" · ");
-  const name = (
-    <span className="loc-venue">
-      {booking.venue}
-      {linkable && (
-        <span className="rsvp-chip">
-          RSVP
-          <ArrowRightIcon size={13} weight="bold" />
-        </span>
-      )}
-      {booking.hostHref && (
-        <span className="rsvp-chip">
-          Become concert host
-          <ArrowRightIcon size={13} weight="bold" />
-        </span>
-      )}
+  const info = (
+    <span className="loc-info">
+      <span className="loc-venue">
+        {booking.hostHref ? "Become a concert host" : booking.venue}
+      </span>
+      {meta && <span className="loc-when">{meta}</span>}
     </span>
   );
-  const content = (
-    <div className="loc-info">
-      {name}
-      {meta && <span className="loc-when">{meta}</span>}
-    </div>
-  );
-  if (booking.hostHref) {
-    return (
-      <a className="loc loc-link" href={booking.hostHref}>
-        {content}
-      </a>
-    );
-  }
-  return linkable ? (
-    <a className="loc loc-link" href={`/rsvp/${booking.slug}`}>
-      {content}
+  if (!href) return <div className="loc">{info}</div>;
+  return (
+    <a className="loc loc-link" href={href}>
+      {info}
+      <span className="loc-go">
+        {rsvpHref && "RSVP"}
+        <ArrowRightIcon size={20} weight="bold" aria-hidden />
+      </span>
     </a>
-  ) : (
-    <div className="loc">{content}</div>
   );
 }
 
@@ -551,10 +534,9 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .bf-root > .wrap { padding-bottom: 0; }
 .bf-root--og #cover, .bf-root--og #who, .bf-root--og .tail, .bf-root--og .site-foot { display: none; }
 .bf-root--og .masthead { margin-top: 12px; }
-.bf-root--og > .wrap { height: calc(100vh - 48px); overflow: hidden; display: flex; flex-direction: column; }
-.bf-root--og .gallery-slot { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.bf-root--og .gallery-slot section { flex: 1; display: flex; min-height: 0; }
-.bf-root--og .gallery-slot img { flex: 1 1 0; height: auto; min-height: 0; object-fit: cover; object-position: 50% 100%; }
+.bf-root--og { min-height: 0; }
+.bf-root--og .bf-section, .bf-root--og .intro-card--tile { margin-bottom: 0; }
+.bf-root--og .dateline + .stats, .bf-root--og .gallery-slot, .bf-root--og figcaption { display: none; }
 .tail .wrap { width: 100%; padding-top: 0; }
 .site-foot { margin-top: auto; border-top: 1px solid var(--surface-2); padding-bottom: 120px; }
 .site-foot-inner { max-width: 780px; margin: 0 auto; padding: 20px 16px 0; }
@@ -575,20 +557,18 @@ body { padding-top: env(safe-area-inset-top, 0px); }
 .bf-h1 em { font-style: normal; color: var(--gold); }
 
 .dateline { margin-top: 8px; display: flex; flex-direction: column; gap: 14px; }
-.loc { display: flex; align-items: center; gap: 10px; }
+.nights { --gutter: 16px; gap: 1px; margin: 12px calc(-1 * var(--gutter)) 0; }
+@media (min-width: 640px) { .nights { --gutter: 40px; } }
+.loc { display: flex; align-items: center; gap: 12px; padding: 14px var(--gutter); }
 .loc-info { flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.loc-venue { color: var(--paper); font-weight: 700; font-size: clamp(20px, 4.6vw, 24px); line-height: 1.1; display: flex; align-items: center; gap: 10px; }
+.loc-venue { color: var(--paper); font-weight: 700; font-size: clamp(20px, 4.6vw, 24px); line-height: 1.1; }
 .loc-venue em { font-style: italic; font-weight: 400; opacity: 0.75; font-size: 0.66em; }
 .loc-when { color: var(--ink-dim); font-size: var(--fs-sm); }
-.rsvp-chip {
-  flex: 0 0 auto; margin-left: auto; display: inline-flex; align-items: center; gap: 4px;
-  background: var(--gold); color: #17181a; border-radius: 6px; padding: 2px 8px; line-height: 20px;
-  font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
-  text-decoration: none;
-}
-.loc-link { text-decoration: none; color: inherit; margin: -6px -12px; padding: 6px 12px; transition: background 0.15s ease; }
-.loc-link:hover, .loc-link:active { background: var(--act-bg); }
-.loc-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+.loc-link { background: var(--act-bg); color: var(--paper); text-decoration: none; transition: background 0.15s ease; }
+.loc-link:active { background: var(--rule-strong); }
+@media (hover: hover) { .loc-link:hover { background: var(--rule-strong); } }
+.loc-go { flex: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.loc-link:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
 
 .bf-section { scroll-margin-top: 64px; margin-top: 48px; }
 .section-head { display: none; }
@@ -828,7 +808,7 @@ button.stat-body:focus-visible { outline: 2px solid var(--gold); outline-offset:
               style={{ marginTop: 16 }}
             >
               {upcoming.length > 0 && (
-                <div className="dateline">
+                <div className="dateline nights">
                   {upcoming.map((b, i) => (
                     <BookedRow key={i} booking={b} />
                   ))}
