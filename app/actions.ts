@@ -1,7 +1,5 @@
 "use server";
 
-import sendgrid from "@sendgrid/mail";
-import { IdeaFormData } from "./IdeaFormData";
 import { createClient } from "@supabase/supabase-js";
 
 export interface ContactFormData {
@@ -11,43 +9,17 @@ export interface ContactFormData {
 }
 
 const {
-  ENABLE_SENDGRID_SANDBOX,
-  SENDER,
-  SENDGRID_API_KEY,
-  RECIPIENT,
   NEXT_PUBLIC_SUPABASE_URL,
   NEXT_PUBLIC_SUPABASE_ANON_KEY,
 } = process.env;
 
 if (
-  !ENABLE_SENDGRID_SANDBOX ||
-  !SENDER ||
-  !SENDGRID_API_KEY ||
-  !RECIPIENT ||
   !NEXT_PUBLIC_SUPABASE_URL ||
   !NEXT_PUBLIC_SUPABASE_ANON_KEY
 ) {
   throw new Error("Missing env variables");
 }
 const client = createClient(NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY);
-sendgrid.setApiKey(SENDGRID_API_KEY);
-
-export async function processFormData(formData: IdeaFormData) {
-  if (process.env.NODE_ENV === "development") {
-    console.log(formData);
-  }
-  await sendgrid.send({
-    to: RECIPIENT!,
-    from: SENDER!,
-    replyTo: formData.email,
-    subject: `${formData.name}: ${formData.pitch} (${formData.appName || "TBD"})`,
-    text: JSON.stringify(formData),
-    html: `<pre>${JSON.stringify(formData)}</pre>`,
-    mailSettings: {
-      sandboxMode: { enable: ENABLE_SENDGRID_SANDBOX === "yes" },
-    },
-  });
-}
 
 export async function processStayConnected(formData: ContactFormData) {
   if (process.env.NODE_ENV === "development") {

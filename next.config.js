@@ -21,7 +21,6 @@ const nextConfig = {
     "/api/og/listen": chromiumBin,
     "/api/og/live": chromiumBin,
     "/api/og/support": chromiumBin,
-    "/api/og/hire": chromiumBin,
     "/api/og/shop": chromiumBin,
     "/api/og/rsvp": posterBundle,
     "/api/og/rsvp/*": posterBundle,

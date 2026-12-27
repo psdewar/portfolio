@@ -84,7 +84,7 @@ const isRadioContext = (trackId: string) => {
 
 const isAutoAdvanceBlocked = () => {
   const { pathname } = window.location;
-  return pathname === "/hire" || pathname.startsWith("/fund") || isSignPath(pathname);
+  return pathname.startsWith("/fund") || isSignPath(pathname);
 };
 
 const buildAudioUrl = (trackId: string): string => {

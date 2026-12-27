@@ -90,13 +90,12 @@ export const GlobalAudioPlayer: React.FC = () => {
   const [bar, setBar] = useState<HTMLDivElement | null>(null);
   const isModalOpen = useScrollLocked();
 
-  const isHirePage = pathname === "/hire";
   const isFundPage = pathname.startsWith("/fund") || isSignPath(pathname);
   const isLivePage = pathname === "/live";
   const isOverlayOpen = !!searchParams?.get("play");
   const { live: isStreamLive } = useLiveStatus({ enabled: isLivePage });
   const isPlayerSuppressedRoute =
-    isHirePage || isFundPage || (isLivePage && isStreamLive);
+    isFundPage || (isLivePage && isStreamLive);
   const isVisible =
     !!currentTrack &&
     !isPlayerSuppressedRoute &&

@@ -4,8 +4,7 @@ import { usePathname } from "next/navigation";
 import posthog from "posthog-js";
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import { HandHeartIcon, HeadphonesIcon, TShirtIcon, BroadcastIcon, TicketIcon, FileTextIcon, type Icon } from "@phosphor-icons/react";
-import { ArrowIcon } from "./ArrowIcon";
+import { HandHeartIcon, HeadphonesIcon, TShirtIcon, BroadcastIcon, TicketIcon, type Icon } from "@phosphor-icons/react";
 import { useSupporterStatus, useSupporterTier } from "./hooks/useSupporterStatus";
 import { SUPPORTER_TIERS } from "./data/supporter-tiers";
 import { isLivePath, isSignPath } from "./lib/route-checks";
@@ -46,14 +45,13 @@ function NavLink({ href, ...props }: ComponentProps<"a"> & { href: string }) {
   return /\.pdf$/i.test(href) ? <a href={href} {...props} /> : <Link href={href} {...props} />;
 }
 
-function NavColumn({ href, label, active = false, color, external = false, icon: Icon, onTap }: { href: string; label: string; active?: boolean; color?: string; external?: boolean; icon?: Icon; onTap: NavTap }) {
+function NavColumn({ href, label, active = false, color, icon: Icon, onTap }: { href: string; label: string; active?: boolean; color?: string; icon?: Icon; onTap: NavTap }) {
   return (
     <NavLink
       href={href}
       title={label}
       onClick={() => onTap(href, label, "bar")}
       aria-current={active ? "page" : undefined}
-      {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       style={{ "--row": color ?? "#737373" } as React.CSSProperties}
       className={`group relative flex items-center gap-1.5 flex-1 min-w-max whitespace-nowrap pt-2 pb-3 text-base leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--row)] ${
         active
@@ -71,15 +69,9 @@ function NavColumn({ href, label, active = false, color, external = false, icon:
       />
       {Icon && <Icon size={18} weight={active ? "fill" : "regular"} aria-hidden className={`shrink-0 ${active ? "text-[var(--row)]" : ""}`} />}
       <span className="min-w-0">{label}</span>
-      {external && <span className="shrink-0"><ArrowIcon /></span>}
     </NavLink>
   );
 }
-
-const HIRE_LINKS = [
-  { href: "/resume", label: "Resume" },
-  { href: "/peer-reviews.pdf", label: "Peer Reviews" },
-];
 
 const DRAWER_ICON_GUTTER = "pl-[calc(1rem-9px)] sm:pl-[calc(1.5rem-9px)]";
 const INLINE_DRAWER_ICON_GUTTER = "pl-[calc(1rem-9px)] sm:pl-[calc(2.5rem-9px)]";
@@ -101,7 +93,6 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
   const tier = useSupporterTier();
   const tierDef = SUPPORTER_TIERS.find((t) => t.name === tier);
   const pathname = usePathname() ?? "/";
-  const isHirePage = pathname === "/hire";
   const isShopPage = pathname === "/shop" || pathname.startsWith("/shop/");
   const isLivePage = isLivePath(pathname);
 
@@ -253,30 +244,6 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
           </div>
 
           <div className="flex items-center gap-3">
-            {isHirePage && (
-              <div className={`flex items-center gap-1.5 [@media(max-width:336px)]:hidden`}>
-                <Link
-                  href="/resume"
-                  onClick={() => trackNavTap("/resume", "Resume", "bar")}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-lyrist text-white text-xs font-medium rounded-full hover:bg-lyrist/90 transition-colors whitespace-nowrap"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Resume
-                  <ArrowIcon />
-                </Link>
-                <NavLink
-                  href="/peer-reviews.pdf"
-                  onClick={() => trackNavTap("/peer-reviews.pdf", "Peers", "bar")}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-gray-200 dark:bg-line text-gray-900 dark:text-white text-xs font-medium rounded-full hover:bg-gray-300 dark:hover:bg-line transition-colors whitespace-nowrap"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Peers
-                  <ArrowIcon />
-                </NavLink>
-              </div>
-            )}
             <button
               ref={menuButtonRef}
               type="button"
@@ -347,10 +314,6 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
             />
           );
         })}
-        {isHirePage &&
-          HIRE_LINKS.map((link) => (
-            <NavColumn key={link.href} href={link.href} label={link.label} external onTap={trackNavTap} />
-          ))}
       </nav>
 
       <div
@@ -388,27 +351,6 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
                 </Link>
               );
             })}
-            {isHirePage &&
-              HIRE_LINKS.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    trackNavTap(link.href, link.label, "drawer");
-                    setMenuOpen(false);
-                  }}
-                  style={{ "--row": "#737373" } as React.CSSProperties}
-                  className={`group hidden [@media(max-width:336px)]:flex h-14 items-center gap-2 pr-4 sm:pr-6 ${drawerGutter} text-[17px] font-medium leading-none transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--row)] text-gray-600 dark:text-gray-400 hover:text-[var(--row)] hover:bg-gray-100 dark:hover:bg-raised/60 active:bg-gray-100 dark:active:bg-raised/60`}
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center">
-                    <FileTextIcon size={22} />
-                  </span>
-                  <span className="min-w-0 truncate">{link.label}</span>
-                  <ArrowIcon />
-                </a>
-              ))}
           </nav>
         </div>
       </div>

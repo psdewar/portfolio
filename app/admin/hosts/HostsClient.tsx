@@ -2922,7 +2922,6 @@ function ManageModal({
     opts.push(
       { value: "/support", label: "Support" },
       { value: "/listen", label: "Listen" },
-      { value: "/hire", label: "Hire" },
       { value: "/", label: "Home" },
     );
     return opts;

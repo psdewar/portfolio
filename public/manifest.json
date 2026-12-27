@@ -16,8 +16,7 @@
     { "src": "/icons/pwa-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Listen to my music", "short_name": "Listen", "url": "/listen" },
-    { "name": "Hire me to build your app", "short_name": "Hire", "url": "/hire" }
+    { "name": "Listen to my music", "short_name": "Listen", "url": "/listen" }
   ],
   "categories": ["music", "portfolio", "personal"]
 }
