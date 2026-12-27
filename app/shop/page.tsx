@@ -27,7 +27,7 @@ export default async function Page({
   const initialTab: ShopTab = tab === "exhibit" ? "exhibit" : "patience";
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 pt-3 pb-8 sm:px-6 lg:px-8 lg:pt-6">
+    <div className="mx-auto w-full max-w-7xl px-4 pt-3 pb-4 sm:px-6 lg:pb-8 lg:px-8 lg:pt-6">
       <h1 className="sr-only">Peyt Spencer shop</h1>
       <ShopTabs initialTab={initialTab} initialColor={color} />
     </div>

@@ -28,12 +28,10 @@ export function ShopTabs({
   initialTab,
   initialColor,
   syncUrl = true,
-  stacked = false,
 }: {
   initialTab: ShopTab;
   initialColor?: string;
   syncUrl?: boolean;
-  stacked?: boolean;
 }) {
   const [tab, setTab] = useState<ShopTab>(initialTab);
 
@@ -51,36 +49,31 @@ export function ShopTabs({
 
   return (
     <div
-      className={`flex min-w-0 flex-col gap-5 ${
-        stacked
-          ? ""
-          : "lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start lg:[container-type:inline-size] lg:gap-x-10"
-      }`}
+      className="grid min-h-[calc(100svh-var(--header-h,65px)-var(--player-h,0px)-1.75rem)] min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(min-content,1fr)_auto_auto_auto] gap-4 lg:min-h-0 lg:grid-cols-[auto_minmax(0,1fr)] lg:grid-rows-none lg:items-start lg:gap-x-10 lg:[container-type:inline-size]"
     >
       <div
         id={`shop-panel-${tab}`}
         role="tabpanel"
         aria-labelledby={`shop-tab-${tab}`}
-        className={`order-2 lg:order-none -mx-4 min-w-0 sm:-mx-6 ${stacked ? "" : `lg:sticky lg:top-24 lg:mx-0 lg:h-[calc(100svh-8rem)] lg:min-h-[24rem] lg:max-w-[calc(100cqw-24.5rem)] lg:aspect-square`}`}
+        className="min-h-[min(64vw,26rem)] min-w-0 underlg:row-start-2 -mx-4 sm:-mx-6 lg:mx-0 lg:sticky lg:top-24 lg:aspect-square lg:h-[calc(100svh-8rem)] lg:min-h-[24rem] lg:max-w-[calc(100cqw-24.5rem)]"
       >
         <Content
           section="media"
-          stacked={stacked}
           initialColor={initialColor}
           syncUrl={syncUrl}
         />
       </div>
 
       <div
-        className={`contents ${stacked ? "" : "lg:flex lg:min-h-[calc(100svh-8rem)] lg:min-w-0 lg:flex-col"}`}
+        className="contents lg:flex lg:min-h-[calc(100svh-8rem)] lg:min-w-0 lg:flex-col"
       >
         <div
-          className={`contents ${stacked ? "" : "lg:flex lg:min-w-0 lg:flex-col lg:gap-6"}`}
+          className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6"
         >
           <div
             role="tablist"
             aria-label="Shirts"
-            className="order-1 grid shrink-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3"
+            className="grid shrink-0 underlg:row-start-1 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3"
           >
             {TEES.map((t) => {
               const active = t.id === tab;
@@ -129,11 +122,10 @@ export function ShopTabs({
               );
             })}
           </div>
-          <div className="order-3 min-w-0">
+          <div className="contents lg:block lg:min-w-0">
             <Content
               section="controls"
               embedded
-              stacked={stacked}
               initialColor={initialColor}
               syncUrl={syncUrl}
               onCrossSell={() =>

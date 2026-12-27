@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
 import {
   ColorSwatches,
   SizeGrid,
@@ -12,6 +11,7 @@ import {
 } from "./TeePickers";
 import { useTeeCheckout } from "./useTeeCheckout";
 import PaymentOptions, { venmoPayUrl } from "./PaymentOptions";
+import TeeBuyBar from "./TeeBuyBar";
 
 const EmbeddedTeeCheckout = dynamic(() => import("./EmbeddedTeeCheckout"), {
   ssr: false,
@@ -28,19 +28,15 @@ const COLORS = TEE_COLORS.map((c) => ({
 
 const SIZES = TEE_SIZES;
 
-const FINE_PRINT = ["Available when you attend From The Ground Up"];
-
 export function ShopContent({
   embedded = false,
   section,
-  stacked = false,
   onCrossSell,
   initialColor,
   syncUrl = false,
 }: {
   embedded?: boolean;
   section?: "media" | "controls";
-  stacked?: boolean;
   onCrossSell?: () => void;
   initialColor?: string;
   syncUrl?: boolean;
@@ -70,23 +66,12 @@ export function ShopContent({
     urlParam: syncUrl ? "color" : undefined,
   });
 
-  const [footerH, setFooterH] = useState(256);
-  const footerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = footerRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver(() => setFooterH(el.offsetHeight));
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   const color = COLORS.find((c) => c.id === colorId) ?? COLORS[0];
 
   if (section === "media") {
     return (
       <div
-        className={`relative aspect-square w-full overflow-hidden bg-white ${stacked ? "" : "lg:aspect-auto lg:h-full lg:min-h-60 lg:rounded-2xl lg:border lg:border-neutral-200 dark:lg:border-line"}`}
+        className="relative h-full w-full overflow-hidden bg-white lg:min-h-60 lg:rounded-2xl lg:border lg:border-neutral-200 dark:lg:border-line"
       >
         {COLORS.map((c) => {
           const active = c.id === colorId;
@@ -100,7 +85,7 @@ export function ShopContent({
               fill
               priority
               sizes="(min-width: 1024px) 60vw, 100vw"
-              className={`object-contain transition-opacity duration-300 ease-out ${
+              className={`object-contain scale-[1.14] transition-opacity duration-300 ease-out ${
                 active
                   ? "z-20 opacity-100"
                   : beneath
@@ -121,8 +106,7 @@ export function ShopContent({
     );
     return (
       <div
-        className="flex min-w-0 flex-col lg:gap-6 lg:!pb-0"
-        style={{ paddingBottom: footerH }}
+        className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6"
       >
         {showCheckout && (
           <EmbeddedTeeCheckout
@@ -140,55 +124,51 @@ export function ShopContent({
             }
           />
         )}
-        <div
-          ref={footerRef}
-          className="fixed inset-x-0 z-30 bg-white/95 px-4 pb-3 pt-3 backdrop-blur dark:bg-page dark:lg:bg-transparent sm:px-6 lg:static lg:z-auto lg:flex lg:flex-col lg:gap-6 lg:bg-transparent lg:p-0 lg:backdrop-blur-0"
-          style={{ bottom: "var(--player-h, 0px)" }}
-        >
-          <div className="lg:flex lg:flex-col lg:gap-6">
+        <div className="contents lg:flex lg:flex-col lg:gap-6">
+          <div className="contents lg:flex lg:flex-col lg:gap-6">
             <ColorSwatches
+              className="underlg:row-start-3"
               colors={COLORS}
               value={colorId}
               accent={GOLD}
               onChange={selectColor}
             />
             <SizeGrid
+              className="underlg:row-start-4"
               sizes={SIZES}
               value={size}
               activeHex={color.hex}
+              activeRing={GOLD}
               onChange={setSize}
-              className="mt-3 lg:mt-0"
             />
           </div>
-          <div className="mt-3 lg:mt-0 lg:[&_.payment-options]:-mb-3">
+          <div className="hidden lg:block lg:[&_.payment-options]:-mb-3">
             <PaymentOptions
               venmoUrl={venmoUrl}
               onCard={startCard}
               cardLoading={loading}
               cardNoFees
-              blocked={!size}
+              cardNetCents={Number(PRICE) * 100}
               zelleNote={`Patience tee ${size} ${color.name}`}
               onSelect={(method) => method !== "zelle" && trackCheckout(method)}
             />
           </div>
-          {!size && (
-            <p className="mt-2 text-center text-sm text-stone-500 dark:text-neutral-400">
-              Select a size first
-            </p>
-          )}
-          {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
+          {error && <p className="mt-3 hidden text-sm text-red-500 lg:block">{error}</p>}
         </div>
-        <ul className="mt-4 lg:mt-0 space-y-1 text-[10px] uppercase tracking-[0.14em] text-stone-500 dark:text-neutral-400 lgtall:mt-0 lgtall:space-y-1.5 lgtall:text-xs">
-          {FINE_PRINT.map((item) => (
-            <li key={item} className="flex items-start gap-2">
-              <span
-                className="mt-[calc((1lh-0.25rem)/2)] h-1 w-1 shrink-0 rounded-full"
-                style={{ backgroundColor: GOLD }}
-              />
-              {item}
-            </li>
-          ))}
-        </ul>
+        <TeeBuyBar
+          price={PRICE}
+          label={`Patience Tee · ${color.name}, ${sizeLabel}`}
+          accent={GOLD}
+          accentText="#0a0a0a"
+          venmoUrl={venmoUrl}
+          zelleNote={`Patience tee ${size} ${color.name}`}
+          cardNoFees
+          onCard={startCard}
+          cardLoading={loading}
+          error={error}
+          checkoutOpen={showCheckout}
+          onSelect={(method) => method !== "zelle" && trackCheckout(method)}
+        />
       </div>
     );
   }

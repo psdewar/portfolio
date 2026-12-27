@@ -26,6 +26,7 @@ export default {
         "3xl": "1600px",
         lgtall: { raw: "(min-width: 1024px) and (min-height: 900px)" },
         split: { raw: "(min-width: 1024px) and (min-height: 500px)" },
+        underlg: { raw: "(max-width: 1023.98px)" },
       },
       borderRadius: {
         btn: "var(--btn-r)",

@@ -75,7 +75,7 @@ export function ColorSwatches({ colors, value, accent, tone = "neutral", onChang
                 className="flex h-11 w-11 items-center justify-center rounded-full lgtall:h-14 lgtall:w-14 ring-1 ring-inset ring-black/10 transition-transform duration-200 group-hover:scale-105 dark:ring-white/15"
                 style={{
                   backgroundColor: c.hex,
-                  boxShadow: active ? `0 0 0 2px ${accent}, 0 0 0 5px ${accent}33` : "none",
+                  boxShadow: active ? `0 0 0 2px ${accent}, 0 0 0 5px ${accent}33` : undefined,
                 }}
               >
                 {active && (
@@ -109,6 +109,8 @@ interface SizeProps {
   value: string;
   activeHex: string;
   activeTextClass?: string;
+  activeRing?: string;
+  disabled?: boolean;
   onChange: (size: string) => void;
   className?: string;
   style?: React.CSSProperties;
@@ -119,22 +121,25 @@ export function SizeGrid({
   value,
   activeHex,
   activeTextClass = "text-white",
+  activeRing = activeHex,
+  disabled = false,
   onChange,
   className,
   style,
 }: SizeProps) {
   return (
     <div className={className} style={style}>
-      <div className="flex gap-2.5 sm:gap-3 lgtall:gap-3.5">
+      <div className={`flex gap-2.5 transition-opacity sm:gap-3 lgtall:gap-3.5 ${disabled ? "pointer-events-none opacity-35" : ""}`}>
         {sizes.map((s) => {
-          const active = s === value;
+          const active = !disabled && s === value;
           return (
             <button
               key={s}
               type="button"
+              disabled={disabled}
               onClick={() => onChange(s)}
               aria-pressed={active}
-              style={active ? { backgroundColor: activeHex, borderColor: activeHex } : undefined}
+              style={active ? { backgroundColor: activeHex, borderColor: activeRing, boxShadow: `inset 0 0 0 1px ${activeRing}` } : undefined}
               className={`tee-size flex h-12 min-w-0 flex-1 items-center justify-center rounded-btn border text-base font-semibold transition-all lgtall:h-16 lgtall:text-xl ${
                 active
                   ? activeTextClass

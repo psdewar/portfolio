@@ -1104,3 +1104,8 @@ a,
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Shop fits one phone screen: 100vh counts the space under Safari's bar and adds a blank scroll. */
+@media (max-width: 1023.98px) {
+  body:has([id^="shop-panel-"]) { min-height: 100svh; }
+}

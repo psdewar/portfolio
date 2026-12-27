@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { cardPayLabel } from "../lib/fees";
+import { cardPayLabel, formatDollars } from "../lib/fees";
 
 const ZELLE_EMAIL = process.env.NEXT_PUBLIC_ZELLE_EMAIL ?? "";
 const INTERAC_EMAIL = process.env.NEXT_PUBLIC_INTERAC_EMAIL ?? "";
@@ -194,7 +194,7 @@ export default function PaymentOptions({
               Opening checkout
             </>
           ) : cardNetCents !== undefined ? (
-            cardPayLabel(cardNetCents)
+            cardNoFees ? `Pay ${formatDollars(cardNetCents)} with your card` : cardPayLabel(cardNetCents)
           ) : (
             "Pay with your card"
           )}

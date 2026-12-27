@@ -93,7 +93,6 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
   const tier = useSupporterTier();
   const tierDef = SUPPORTER_TIERS.find((t) => t.name === tier);
   const pathname = usePathname() ?? "/";
-  const isShopPage = pathname === "/shop" || pathname.startsWith("/shop/");
   const isLivePage = isLivePath(pathname);
 
   const trackNavTap: NavTap = (destination, label, area) => {
@@ -107,7 +106,7 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
   };
 
   useEffect(() => {
-    if (docked || (!isShopPage && !isLivePage)) {
+    if (docked || !isLivePage) {
       setHidden(false);
       return;
     }
@@ -151,7 +150,7 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [docked, isShopPage, isLivePage]);
+  }, [docked, isLivePage]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -205,7 +204,7 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
       data-nav-placement={placement}
       data-scheme={placement === "bottom" && isSignPath(pathname) ? "light" : undefined}
       style={placement === "bottom" ? { paddingBottom: "var(--player-h, 0px)" } : undefined}
-      className={`${inline ? "relative flex flex-col bg-transparent" : `${placement === "bottom" ? "relative mt-auto flex flex-col border-t md:border-t-0 md:py-4" : `sticky border-b md:border-b-0 md:pt-4 ${hidden && !menuOpen ? "-top-[65px] md:-top-12" : "top-0"}`} bg-white dark:bg-surface md:bg-[var(--nav-bg,#fff)] md:dark:bg-page border-gray-200/50 dark:border-line/50`} w-full z-40 transition-[top] duration-300 `}
+      className={`${inline ? "relative flex flex-col bg-transparent" : `${placement === "bottom" ? "relative mt-auto flex flex-col border-t md:border-t-0 md:py-4" : `sticky border-b md:border-b-0 md:pt-4 ${hidden && !menuOpen ? "-top-[65px] md:-top-12" : "top-0"}`} bg-white dark:bg-page md:bg-[var(--nav-bg,#fff)] md:dark:bg-page border-gray-200/50 dark:border-line/50`} w-full z-40 transition-[top] duration-300 `}
     >
       <div className={`md:hidden w-full max-w-7xl mx-auto ${gutter}`}>
         <div className="relative flex items-center justify-between h-16">
@@ -323,7 +322,7 @@ export function Navbar({ placement = "top", hasUpcomingShows }: { placement?: Na
             : `overflow-hidden ${menuOpen ? "max-h-screen" : "max-h-0"}`
         }`}
       >
-        <div className={inline ? "bg-[var(--surface)]" : docked ? "bg-white dark:bg-surface" : "backdrop-blur-md bg-white/95 dark:bg-surface/95"}>
+        <div className={inline ? "bg-[var(--surface)]" : docked ? "bg-white dark:bg-page" : "backdrop-blur-md bg-white/95 dark:bg-page/95"}>
           <nav className="flex flex-col">
             {items.map((item) => {
               const active = isActive(item.href);

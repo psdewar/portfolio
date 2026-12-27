@@ -14,6 +14,12 @@ export default function PaymentModal({
   hint,
   error,
   zelle = true,
+  zelleNote,
+  cardNoFees,
+  cardNetCents,
+  cardNote,
+  cardLoading,
+  onSelect,
 }: {
   venmoUrl: string;
   onCard: () => void;
@@ -21,9 +27,13 @@ export default function PaymentModal({
   label?: string;
   amount?: string;
   hint?: string;
+  cardNote?: string;
   error?: string;
   zelle?: boolean;
-}) {
+} & Pick<
+  React.ComponentProps<typeof PaymentOptions>,
+  "zelleNote" | "cardNoFees" | "cardNetCents" | "cardLoading" | "onSelect"
+>) {
   useScrollLock();
 
   useEscape(onClose);
@@ -74,8 +84,20 @@ export default function PaymentModal({
           </p>
         )}
         {error && <p className="mb-4 text-sm text-red-500">{error}</p>}
-        <PaymentOptions venmoUrl={venmoUrl} onCard={onCard} zelle={zelle} />
-        <p className="mt-1 text-center text-[11px] uppercase tracking-[0.2em] text-neutral-400 dark:text-neutral-400">
+        <PaymentOptions
+          venmoUrl={venmoUrl}
+          onCard={onCard}
+          zelle={zelle}
+          zelleNote={zelleNote}
+          cardNoFees={cardNoFees}
+          cardNetCents={cardNetCents}
+          cardLoading={cardLoading}
+          onSelect={onSelect}
+        />
+        {cardNote && (
+          <p className="-mt-1 mb-4 text-sm text-neutral-600 dark:text-neutral-300">{cardNote}</p>
+        )}
+        <p className="mt-1 text-center text-[11px] uppercase tracking-[0.2em] text-black dark:text-white">
           Thank you for supporting independent music
         </p>
       </div>
