@@ -206,7 +206,7 @@ export function showToTimelineEvent(show: Show, sameDayIndex = 0): TimelineEvent
       (show.name === "From The Ground Up" ? "From The Ground Up Live Concert" : show.name),
     location: `${show.city}, ${show.region}`,
     description: isResidence(show)
-      ? publicVenueName(show) || "House concert"
+      ? (upcoming && publicVenueName(show)) || "House concert"
       : (upcoming && show.visibility === "private" && show.privateNote) ||
         getVenueLabel(show) ||
         undefined,

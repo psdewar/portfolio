@@ -182,7 +182,8 @@ export default async function Page({
           doorTimeMinutes(a.doorTime) - doorTimeMinutes(b.doorTime),
       );
     const toBooked = (s: (typeof shows)[number]): FundBooked => {
-      const venue = s.hideHost
+      // A home is named only until its night has passed.
+      const venue = s.hideHost || (isResidence(s) && isDatePast(s.date))
         ? `${s.city}, ${s.region}`
         : isResidence(s)
           ? s.venueLabel || `${s.city}, ${s.region}`

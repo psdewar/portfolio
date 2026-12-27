@@ -12,6 +12,7 @@ import {
   isShowUpcoming,
   isShowCompleted,
   listableShows,
+  showsToTimelineEvents,
 } from "../lib/shows";
 import { getLegs } from "../fund/legs";
 import { tourMomentum } from "../lib/tour-momentum";
@@ -72,8 +73,9 @@ export default async function SupportPage({
   return (
     <div className="bg-white dark:bg-page">
       <SupporterSection
-        upcomingShows={upcomingShows}
-        pastShows={pastShows}
+        // Finished text only: a show record also holds the home address and host.
+        showEvents={showsToTimelineEvents([...upcomingShows, ...pastShows])}
+        upcomingDates={upcomingShows.map((s) => s.date)}
         og={og}
         concertCount={concertCount}
         cityCount={cityCount}

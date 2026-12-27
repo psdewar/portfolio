@@ -27,7 +27,7 @@ import { useAudio } from "../contexts/AudioContext";
 import { useSupporterStatus } from "../hooks/useSupporterStatus";
 import { useScrollLock } from "../hooks/useScrollLock";
 import { useEscape } from "../hooks/useEscape";
-import { type Show, showsToTimelineEvents } from "../lib/shows-shared";
+import type { TimelineEvent } from "../data/timeline";
 import { PlayCircle } from "./PlayCircle";
 import { ReadMyStory } from "./ReadMyStory";
 import { DateStack, PendingRsvpProvider, ShowRow } from "./ShowRow";
@@ -72,8 +72,8 @@ interface SupporterSectionProps {
   onClose?: () => void;
   isModal?: boolean;
   forceSupporter?: boolean;
-  upcomingShows?: Show[];
-  pastShows?: Show[];
+  showEvents?: TimelineEvent[];
+  upcomingDates?: string[];
   ask?: React.ReactNode;
   sponsorHref?: string;
   children?: React.ReactNode;
@@ -101,8 +101,8 @@ export function SupporterSection({
   onClose,
   isModal = false,
   forceSupporter = false,
-  upcomingShows = [],
-  pastShows = [],
+  showEvents = [],
+  upcomingDates = [],
   ask,
   sponsorHref,
   children,
@@ -201,11 +201,9 @@ export function SupporterSection({
     return () => observer.disconnect();
   }, [isModal]);
 
-  const showEvents = showsToTimelineEvents([...upcomingShows, ...pastShows]);
   const allEvents = [...showEvents, ...getJourneyEvents()];
-  const upcomingDates = new Set(upcomingShows.map((s) => s.date));
   const isUpcomingEvent = (e: (typeof allEvents)[number]) =>
-    e.type === "show" && upcomingDates.has(e.date);
+    e.type === "show" && upcomingDates.includes(e.date);
   const journeyEvents = [
     ...allEvents
       .filter(isUpcomingEvent)
