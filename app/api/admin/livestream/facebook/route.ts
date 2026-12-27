@@ -1,6 +1,7 @@
 import { adminJson } from "../../../shared/admin-route";
 import { supabaseAdmin } from "../../../../../lib/supabase-admin";
-import { exchangeToken, getUserName } from "../../../../lib/facebook";
+import { assertUserToken, exchangeToken, getUserName } from "../../../../lib/facebook";
+import { noteChannels } from "../../../../lib/live-chat";
 
 export function POST(request: Request) {
   return adminJson(request, async () => {
@@ -8,6 +9,7 @@ export function POST(request: Request) {
     const shortLived = String(body.token ?? "").trim();
     if (!shortLived) throw new Error("Access token is required");
     const { token, expiresIn } = await exchangeToken(shortLived);
+    await assertUserToken(token);
     const userName = await getUserName(token);
     const expiresAt = expiresIn ? new Date(Date.now() + expiresIn * 1000).toISOString() : null;
     const { error } = await supabaseAdmin.from("facebook_account").upsert({
@@ -18,6 +20,8 @@ export function POST(request: Request) {
       updated_at: new Date().toISOString(),
     });
     if (error) throw error;
+    // A new login: what was wrong with the old one no longer applies.
+    await Promise.allSettled((["live", "rehearsal"] as const).map((path) => noteChannels(path, { facebook: null })));
     return { userName, expiresAt };
   });
 }

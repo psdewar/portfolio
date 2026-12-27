@@ -1,3 +1,5 @@
+import { CHAT_TIMEOUT_MS, PLATFORM_TIMEOUT_MS, type ChatMessage } from "./live-chat";
+
 export const YOUTUBE_ACCOUNTS = ["main", "practice"] as const;
 export type YouTubeAccount = (typeof YOUTUBE_ACCOUNTS)[number];
 export type Privacy = "public" | "unlisted" | "private";
@@ -11,6 +13,10 @@ const SCOPE = "https://www.googleapis.com/auth/youtube";
 export const STREAM_TITLES: Record<YouTubeAccount, string> = {
   main: "Portfolio relay",
   practice: "Portfolio rehearsal",
+};
+export const TALL_STREAM_TITLES: Record<YouTubeAccount, string> = {
+  main: "Portfolio relay tall",
+  practice: "Portfolio rehearsal tall",
 };
 
 function env(name: string): string {
@@ -48,9 +54,13 @@ async function tokenRequest(body: Record<string, string>): Promise<Record<string
       client_secret: env("GOOGLE_OAUTH_CLIENT_SECRET"),
       ...body,
     }),
+    signal: AbortSignal.timeout(PLATFORM_TIMEOUT_MS),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(`Google token ${res.status}: ${data.error_description || data.error}`);
+  if (!res.ok) {
+    const message = `Google token ${res.status}: ${data.error_description || data.error}`;
+    throw Object.assign(new Error(message), { auth: data.error === "invalid_grant" });
+  }
   return data;
 }
 
@@ -84,6 +94,7 @@ export async function accessToken(refreshToken: string): Promise<string> {
 async function yt(token: string, path: string, init: RequestInit = {}) {
   const hasJson = typeof init.body === "string";
   const res = await fetch(`${API}${path}`, {
+    signal: AbortSignal.timeout(PLATFORM_TIMEOUT_MS),
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -91,7 +102,8 @@ async function yt(token: string, path: string, init: RequestInit = {}) {
     },
   });
   if (!res.ok) {
-    throw new Error(`YouTube ${init.method || "GET"} ${path.split("?")[0]} ${res.status}: ${await res.text()}`);
+    const message = `YouTube ${init.method || "GET"} ${path.split("?")[0]} ${res.status}: ${await res.text()}`;
+    throw Object.assign(new Error(message), { auth: res.status === 401 });
   }
   return res.status === 204 ? null : res.json();
 }
@@ -146,8 +158,8 @@ export type BroadcastSpec = {
 
 export type Broadcast = {
   id: string;
-  snippet: { scheduledStartTime: string; liveChatId?: string };
-  status: { lifeCycleStatus: string };
+  snippet: { title?: string; publishedAt?: string; scheduledStartTime: string; liveChatId?: string };
+  status: { lifeCycleStatus: string; privacyStatus?: string };
   contentDetails: { boundStreamId?: string } & Record<string, unknown>;
 };
 
@@ -156,41 +168,90 @@ export async function getBroadcast(token: string, id: string): Promise<Broadcast
   return data.items?.[0];
 }
 
-export type ChatMessage = { id: string; ts: number; author: string; name: string; text: string };
+type ChatSnippet = {
+  type: string;
+  publishedAt: string;
+  displayMessage: string;
+  superChatDetails?: { userComment?: string; amountDisplayString: string };
+  memberMilestoneChatDetails?: { userComment?: string };
+};
 
-export async function listChatMessages(token: string, liveChatId: string): Promise<ChatMessage[]> {
+/** What the viewer typed. Notices YouTube writes itself (stickers, joins, gifts) carry none. */
+function viewerWords(snippet: ChatSnippet): string | undefined {
+  if (snippet.type === "textMessageEvent") return snippet.displayMessage;
+  if (snippet.type === "memberMilestoneChatEvent") return snippet.memberMilestoneChatDetails?.userComment;
+  const paid = snippet.type === "superChatEvent" ? snippet.superChatDetails : undefined;
+  return paid?.userComment ? `${paid.amountDisplayString}: ${paid.userComment}` : undefined;
+}
+
+/** `waitMs` is how long YouTube asks to be left alone before the next read. */
+export async function listChatMessages(
+  token: string,
+  liveChatId: string,
+): Promise<{ messages: ChatMessage[]; waitMs: number }> {
   const data = await yt(
     token,
     `/liveChat/messages?liveChatId=${encodeURIComponent(liveChatId)}&part=snippet,authorDetails&maxResults=200`,
+    { signal: AbortSignal.timeout(CHAT_TIMEOUT_MS) },
   );
-  return (data.items ?? [])
-    .filter((item: { snippet: { type: string } }) => item.snippet.type === "textMessageEvent")
-    .map(
-      (item: {
-        id: string;
-        snippet: { publishedAt: string; displayMessage: string };
-        authorDetails: { channelId: string; displayName: string };
-      }) => ({
+  const messages: ChatMessage[] = (data.items ?? []).flatMap(
+    (item: {
+      id: string;
+      snippet: ChatSnippet;
+      authorDetails: { channelId: string; displayName: string };
+    }) => {
+      const text = viewerWords(item.snippet);
+      if (!text) return [];
+      return {
         id: item.id,
         ts: Date.parse(item.snippet.publishedAt),
         author: item.authorDetails.channelId,
         name: item.authorDetails.displayName,
-        text: item.snippet.displayMessage,
-      }),
-    );
+        text,
+      };
+    },
+  );
+  return { messages, waitMs: data.pollingIntervalMillis ?? 0 };
 }
 
 export function isBroadcastOpen(broadcast: Broadcast | undefined): broadcast is Broadcast {
   return !!broadcast && !["complete", "revoked"].includes(broadcast.status.lifeCycleStatus);
 }
 
+/** Made when the stream arrived, not set up ahead for a later time. */
+export function isMadeOnTheSpot({ snippet }: Broadcast): boolean {
+  return Math.abs(Date.parse(snippet.scheduledStartTime) - Date.parse(snippet.publishedAt ?? "")) < 2 * 60_000;
+}
+
+const STRAY_MS = 10 * 60_000;
+
+/** A create that timed out may still have gone through: that broadcast is used, not joined by a second. */
+export async function findStrayBroadcast(token: string, spec: BroadcastSpec, streamId: string): Promise<string | null> {
+  const data = await yt(
+    token,
+    "/liveBroadcasts?part=id,snippet,status,contentDetails&broadcastStatus=upcoming&maxResults=25",
+  );
+  const stray = (data.items as Broadcast[] | undefined)?.find(
+    (b) =>
+      b.snippet.title === noAngles(spec.title) &&
+      b.status.privacyStatus === spec.privacy &&
+      (b.contentDetails.boundStreamId ?? streamId) === streamId &&
+      Date.now() - Date.parse(b.snippet.publishedAt ?? "") < STRAY_MS &&
+      isMadeOnTheSpot(b),
+  );
+  return stray?.id ?? null;
+}
+
+/** YouTube refuses a title or description with either angle bracket. */
+const noAngles = (text: string) => text.replace(/[<>]/g, "");
+
 export async function insertBroadcast(token: string, spec: BroadcastSpec): Promise<string> {
   const created = await yt(token, "/liveBroadcasts?part=snippet,status,contentDetails", {
     method: "POST",
     body: JSON.stringify({
       snippet: {
-        title: spec.title,
-        description: spec.description,
+        title: noAngles(spec.title),
+        description: noAngles(spec.description),
         scheduledStartTime: spec.scheduledStart,
       },
       status: { privacyStatus: spec.privacy, selfDeclaredMadeForKids: spec.madeForKids },
@@ -209,13 +270,16 @@ export async function insertBroadcast(token: string, spec: BroadcastSpec): Promi
 
 export async function updateBroadcast(token: string, current: Broadcast, spec: BroadcastSpec) {
   const upcoming = ["created", "ready"].includes(current.status.lifeCycleStatus);
+  const start = upcoming ? spec.scheduledStart : current.snippet.scheduledStartTime;
+  // YouTube rejects a past start on an upcoming broadcast, so the snippet is left alone
+  // rather than moving it; title and description then go through videos.update.
+  const stale =
+    upcoming && start === current.snippet.scheduledStartTime && Date.parse(start) <= Date.now();
   const body: Record<string, unknown> = {
     id: current.id,
-    snippet: {
-      title: spec.title,
-      description: spec.description,
-      scheduledStartTime: upcoming ? spec.scheduledStart : current.snippet.scheduledStartTime,
-    },
+    ...(stale
+      ? {}
+      : { snippet: { title: noAngles(spec.title), description: noAngles(spec.description), scheduledStartTime: start } }),
     status: { privacyStatus: spec.privacy, selfDeclaredMadeForKids: spec.madeForKids },
   };
   if (upcoming) {
@@ -228,7 +292,8 @@ export async function updateBroadcast(token: string, current: Broadcast, spec: B
       enableDvr: spec.dvr,
     };
   }
-  await yt(token, `/liveBroadcasts?part=snippet,status${upcoming ? ",contentDetails" : ""}`, {
+  const parts = [...(stale ? [] : ["snippet"]), "status", ...(upcoming ? ["contentDetails"] : [])];
+  await yt(token, `/liveBroadcasts?part=${parts.join(",")}`, {
     method: "PUT",
     body: JSON.stringify(body),
   });
@@ -236,6 +301,17 @@ export async function updateBroadcast(token: string, current: Broadcast, spec: B
 
 export async function bindBroadcast(token: string, id: string, streamId: string) {
   await yt(token, `/liveBroadcasts/bind?part=id,contentDetails&id=${id}&streamId=${streamId}`, {
+    method: "POST",
+  });
+}
+
+/** Without a stream a broadcast that has not started cannot start itself. The next live binds it again. */
+export async function unbindBroadcast(token: string, id: string) {
+  await yt(token, `/liveBroadcasts/bind?part=id&id=${id}`, { method: "POST" });
+}
+
+export async function completeBroadcast(token: string, id: string) {
+  await yt(token, `/liveBroadcasts/transition?part=id&broadcastStatus=complete&id=${id}`, {
     method: "POST",
   });
 }
@@ -249,6 +325,73 @@ export async function setThumbnail(token: string, videoId: string, image: Blob, 
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": type },
     body: image,
+    signal: AbortSignal.timeout(PLATFORM_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`YouTube thumbnails.set ${res.status}: ${await res.text()}`);
+}
+
+const MUSIC_CATEGORY_ID = "10";
+const LANGUAGE = "en";
+
+/** videos.update replaces the whole snippet, so everything read is sent back. */
+export async function setVideoMetadata(
+  token: string,
+  videoId: string,
+  next: { title: string; description: string; tags: string[] },
+) {
+  const data = await yt(token, `/videos?part=snippet&id=${videoId}`);
+  const snippet = data.items?.[0]?.snippet;
+  if (!snippet) throw new Error("YouTube video not found");
+  await yt(token, "/videos?part=snippet", {
+    method: "PUT",
+    body: JSON.stringify({
+      id: videoId,
+      snippet: {
+        title: noAngles(next.title),
+        description: noAngles(next.description),
+        defaultLanguage: LANGUAGE,
+        defaultAudioLanguage: LANGUAGE,
+        categoryId: MUSIC_CATEGORY_ID,
+        tags: next.tags.length ? next.tags : snippet.tags,
+      },
+    }),
+  });
+}
+
+export async function setPaidPromotion(token: string, videoId: string, paid: boolean) {
+  await yt(token, "/videos?part=paidProductPlacementDetails", {
+    method: "PUT",
+    body: JSON.stringify({ id: videoId, paidProductPlacementDetails: { hasPaidProductPlacement: paid } }),
+  });
+}
+
+export type Playlist = { id: string; title: string };
+
+/** The first 50, which is all one page holds. */
+export async function listPlaylists(token: string): Promise<Playlist[]> {
+  const data = await yt(token, "/playlists?part=snippet&mine=true&maxResults=50");
+  return (data.items ?? []).map((item: { id: string; snippet: { title: string } }) => ({
+    id: item.id,
+    title: item.snippet.title,
+  }));
+}
+
+export const isPlaylistId = (value: string) => /^[\w-]{1,64}$/.test(value);
+
+export async function addToPlaylist(token: string, playlistId: string, videoId: string) {
+  await yt(token, "/playlistItems?part=snippet", {
+    method: "POST",
+    body: JSON.stringify({
+      snippet: { playlistId, resourceId: { kind: "youtube#video", videoId } },
+    }),
+  });
+}
+
+export async function sendChatMessage(token: string, liveChatId: string, text: string) {
+  await yt(token, "/liveChat/messages?part=snippet", {
+    method: "POST",
+    body: JSON.stringify({
+      snippet: { liveChatId, type: "textMessageEvent", textMessageDetails: { messageText: text } },
+    }),
+  });
 }

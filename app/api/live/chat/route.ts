@@ -1,10 +1,26 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { isStreamPath } from "../../../lib/live";
-import { logRelayError, syncYouTubeChat } from "../../../lib/livestream";
+import {
+  getDisabledChannels,
+  logRelayError,
+  syncFacebookChat,
+  syncInstagramChat,
+  syncYouTubeChat,
+} from "../../../lib/livestream";
 import { isRelayAuthorized } from "../../../lib/relay-auth";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
+
+// The relay waits for this answer before asking again, so a slow platform finishes afterwards.
+const ANSWER_WITHIN_MS = 4000;
+
+// Twitch pushes its comments to its own route. Instagram is read here and also pushed.
+const PULLED = [
+  ["youtube", syncYouTubeChat],
+  ["facebook", syncFacebookChat],
+  ["instagram", syncInstagramChat],
+] as const;
 
 export async function GET(request: NextRequest) {
   if (!isRelayAuthorized(request.headers.get("authorization"))) {
@@ -14,10 +30,27 @@ export async function GET(request: NextRequest) {
   if (!path || !isStreamPath(path)) {
     return NextResponse.json({ error: "Invalid path" }, { status: 400 });
   }
-  try {
-    return NextResponse.json({ inserted: await syncYouTubeChat(path) });
-  } catch (e) {
-    logRelayError(`youtube chat ${path}`, e);
+  const disabled = await getDisabledChannels();
+  const active = PULLED.filter(([channel]) => !disabled.has(channel));
+  const platforms: Partial<Record<(typeof PULLED)[number][0], number>> = {};
+  let failed = 0;
+  const all = Promise.all(
+    active.map(async ([channel, sync]) => {
+      try {
+        platforms[channel] = await sync(path);
+      } catch (e) {
+        failed++;
+        logRelayError(`${channel} chat ${path}`, e);
+      }
+    }),
+  );
+  after(() => all);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([all, new Promise((resolve) => (timer = setTimeout(resolve, ANSWER_WITHIN_MS)))]);
+  clearTimeout(timer);
+  if (failed && failed === active.length) {
     return NextResponse.json({ error: "Chat sync failed" }, { status: 500 });
   }
+  const inserted = Object.values(platforms).reduce((sum, n) => sum + n, 0);
+  return NextResponse.json({ inserted, platforms });
 }

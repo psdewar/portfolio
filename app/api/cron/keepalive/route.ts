@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { instagramAccount } from "../../../lib/instagram";
+import { checkTwitchLogin } from "../../../lib/twitch";
 
 // Need service role to write to purchases table (RLS)
 const supabase = createClient(
@@ -19,6 +21,15 @@ export async function GET(request: Request) {
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  // Every 3 days is often enough to renew the Instagram comment token, which lasts 60.
+  // Neither check may fail the keepalive.
+  await instagramAccount().catch((error) =>
+    console.error("[Cron] Instagram token refresh failed:", error),
+  );
+  await checkTwitchLogin().catch((error) =>
+    console.error("[Cron] Twitch login check failed:", error),
+  );
 
   try {
     // Insert then delete from each table to force write activity

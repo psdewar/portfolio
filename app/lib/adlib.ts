@@ -94,8 +94,34 @@ const NAME_COLORS = [
   "text-pink-500 dark:text-pink-400",
 ];
 
-export function nameColorClass(sub: string): string {
-  return NAME_COLORS[fnv1a(sub) % NAME_COLORS.length];
+const given = new Map<string, number>();
+
+/**
+ * A person keeps the colour first given. A newcomer starts at their hash and takes the next one
+ * nobody else in `subs` has, while there is one.
+ */
+export function nameColorsFor(subs: string[]): (sub: string) => string {
+  const present = new Set(subs);
+  const taken = new Set<number>();
+  present.forEach((sub) => {
+    const color = given.get(sub);
+    if (color !== undefined) taken.add(color);
+  });
+  present.forEach((sub) => {
+    if (given.has(sub)) return;
+    const start = fnv1a(sub) % NAME_COLORS.length;
+    let pick = start;
+    for (let step = 0; step < NAME_COLORS.length; step++) {
+      const next = (start + step) % NAME_COLORS.length;
+      if (!taken.has(next)) {
+        pick = next;
+        break;
+      }
+    }
+    given.set(sub, pick);
+    taken.add(pick);
+  });
+  return (sub) => NAME_COLORS[given.get(sub) ?? fnv1a(sub) % NAME_COLORS.length];
 }
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1"]);

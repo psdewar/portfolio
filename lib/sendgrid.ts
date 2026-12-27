@@ -120,18 +120,12 @@ export async function sendGoLiveEmailBatch(
     `),
   }));
 
-  let totalSent = 0;
-  let totalFailed = 0;
+  // One result each: sending the array fails as a whole when some were delivered.
+  const results = await Promise.allSettled(messages.map((message) => sgMail.send(message)));
+  const failures = results.filter((r) => r.status === "rejected");
+  if (failures.length) console.error("[SendGrid] Batch send error:", failures[0].reason);
 
-  try {
-    await sgMail.send(messages);
-    totalSent = messages.length;
-  } catch (error) {
-    console.error("[SendGrid] Batch send error:", error);
-    totalFailed = messages.length;
-  }
-
-  return { sent: totalSent, failed: totalFailed };
+  return { sent: messages.length - failures.length, failed: failures.length };
 }
 
 export async function sendRsvpConfirmation(params: {

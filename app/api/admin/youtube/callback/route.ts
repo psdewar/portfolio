@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "../../../../../lib/supabase-admin";
+import { ensureTallStreams } from "../../../../lib/livestream";
 import {
   ensureLiveStream,
   exchangeCode,
@@ -42,11 +43,15 @@ async function connect(request: NextRequest, redirectUri: string): Promise<strin
         live_stream_id: stream.id,
         ingest_url: stream.ingestUrl,
         stream_name: stream.streamName,
+        tall_ingest_url: null,
+        tall_stream_name: null,
         updated_at: new Date().toISOString(),
       })
       .eq("account", a);
     if (streamError) throw streamError;
   }
+  // The admin page can create these later, so a failure here keeps the connection.
+  await ensureTallStreams().catch((e) => console.error("[youtube] tall streams failed:", e));
   return "main";
 }
 

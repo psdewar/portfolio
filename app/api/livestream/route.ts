@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const data = await res.json();
     if (!isAdmin) {
       return NextResponse.json(
-        { nextStream: data.nextStream ?? null },
+        { nextStream: data.nextStream || null },
         {
           headers: {
             "Cache-Control": cacheable ? publicCache(60, 300) : "private, no-store",

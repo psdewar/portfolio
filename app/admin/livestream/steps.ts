@@ -1,23 +1,22 @@
 import type { SocialKind } from "../../lib/social-destinations";
 
-export type Platform = "youtube" | "instagram" | "facebook";
+export const INSTAGRAM_STEPS: Record<SocialKind, string> = {
+  public: "Use your persistent key. Within 30 minutes of streaming, on Instagram, choose Public, type the title, then press Go live.",
+  practice: "Use the same persistent key. Within 30 minutes of streaming, on Instagram, choose Practice, then press Go live.",
+};
 
-export const createdAs = (privacy: string) =>
-  `Created automatically as ${privacy.charAt(0).toUpperCase()}${privacy.slice(1)}.`;
-
-export const MANUAL_STEPS: Record<Platform, Record<SocialKind, string>> = {
-  youtube: { public: createdAs("public"), practice: createdAs("private") },
-  instagram: {
-    public: "Choose Public in Live Producer before copying the key.",
-    practice: "Choose Practice in Live Producer before copying the key.",
+export const FACEBOOK_STEPS: Record<SocialKind, { auto: string; manual: string }> = {
+  public: {
+    auto: "Made automatically as Public.",
+    manual: "Check the audience is Public before Go Live.",
   },
-  facebook: {
-    public: "Check the audience is Public before Go Live.",
-    practice: "Set the audience to Only me in Live Producer.",
+  practice: {
+    auto: "Made automatically as Only me.",
+    manual: "Set the audience to Only me in Live Producer.",
   },
 };
 
-export const FACEBOOK_AUTO_STEPS: Record<SocialKind, string> = {
-  public: createdAs("public"),
-  practice: createdAs("Only me"),
+export const TWITCH_STEPS: Record<SocialKind, string> = {
+  public: "Goes live on Twitch as soon as you stream.",
+  practice: "Twitch checks the video without airing it.",
 };

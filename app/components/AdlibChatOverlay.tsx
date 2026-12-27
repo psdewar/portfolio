@@ -2,10 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { PaperPlaneRightIcon } from "@phosphor-icons/react";
-import { nameColorClass, displayName, SourceLabel } from "./AdlibChat";
+import { displayName, SourceMark } from "./AdlibChat";
 import { AdlibReactionButtons } from "./AdlibReactions";
 import { SupportPill } from "./SupportPill";
-import { ADLIB_MESSAGE_MAX_LENGTH, adlibErrorText } from "../lib/adlib";
+import { ADLIB_MESSAGE_MAX_LENGTH, adlibErrorText, nameColorsFor } from "../lib/adlib";
 import type { UseAdlibSocketResult } from "../hooks/useAdlibSocket";
 
 export function AdlibChatOverlay({
@@ -20,6 +20,8 @@ export function AdlibChatOverlay({
   const [draft, setDraft] = useState("");
   const needsSignIn = socket.authState === "signed-out" || socket.authState === "needs-name";
   const recentMessages = socket.messages.slice(-5);
+  // Over every message, so the overlay and the chat list agree.
+  const nameColor = nameColorsFor(socket.messages.map((message) => message.sub));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -40,9 +42,9 @@ export function AdlibChatOverlay({
             key={message.id}
             className="line-clamp-2 max-w-[75%] break-words text-[15px] leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,.9),0_0_6px_rgba(0,0,0,.6)]"
           >
-            <span className={`font-semibold ${nameColorClass(message.sub)}`}>{displayName(message)}</span>
-            <SourceLabel sub={message.sub} />{" "}
-            {message.text}
+            <SourceMark sub={message.sub} />
+            <bdi className={`font-semibold ${nameColor(message.sub)}`}>{displayName(message)}</bdi>{" "}
+            <bdi>{message.text}</bdi>
           </li>
         ))}
       </ul>

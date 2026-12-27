@@ -13,6 +13,13 @@ export class WhepNotLiveError extends Error {
 
 const STUN: RTCIceServer = { urls: "stun:stun.l.google.com:19302" };
 
+const WHEP_URL = process.env.NEXT_PUBLIC_WHEP_URL || "/live/whep";
+
+/** The Opus mirror of a path, the only one WebRTC can play. */
+export function whepUrlFor(path: string) {
+  return WHEP_URL.replace("/live/whep", `/${path}_opus/whep`);
+}
+
 function waitFor(target: EventTarget, event: string, done: () => boolean, timeoutMs: number) {
   return new Promise<void>((resolve) => {
     if (done()) return resolve();

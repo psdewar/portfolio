@@ -1,4 +1,7 @@
 {
+  "functions": {
+    "app/api/live/chat/facebook/route.ts": { "supportsCancellation": true }
+  },
   "crons": [
     {
       "path": "/api/cron/keepalive",

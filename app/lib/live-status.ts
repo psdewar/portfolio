@@ -126,8 +126,10 @@ function poll(path: StreamPath) {
   const startedAt = Date.now();
   fetch(`/api/live/status?path=${path}`, { cache: "no-store" })
     .then((res) => res.json())
-    .then((data: LiveStatusValue) => {
+    .then((data: LiveStatusValue & { unreachable?: boolean }) => {
       if (startedAt < store.lastSocketStatusAt) return;
+      // The chat server is away, which says nothing about the video: keep what was last heard.
+      if (data.unreachable && store.received) return;
       store.current = data;
       store.received = true;
       if (!usesSocket(path)) store.connected = true;

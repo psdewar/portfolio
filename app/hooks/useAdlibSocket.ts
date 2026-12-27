@@ -63,6 +63,20 @@ function isWireEvent(data: unknown): data is WireEvent {
   return !!data && typeof data === "object" && typeof (data as { type?: unknown }).type === "string";
 }
 
+/**
+ * History sent again after a reconnect. Rows already shown keep their place and new ones go last,
+ * so a reader who scrolled up is not moved.
+ */
+function mergeHistory(shown: AdlibMessage[], history: AdlibMessage[]): AdlibMessage[] {
+  const fresh = new Map(history.map((m) => [m.id, m]));
+  // Nothing in common: the chat was cleared, or too much was missed to join the two.
+  if (!shown.some((m) => fresh.has(m.id))) return history;
+  const oldest = Math.min(...history.map((m) => m.ts));
+  // Older than the history window stays. Missing from inside it means hidden.
+  const kept = shown.filter((m) => fresh.delete(m.id) || m.ts < oldest);
+  return [...kept, ...fresh.values()];
+}
+
 export interface UseAdlibSocketResult {
   authState: AdlibAuthState;
   identity: AdlibIdentity | null;
@@ -164,7 +178,7 @@ export function useAdlibSocket(
       if (!isWireEvent(data)) return;
       switch (data.type) {
         case "history":
-          setMessages(data.messages ?? []);
+          setMessages((prev) => mergeHistory(prev, data.messages ?? []));
           setHistoryLoaded(true);
           break;
         case "message":

@@ -379,7 +379,7 @@ export function Stage({
         className={`pointer-events-none absolute top-0 inset-x-0 z-30 ${mobile ? "p-3" : "p-4"}`}
       >
         <div className="flex items-start justify-between">
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 px-1.5 py-1 rounded-[1px] font-bebas text-base tracking-wide bg-red-500 text-white">
               <span className="w-2 h-2 bg-white rounded-full animate-pulse" />
               LIVE
@@ -390,6 +390,16 @@ export function Stage({
               </div>
             )}
             {renderVolumePill(mobile)}
+            {isLive && player.isBehind && !player.needsPlayButton && (
+              <button
+                type="button"
+                onClick={player.handleGoLive}
+                className="pointer-events-auto relative px-1.5 py-1 rounded-[1px] font-bebas text-base tracking-wide bg-white text-neutral-900 whitespace-nowrap"
+              >
+                <span aria-hidden className="absolute -inset-y-2.5 -inset-x-1" />
+                Go live
+              </button>
+            )}
           </div>
           <div className="-mt-2 flex flex-col items-end gap-4">
             <div className={mobile ? "hidden" : "flex items-center gap-2"}>

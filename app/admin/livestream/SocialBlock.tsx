@@ -2,20 +2,12 @@
 
 import { useState } from "react";
 import {
-  SOCIAL_TTL_MS,
-  isSocialFresh,
+  SOCIAL_LABELS,
   type SocialDestinationState,
   type SocialKind,
   type SocialPlatform,
 } from "../../lib/social-destinations";
-import { FACEBOOK_AUTO_STEPS, MANUAL_STEPS } from "./steps";
 import {
-  FacebookMark,
-  InstagramMark,
-  audienceSlotClass,
-  destRowClass,
-  textBody,
-  textHelper,
   Notice,
   helperClass,
   inputClass,
@@ -26,23 +18,13 @@ import {
   type Message,
 } from "./ui";
 
-const MARKS = { instagram: InstagramMark, facebook: FacebookMark };
+const KEY_HINTS = { instagram: undefined, facebook: "FB-...", twitch: "live_..." };
 
-function formatMinutes(total: number) {
-  if (total < 60) return `${total} min`;
-  const minutes = total % 60;
-  return minutes ? `${Math.floor(total / 60)}h ${minutes} min` : `${Math.floor(total / 60)}h`;
-}
-
-function savedLabel(platform: SocialPlatform, saved: SocialDestinationState | null, now: number) {
-  if (!saved) return "Not saved";
-  const age = Math.max(0, Math.floor((now - new Date(saved.savedAt).getTime()) / 60000));
-  const ttl = SOCIAL_TTL_MS[platform];
-  const tail = `key ending ${saved.tail}`;
-  if (ttl === null) return `Saved ${formatMinutes(age)} ago, ${tail}`;
-  const left = ttl / 60000 - age;
-  const expiry = left <= 0 ? "expired" : `expires in about ${Math.max(1, Math.round(left / 60))}h`;
-  return `Saved ${formatMinutes(age)} ago, ${tail}, ${expiry}`;
+function savedAgo(savedAt: string, now: number) {
+  const minutes = Math.max(0, Math.floor((now - new Date(savedAt).getTime()) / 60000));
+  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)}h ago`;
+  return `${Math.floor(minutes / 1440)}d ago`;
 }
 
 export default function SocialBlock({
@@ -50,31 +32,36 @@ export default function SocialBlock({
   kind,
   saved,
   now,
-  autoCreated,
-  onSaved,
+  reload,
 }: {
   platform: SocialPlatform;
-  autoCreated: boolean;
   kind: SocialKind;
   saved: SocialDestinationState | null;
   now: number;
-  onSaved: () => void;
+  reload: () => Promise<void>;
 }) {
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
-  const Mark = MARKS[platform];
-  const manualUrl = platform === "instagram";
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
+  const needsUrl = platform === "instagram";
+  const showInputs = !saved || editing;
+  const id = `${platform}-${kind}`;
 
-  const run = async (action: () => Promise<unknown>, failure: string, after?: () => void) => {
+  const close = () => {
+    setUrl("");
+    setKey("");
+    setEditing(false);
+  };
+
+  const run = async (action: () => Promise<unknown>, failure: string) => {
     setBusy(true);
     setMessage(null);
     try {
       await action();
-      after?.();
-      onSaved();
+      await reload().catch(() => undefined);
+      close();
     } catch (error) {
       setMessage({
         type: "error",
@@ -89,107 +76,80 @@ export default function SocialBlock({
     e.preventDefault();
     run(
       () => sendJson("/api/admin/livestream/social", "POST", { platform, kind, url, key }),
-      "Failed to save",
-      () => {
-        setUrl("");
-        setKey("");
-        setEditing(false);
-      },
+      "Not saved",
     );
   };
-
-  const fresh = saved !== null && isSocialFresh(platform, saved.savedAt, now);
-  const showInputs = !fresh || editing;
-  const audience = kind === "public" ? "Public" : "Practice";
 
   const clear = () =>
     run(
       () => sendJson(`/api/admin/livestream/social?platform=${platform}&kind=${kind}`, "DELETE"),
-      "Failed to clear",
+      "Not cleared",
     );
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <div className={destRowClass}>
-        <Mark />
-        <div className={audienceSlotClass}>
-          <p className={`${textBody} text-neutral-900 dark:text-white`}>{audience}</p>
-        </div>
-        <p className={`${textHelper} flex-1 min-w-0 truncate text-neutral-600 dark:text-neutral-400`}>
-          {savedLabel(platform, saved, now)}
+      {saved && (
+        <p className={helperClass}>
+          Key ending {saved.tail}, saved {savedAgo(saved.savedAt, now)}.
         </p>
-      </div>
-      <p className={helperClass}>{autoCreated ? FACEBOOK_AUTO_STEPS[kind] : MANUAL_STEPS[platform][kind]}</p>
-      {showInputs && (
-        <>
-        {manualUrl && (
-          <div>
-            <label htmlFor={`${platform}-url-${kind}`} className={labelClass}>
-              Stream URL
-            </label>
-            <input
-              id={`${platform}-url-${kind}`}
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="rtmps://"
-              autoComplete="off"
-              required
-              autoFocus={editing}
-              className={inputClass}
-            />
-          </div>
-        )}
+      )}
+      {showInputs && needsUrl && (
         <div>
-          <label htmlFor={`${platform}-key-${kind}`} className={labelClass}>
-            {manualUrl ? "Stream key" : "Stream key or ingest URL"}
+          <label htmlFor={`${id}-url`} className={labelClass}>
+            {SOCIAL_LABELS[platform]} stream URL
           </label>
           <input
-            id={`${platform}-key-${kind}`}
+            id={`${id}-url`}
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="rtmps://"
+            autoComplete="off"
+            required
+            autoFocus={editing}
+            className={inputClass}
+          />
+        </div>
+      )}
+      {showInputs && (
+        <div>
+          <label htmlFor={`${id}-key`} className={labelClass}>
+            {platform === "facebook" ? "Stream key or ingest URL" : "Stream key"}
+          </label>
+          <input
+            id={`${id}-key`}
             type="password"
-            placeholder={manualUrl ? undefined : "FB-..."}
+            placeholder={KEY_HINTS[platform]}
             value={key}
             onChange={(e) => setKey(e.target.value)}
             autoComplete="off"
             required
-            autoFocus={editing && !manualUrl}
+            autoFocus={editing && !needsUrl}
             className={inputClass}
           />
         </div>
-        </>
       )}
       {message && <Notice message={message} />}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {showInputs ? (
-          <button key="save" type="submit" disabled={busy || (manualUrl && !url) || !key} className={`flex-1 [@media(orientation:landscape)_and_(min-width:1280px)_and_(min-height:500px)]:flex-none ${primaryButtonClass}`}>
-            Save
-          </button>
+          <>
+            <button key="save" type="submit" disabled={busy || (needsUrl && !url) || !key} className={primaryButtonClass}>
+              Save key
+            </button>
+            {saved && (
+              <button type="button" onClick={close} disabled={busy} className={secondaryButtonClass}>
+                Cancel
+              </button>
+            )}
+          </>
         ) : (
-          <button key="replace" type="button" onClick={() => setEditing(true)} className={`flex-1 [@media(orientation:landscape)_and_(min-width:1280px)_and_(min-height:500px)]:flex-none ${primaryButtonClass}`}>
-            Replace key
-          </button>
-        )}
-        {showInputs && fresh ? (
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(false);
-              setUrl("");
-              setKey("");
-            }}
-            disabled={busy}
-            className={secondaryButtonClass}
-          >
-            Cancel
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={clear}
-            disabled={busy || !saved}
-            className={secondaryButtonClass}
-          >
-            Clear
-          </button>
+          <>
+            <button key="replace" type="button" onClick={() => setEditing(true)} className={secondaryButtonClass}>
+              Replace key
+            </button>
+            <button type="button" onClick={clear} disabled={busy} className={secondaryButtonClass}>
+              Clear
+            </button>
+          </>
         )}
       </div>
     </form>

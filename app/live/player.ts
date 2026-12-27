@@ -5,6 +5,7 @@ import type { PostHog } from "posthog-js";
 import Hls from "hls.js";
 import { connectWhep, WhepNotLiveError, type WhepSession } from "../lib/whep";
 import type { StreamPath } from "../lib/live";
+import { claimPlaybackAudioSession } from "../lib/useMediaPlaying";
 
 const HLS_PART_DURATION_S = 0.2;
 const HLS_LIVE_SYNC_DURATION_S = HLS_PART_DURATION_S * 3;
@@ -16,6 +17,11 @@ const WHEP_RETRY_BASE_MS = 1000;
 const WHEP_RETRY_MAX_MS = 10000;
 const WHEP_BACKGROUND_RETRY_MS = 30000;
 const HLS_STALL_MS = 4000;
+// Past any normal HLS delay, so the button means the viewer really is behind.
+const BEHIND_S = 6;
+const BEHIND_POLL_MS = 1000;
+// Native HLS stalls if asked for the very end of what it can seek to.
+const NATIVE_EDGE_MARGIN_S = 1;
 
 type PlayerPath = "whep" | "hls" | "native" | "none";
 
@@ -34,6 +40,9 @@ export interface UsePlayerResult {
   isMuted: boolean;
   needsResume: boolean;
   videoAspect: number | null;
+  /** Only HLS can fall behind: WebRTC has no buffer to resume from. */
+  isBehind: boolean;
+  handleGoLive: () => void;
   handleManualPlay: () => void;
   handleUnmute: () => void;
   handleToggleMute: () => void;
@@ -57,6 +66,8 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
   const [isMuted, setIsMutedState] = useState(true);
   const [needsResume, setNeedsResume] = useState(false);
   const [videoAspect, setVideoAspect] = useState<number | null>(null);
+  const [isBehind, setIsBehind] = useState(false);
+  const liveEdgeRef = useRef<() => number | null>(() => null);
 
   const posthogRef = useRef(posthog);
   posthogRef.current = posthog;
@@ -73,6 +84,7 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
     }
     video.muted = muted;
     if (!muted) {
+      claimPlaybackAudioSession();
       video.volume = 1;
       if (video.paused) {
         video.play().catch(() => setNeedsResume(true));
@@ -129,6 +141,21 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
       const next = Math.round((video.videoWidth / video.videoHeight) * 1000) / 1000;
       setVideoAspect((prev) => (prev !== null && Math.abs(prev - next) < 0.001 ? prev : next));
     };
+
+    const liveEdge = (): number | null => {
+      if (mode === "hls") return hls?.liveSyncPosition ?? null;
+      if (mode !== "native" || !video.seekable.length) return null;
+      return video.seekable.end(video.seekable.length - 1) - NATIVE_EDGE_MARGIN_S;
+    };
+    const behind = () => {
+      const edge = liveEdge();
+      return edge !== null && edge - video.currentTime > BEHIND_S;
+    };
+    const updateBehind = () => setIsBehind(behind());
+    liveEdgeRef.current = liveEdge;
+    const behindInterval = setInterval(updateBehind, BEHIND_POLL_MS);
+    // Swapping to WebRTC jumps to live, which a viewer who paused or fell back did not ask for.
+    const holdingPlace = () => behind() || (video.paused && !needsPlayButtonRef.current);
 
     const logPath = (next: PlayerPath) => {
       if (mode === next) return;
@@ -224,6 +251,8 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
       };
       v.addEventListener("timeupdate", hlsHealthTimeUpdate);
       hlsHealthInterval = setInterval(() => {
+        // Time spent paused is not a freeze.
+        if (v.paused) lastAdvanceAt = Date.now();
         if (disposed || v.paused || v.seeking) return;
         if (Date.now() - lastAdvanceAt < HLS_STALL_MS) return;
         if (recoveryAttempted) return;
@@ -308,14 +337,14 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
     const startBackgroundWhepRetry = () => {
       stopBackgroundRetry();
       backgroundRetryInterval = setInterval(() => {
-        if (disposed || probeInFlight || mode !== "hls") return;
+        if (disposed || probeInFlight || mode !== "hls" || holdingPlace()) return;
         const probe = createHiddenVideo();
         if (!probe) return;
         probeInFlight = true;
         connectWhep(whepUrl, probe, 4000)
           .then((probeSession) => {
             probeInFlight = false;
-            if (disposed || mode !== "hls") {
+            if (disposed || mode !== "hls" || holdingPlace()) {
               probeSession.close();
               return;
             }
@@ -425,6 +454,7 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
     };
     video.addEventListener("pause", handlePause);
     video.addEventListener("play", handlePlay);
+    video.addEventListener("seeked", updateBehind);
     updateAspect();
     video.addEventListener("loadedmetadata", updateAspect);
     video.addEventListener("resize", updateAspect);
@@ -451,6 +481,10 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
       disposed = true;
       video.removeEventListener("pause", handlePause);
       video.removeEventListener("play", handlePlay);
+      video.removeEventListener("seeked", updateBehind);
+      clearInterval(behindInterval);
+      liveEdgeRef.current = () => null;
+      setIsBehind(false);
       video.removeEventListener("loadedmetadata", updateAspect);
       video.removeEventListener("resize", updateAspect);
       setVideoAspect(null);
@@ -470,6 +504,7 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
   const handleManualPlay = () => {
     const video = videoRef.current;
     if (!video) return;
+    claimPlaybackAudioSession();
     video.muted = false;
     setIsMutedState(false);
     video
@@ -493,10 +528,20 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
   const handleResume = () => {
     const video = videoRef.current;
     if (!video) return;
+    if (!video.muted) claimPlaybackAudioSession();
     video
       .play()
       .then(() => setNeedsResume(false))
       .catch(() => setNeedsResume(true));
+  };
+
+  const handleGoLive = () => {
+    const video = videoRef.current;
+    const edge = liveEdgeRef.current();
+    if (!video || edge === null) return;
+    video.currentTime = edge;
+    setIsBehind(false);
+    handleResume();
   };
 
   return {
@@ -505,6 +550,8 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
     isMuted,
     needsResume,
     videoAspect,
+    isBehind,
+    handleGoLive,
     handleManualPlay,
     handleUnmute,
     handleToggleMute,

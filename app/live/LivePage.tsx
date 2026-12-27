@@ -8,11 +8,11 @@ import {
   needsHostLocation,
   orderedShowsToTimelineEvents,
 } from "../lib/shows";
-import { getNextStream, getStreamStatus, type StreamPath } from "../lib/live";
+import { getNextStream, getPublicStatus, type StreamPath } from "../lib/live";
 
 export default async function LivePage({ path }: { path: StreamPath }) {
   const [initialStatus, nextStream, shows] = await Promise.all([
-    getStreamStatus(path),
+    getPublicStatus(path),
     getNextStream(),
     getShows(),
   ]);

@@ -6,12 +6,12 @@ import { EyeSlashIcon, PaperPlaneRightIcon, SpeakerSlashIcon } from "@phosphor-i
 import {
   ADLIB_MESSAGE_MAX_LENGTH,
   adlibErrorText,
-  nameColorClass,
+  nameColorsFor,
   type AdlibMessage,
 } from "../lib/adlib";
+import { CHANNELS } from "../lib/live-network";
+import { CHANNEL_MARKS } from "./ChannelMarks";
 import type { UseAdlibSocketResult } from "../hooks/useAdlibSocket";
-
-export { nameColorClass };
 
 interface Props {
   socket: UseAdlibSocketResult;
@@ -52,9 +52,11 @@ export function displayName(message: AdlibMessage): string {
   return message.role === "host" ? HOST_DISPLAY_NAME : message.name;
 }
 
-export function SourceLabel({ sub }: { sub: string }) {
-  if (!sub.startsWith("youtube:")) return null;
-  return <span className="ml-1 text-[11px] font-normal opacity-75">YouTube</span>;
+export function SourceMark({ sub }: { sub: string }) {
+  const channel = CHANNELS.find((c) => sub.startsWith(`${c}:`));
+  if (!channel) return null;
+  const Mark = CHANNEL_MARKS[channel];
+  return <Mark className="mr-1 inline-block h-[1em] w-[1em] align-[-0.125em]" />;
 }
 
 export function AdlibChat({
@@ -78,12 +80,15 @@ export function AdlibChat({
   const [autoScroll, setAutoScroll] = useState(true);
   const [newCount, setNewCount] = useState(0);
   const [draft, setDraft] = useState("");
-  const prevCount = useRef(messages.length);
+  // From zero: the history can already be here on mount, and still needs its first scroll.
+  const prevCount = useRef(0);
+  const lastTop = useRef(0);
   const [activeId, setActiveId] = useState<number | null>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<string | null>(null);
 
+  const nameColor = nameColorsFor(messages.map((m) => m.sub));
   const isHost = identity?.role === "host";
   const signedIn = authState === "signed-in" && !!identity;
 
@@ -128,8 +133,15 @@ export function AdlibChat({
     const list = listRef.current;
     if (!list) return;
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_BOTTOM_PX;
-    setAutoScroll(atBottom);
-    if (atBottom) setNewCount(0);
+    // Only moving up stops following: a message landing mid-scroll also leaves the list short of the end.
+    const movedUp = list.scrollTop < lastTop.current;
+    lastTop.current = list.scrollTop;
+    if (atBottom) {
+      setAutoScroll(true);
+      setNewCount(0);
+    } else if (movedUp) {
+      setAutoScroll(false);
+    }
   };
 
   const scrollToBottom = () => {
@@ -197,6 +209,7 @@ export function AdlibChat({
               <ChatRow
                 key={m.id}
                 message={m}
+                nameClass={nameColor(m.sub)}
                 isHost={!!isHost}
                 isSelf={identity?.sub === m.sub}
                 active={activeId === m.id}
@@ -270,6 +283,7 @@ export function AdlibChat({
 
 function ChatRow({
   message,
+  nameClass,
   isHost,
   isSelf,
   active,
@@ -282,6 +296,7 @@ function ChatRow({
   onMute,
 }: {
   message: AdlibMessage;
+  nameClass: string;
   isHost: boolean;
   isSelf: boolean;
   active: boolean;
@@ -294,6 +309,8 @@ function ChatRow({
   onMute: () => void;
 }) {
   const canModerate = isHost && !isSelf;
+  // The platform withheld who wrote it, so a mute would hit one message, or every unnamed viewer.
+  const canMute = !message.sub.startsWith("facebook:anon-") && message.sub !== "instagram:unknown";
 
   return (
     <li
@@ -329,10 +346,10 @@ function ChatRow({
             />
           </span>
         )}
-        <span className={`chat-row-name font-semibold ${nameColorClass(message.sub)}`}>{displayName(message)}</span>
-        <SourceLabel sub={message.sub} />
+        <SourceMark sub={message.sub} />
+        <bdi className={`chat-row-name font-semibold ${nameClass}`}>{displayName(message)}</bdi>
         <span className="text-neutral-500 dark:text-neutral-400">: </span>
-        <span className="text-neutral-900 dark:text-neutral-100">{message.text}</span>
+        <bdi className="text-neutral-900 dark:text-neutral-100">{message.text}</bdi>
       </span>
 
       {canModerate && (
@@ -344,13 +361,15 @@ function ChatRow({
           >
             <EyeSlashIcon size={14} />
           </button>
-          <button
-            onClick={onMute}
-            aria-label="Mute user"
-            className="rounded p-1 -my-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 dark:hover:bg-line dark:hover:text-neutral-200"
-          >
-            <SpeakerSlashIcon size={14} />
-          </button>
+          {canMute && (
+            <button
+              onClick={onMute}
+              aria-label="Mute user"
+              className="rounded p-1 -my-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 dark:hover:bg-line dark:hover:text-neutral-200"
+            >
+              <SpeakerSlashIcon size={14} />
+            </button>
+          )}
         </div>
       )}
     </li>
