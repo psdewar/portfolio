@@ -145,7 +145,9 @@ export async function takeScreenshot({
     } else {
       const url = new URL(path, BASE_URL);
       url.searchParams.set("og", "true");
-      await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 15000 });
+      const res = await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 15000 });
+      // An error page must not be stored as a link preview.
+      if (!res?.ok()) throw new Error(`capture got ${res?.status()} from ${url.pathname}`);
       // Hide chrome/dev overlays before any layout settles. og-mode class itself is applied
       // page-side via React state — adding it to <html> here is futile (React 18 hydration
       // reconciles <html> attributes against the React tree and strips externally-added classes).
@@ -170,6 +172,11 @@ export async function takeScreenshot({
     }
 
     if (waitForTimeout) await page.waitForTimeout(waitForTimeout);
+
+    // The error screen arrives with a 200 once streaming has started.
+    if (!htmlContent && (await page.locator("[data-error-screen]").count())) {
+      throw new Error(`capture of ${path} showed the error screen`);
+    }
 
     const target = selector ? page.locator(selector).first() : page;
     const buffer =

@@ -1,9 +1,10 @@
 import { Metadata } from "next";
 import { ADMISSION_LINE } from "../lib/poster-defaults";
+import { shareImage } from "../lib/share-image";
 
 const title = "RSVP | From The Ground Up";
 const description = `RSVP for From The Ground Up - a rap concert and a conversation by Microsoft alum Peyt Spencer. ${ADMISSION_LINE}.`;
-const ogImage = "https://peytspencer.com/api/og/rsvp";
+const image = shareImage("rsvp", "RSVP for From The Ground Up");
 
 export const metadata: Metadata = {
   alternates: { canonical: "/rsvp" },
@@ -12,13 +13,13 @@ export const metadata: Metadata = {
   openGraph: {
     title,
     description,
-    images: [{ url: ogImage, width: 1224, height: 1584 }],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: [ogImage],
+    images: [image],
   },
 };
 

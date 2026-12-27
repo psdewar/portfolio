@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { SUPPORTER_COPY } from "../data/supporter-config";
+import { shareImage } from "../lib/share-image";
+
+const image = shareImage("support", "Support my tour monthly");
 
 export const metadata: Metadata = {
   alternates: { canonical: "/support" },
@@ -7,24 +10,17 @@ export const metadata: Metadata = {
   description:
     SUPPORTER_COPY.metaDescription,
   openGraph: {
-    title: "Support Peyt Spencer",
+    title: "Support my tour monthly",
     description:
       SUPPORTER_COPY.metaDescription,
-    images: [
-      {
-        url: "https://peytspencer.com/api/og/support",
-        width: 1440,
-        height: 2340,
-        alt: "Support Peyt Spencer",
-      },
-    ],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Support Peyt Spencer",
+    title: "Support my tour monthly",
     description:
       SUPPORTER_COPY.metaDescription,
-    images: ["https://peytspencer.com/api/og/support"],
+    images: [image],
   },
 };
 

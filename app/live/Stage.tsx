@@ -217,13 +217,13 @@ export function OfflinePills({
           track("notify");
           onNotify();
         }}
-        aria-label="Notify me by email"
+        aria-label="Get notified by email"
         className={`hero-pill flex w-max items-center justify-center gap-[0.3em] rounded-full bg-white px-[0.6em] font-bebas tracking-wide text-neutral-900 shadow-lg whitespace-nowrap transition-colors hover:bg-neutral-100 ${HERO_TYPE}`}
       >
         <span className="flex h-[0.8em] w-[0.8em] shrink-0 [&>svg]:h-full [&>svg]:w-full">
           <BellIcon weight="bold" />
         </span>
-        <span className="shrink-0 pt-0.5 leading-none">Notify me</span>
+        <span className="shrink-0 pt-0.5 leading-none">Get notified</span>
       </button>
       <SupportPill
         variant="hero"
@@ -326,7 +326,7 @@ export function Stage({
     isLive && !isSupporter ? (
       <button
         onClick={() => setNotifyPurpose((p) => (p ? null : "notify"))}
-        aria-label="Notify me by email"
+        aria-label="Get notified by email"
         className="pointer-events-auto min-h-11 min-w-11 flex items-center justify-center hover:opacity-70"
       >
         <BellIcon

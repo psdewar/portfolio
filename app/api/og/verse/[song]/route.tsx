@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
-import { takeScreenshot } from "../../../../lib/screenshot";
 import { getVerseSong } from "../../../../lib/verse";
 import { inlineAsset } from "../../../poster/html";
+import { OG_CACHE_CONTROL, storedScreenshot } from "../../stored";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
@@ -31,19 +31,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ song: s
   const song = getVerseSong(id);
   if (!song) return new Response("Not found", { status: 404 });
   try {
-    const screenshot = await takeScreenshot({
-      path: "about:blank",
+    const picture = await storedScreenshot({
       viewport: { width: W, height: H },
-      deviceScaleFactor: 2,
       quality: 85,
       waitForTimeout: 500,
       htmlContent: verseHtml(song.cover),
     });
 
-    return new Response(screenshot, {
+    return new Response(picture, {
       headers: {
         "Content-Type": "image/jpeg",
-        "Cache-Control": "public, max-age=3600, s-maxage=86400",
+        "Cache-Control": OG_CACHE_CONTROL,
       },
     });
   } catch (error) {

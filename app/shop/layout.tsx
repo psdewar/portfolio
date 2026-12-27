@@ -1,25 +1,21 @@
 import type { Metadata } from "next";
+import { shareImage } from "../lib/share-image";
+
+const image = shareImage("shop", "Peyt Spencer Shop");
 
 export const metadata: Metadata = {
   title: "Shop",
   description: "T-shirts and music downloads. The full catalog in one bundle.",
   openGraph: {
-    title: "Shop Peyt Spencer | Merch & Music",
+    title: "Get your Peyt Spencer merch",
     description: "T-shirts and music downloads. The full catalog in one bundle.",
-    images: [
-      {
-        url: "https://peytspencer.com/api/og/shop",
-        width: 1290,
-        height: 2796,
-        alt: "Peyt Spencer Shop",
-      },
-    ],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Shop Peyt Spencer | Merch & Music",
+    title: "Get your Peyt Spencer merch",
     description: "T-shirts and music downloads. The full catalog in one bundle.",
-    images: ["https://peytspencer.com/api/og/shop"],
+    images: [image],
   },
 };
 

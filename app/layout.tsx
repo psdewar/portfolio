@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { Bebas_Neue, Be_Vietnam_Pro, Space_Mono, Fira_Sans } from "next/font/google";
 import { ClientLayout } from "./ClientLayout";
 import { getUpcomingShows } from "./lib/shows";
+import { shareImage } from "./lib/share-image";
 
 const myFont = localFont({
   src: "./fonts/EpundaSans-VariableFont_wght.woff2",
@@ -60,10 +61,8 @@ const siteConfig = {
     "East Coast rap Pacific Northwest",
     "Lyrist app",
     "live hip-hop stream",
-    "hire developer Bellevue",
     "rapper who codes",
   ],
-  ogImage: "https://peytspencer.com/og/home.jpeg",
   social: {
     ig: "https://instagram.com/peytspencer",
     tt: "https://tiktok.com/@peytspencer",
@@ -72,6 +71,8 @@ const siteConfig = {
     fb: "https://facebook.com/peytspencer",
   },
 };
+
+const image = shareImage("home", siteConfig.title);
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -92,20 +93,13 @@ export const metadata: Metadata = {
     title: siteConfig.title,
     description: siteConfig.description,
     siteName: siteConfig.name,
-    images: [
-      {
-        url: siteConfig.ogImage,
-        width: 1200,
-        height: 630,
-        alt: siteConfig.title,
-      },
-    ],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
     title: siteConfig.title,
     description: siteConfig.description,
-    images: [siteConfig.ogImage],
+    images: [image],
     creator: "@peytspencer",
   },
   robots: {

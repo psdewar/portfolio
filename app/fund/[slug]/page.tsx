@@ -43,6 +43,17 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const isOpenNight = (
+  s: Awaited<ReturnType<typeof getShows>>[number],
+  slug: string,
+  today: string,
+) =>
+  s.leg === slug &&
+  isShowDraft(s) &&
+  needsHostLocation(s) &&
+  s.status !== "cancelled" &&
+  s.date >= today;
+
 export async function generateMetadata({
   params,
 }: {
@@ -55,6 +66,11 @@ export async function generateMetadata({
     const title = `Support my rap concert tour for all ages in ${fund.destination}`;
     const description = `From The Ground Up: My Path of Growth and the Principles that Connect Us by rapper and software engineer Peyt Spencer`;
     const url = `https://peytspencer.com/fund/${fund.slug}`;
+    const today = new Date().toISOString().slice(0, 10);
+    // The picture lists the open nights, so the words under it make the same ask.
+    const shareTitle = (await getShows()).some((s) => isOpenNight(s, slug, today))
+      ? `Host my rap concert for all ages in ${fund.destination}`
+      : title;
     return {
       title,
       description,
@@ -62,19 +78,18 @@ export async function generateMetadata({
       openGraph: {
         type: "website",
         url,
-        title,
+        title: shareTitle,
         description,
         images: [
           {
             url: `https://peytspencer.com/api/og/fund/${fund.slug}`,
-            width: 900,
-            height: 1600,
-            alt: title,
+            alt: shareTitle,
           },
         ],
       },
       twitter: {
         card: "summary_large_image",
+        title: shareTitle,
         images: [`https://peytspencer.com/api/og/fund/${fund.slug}`],
       },
     };
@@ -201,14 +216,7 @@ export default async function Page({
       };
     };
     const openInvites: FundBooked[] = shows
-      .filter(
-        (s) =>
-          s.leg === slug &&
-          isShowDraft(s) &&
-          needsHostLocation(s) &&
-          s.status !== "cancelled" &&
-          s.date >= today,
-      )
+      .filter((s) => isOpenNight(s, slug, today))
       .map((s) => ({
         venue: "Open",
         date: s.date,

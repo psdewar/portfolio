@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import { ShopTabs, type ShopTab } from "../components/ShopTabs";
+import { shareImage } from "../lib/share-image";
 
 const DESCRIPTION =
   "The All I Need Is Patience tee in navy, forest, or maroon, and Exhibit PSD, the 2015 design that used to only sell at shows.";
+
+const image = shareImage("shop", "Peyt Spencer Shop");
 
 export const metadata: Metadata = {
   title: "Shop: Patience & Exhibit PSD Tees",
   description: DESCRIPTION,
   alternates: { canonical: "/shop" },
   openGraph: {
-    title: "Shop: Patience & Exhibit PSD Tees",
+    title: "Get your Peyt Spencer merch",
     description: DESCRIPTION,
-    images: ["/images/merch/patience-navy.jpeg"],
+    images: [image],
   },
 };
 

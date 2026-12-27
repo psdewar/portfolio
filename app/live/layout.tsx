@@ -1,29 +1,26 @@
 import { Metadata } from "next";
 import { getShowHistory } from "../lib/shows";
+import { shareImage } from "../lib/share-image";
+
+const image = shareImage("live", "Peyt Spencer live");
 
 export const metadata: Metadata = {
   alternates: { canonical: "/live" },
   title: "Live",
   description:
-    "Watch rapper and Microsoft alum Peyt Spencer live. From The Ground Up north American tour.",
+    "Watch rapper and Microsoft alum Peyt Spencer live. From The Ground Up North American tour.",
   openGraph: {
-    title: "Live | Peyt Spencer",
+    title: "Get notified when I go live",
     description:
-      "Watch rapper and Microsoft alum Peyt Spencer live. From The Ground Up north American tour.",
-    images: [
-      {
-        url: "https://peytspencer.com/api/og/live",
-        width: 1290,
-        height: 2796,
-      },
-    ],
+      "Watch rapper and Microsoft alum Peyt Spencer live. From The Ground Up North American tour.",
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Live | Peyt Spencer",
+    title: "Get notified when I go live",
     description:
-      "Watch rapper and Microsoft alum Peyt Spencer live. From The Ground Up north American tour.",
-    images: ["https://peytspencer.com/api/og/live"],
+      "Watch rapper and Microsoft alum Peyt Spencer live. From The Ground Up North American tour.",
+    images: [image],
   },
 };
 

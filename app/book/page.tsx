@@ -4,6 +4,9 @@ import { BookForm, PreviewPoster } from "./BookPair";
 import { OPEN_INVITE_SLUG } from "../lib/shows-shared";
 import { signSlug } from "../lib/confirm";
 import { PosterPreviewProvider } from "./PosterPreview";
+import { shareImage } from "../lib/share-image";
+
+const image = shareImage("book", "Book Peyt Spencer");
 
 export const metadata: Metadata = {
   title: { absolute: "Book Peyt Spencer" },
@@ -15,21 +18,14 @@ export const metadata: Metadata = {
     description:
       "An hour of uplifting hip-hop for all ages. What the show needs, and a form to put on the concert.",
     url: "https://peytspencer.com/book",
-    images: [
-      {
-        url: "https://peytspencer.com/api/og/book",
-        width: 860,
-        height: 1864,
-        alt: "Book Peyt Spencer",
-      },
-    ],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
     title: "Book Peyt Spencer",
     description:
       "An hour of uplifting hip-hop for all ages. What the show needs, and a form to put on the concert.",
-    images: ["https://peytspencer.com/api/og/book"],
+    images: [image],
   },
 };
 

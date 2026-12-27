@@ -4,8 +4,11 @@ import { accessForPage, getLetter } from "../../lib/sign";
 import { SentState } from "./SentState";
 import { UnlockForm } from "./UnlockForm";
 import { LetterEditor } from "./LetterEditor";
+import { shareImage } from "../../lib/share-image";
 
 export const dynamic = "force-dynamic";
+
+const image = shareImage("sign", "Sign and send in three steps");
 
 export const metadata: Metadata = {
   title: "Letter",
@@ -14,12 +17,12 @@ export const metadata: Metadata = {
   referrer: "no-referrer",
   openGraph: {
     title: "A letter for you to sign",
-    images: [{ url: "https://peytspencer.com/api/og/sign", width: 1290, height: 900, alt: "Sign and send in three steps" }],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
     title: "A letter for you to sign",
-    images: ["https://peytspencer.com/api/og/sign"],
+    images: [image],
   },
 };
 

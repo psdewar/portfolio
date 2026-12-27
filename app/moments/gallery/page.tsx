@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import GalleryPlayer from "../GalleryPlayer";
 import SunScheme from "../../components/SunScheme";
 import { getFeaturedGalleryItems } from "../../api/shared/moments";
+import { shareImage } from "../../lib/share-image";
 
 const title = "Moments from the road";
 const description = "Photos and videos from From The Ground Up concerts across North America.";
 const url = "https://peytspencer.com/moments/gallery";
-const ogImage = "https://peytspencer.com/og/home.jpeg";
+const image = shareImage("moments", "From The Ground Up");
 
 export const metadata: Metadata = {
   title,
@@ -17,13 +18,13 @@ export const metadata: Metadata = {
     description,
     url,
     siteName: "Peyt Spencer",
-    images: [{ url: ogImage }],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: [ogImage],
+    images: [image],
   },
 };
 

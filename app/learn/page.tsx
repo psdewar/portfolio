@@ -1,25 +1,28 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import BeatPlayer from "./BeatPlayer";
+import { shareImage } from "../lib/share-image";
 
 const description =
   "Songwriting, beatmaking, and piano lessons with Peyt Spencer, a rapper and producer in Bellevue, WA. In person or online.";
+
+const image = shareImage("learn", "Music lessons with Peyt Spencer");
 
 export const metadata: Metadata = {
   title: "Music Lessons",
   description,
   alternates: { canonical: "/learn" },
   openGraph: {
-    title: "Music Lessons | Peyt Spencer",
+    title: "Music lessons by Peyt Spencer",
     description,
     url: "/learn",
-    images: ["https://peytspencer.com/og/home.jpeg"],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Music Lessons | Peyt Spencer",
+    title: "Music lessons by Peyt Spencer",
     description,
-    images: ["https://peytspencer.com/og/home.jpeg"],
+    images: [image],
   },
 };
 

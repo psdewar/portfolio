@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { TRACK_DATA } from "../data/tracks";
+import { shareImage } from "../lib/share-image";
+
+const image = shareImage("listen", "Peyt Spencer Music");
 
 export const metadata: Metadata = {
   alternates: { canonical: "/listen" },
@@ -7,24 +10,17 @@ export const metadata: Metadata = {
   description:
     "Stream Peyt Spencer's hip-hop singles. Patience, Safe, Right One, Where I Wanna Be, and more. Bellevue rapper since 2018.",
   openGraph: {
-    title: "Listen | Peyt Spencer",
+    title: "Listen to Peyt Spencer's music",
     description:
       "Stream hip-hop singles by Peyt Spencer. Patience, Safe, Right One, Where I Wanna Be, and more.",
-    images: [
-      {
-        url: "https://peytspencer.com/api/og/listen",
-        width: 2400,
-        height: 1260,
-        alt: "Peyt Spencer Music",
-      },
-    ],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Listen | Peyt Spencer",
+    title: "Listen to Peyt Spencer's music",
     description:
       "Stream hip-hop singles by Peyt Spencer. Patience, Safe, Right One, Where I Wanna Be, and more.",
-    images: ["https://peytspencer.com/api/og/listen"],
+    images: [image],
   },
 };
 

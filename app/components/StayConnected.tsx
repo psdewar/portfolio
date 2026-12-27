@@ -315,7 +315,7 @@ export default function StayConnected({
           ? purpose === "chat"
             ? "Join the chat"
             : purpose === "notify"
-              ? "Notify me"
+              ? "Get notified"
               : "Stay connected"
           : "Welcome back";
 
@@ -490,7 +490,7 @@ export default function StayConnected({
               : purpose === "chat"
                 ? "Send code"
                 : purpose === "notify"
-                  ? "Notify me"
+                  ? "Get notified"
                   : "Stay connected"}
           </button>
           <button type="button" onClick={() => switchMode("signin")} className={modeSwitchClass}>

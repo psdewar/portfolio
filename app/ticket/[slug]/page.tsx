@@ -1,4 +1,12 @@
 import { permanentRedirect } from "next/navigation";
+import { shareImage } from "../../lib/share-image";
+
+const image = shareImage("rsvp", "From The Ground Up");
+
+export const metadata = {
+  openGraph: { images: [image] },
+  twitter: { card: "summary_large_image", images: [image] },
+};
 
 interface Props {
   params: Promise<{ slug: string }>;

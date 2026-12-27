@@ -10,7 +10,7 @@ export default function GlobalError({
   return (
     <html>
       <body>
-        <div className="flex flex-col items-center justify-center min-h-screen p-4">
+        <div data-error-screen className="flex flex-col items-center justify-center min-h-screen p-4">
           <h2 className="text-xl font-semibold mb-4">Something went wrong!</h2>
           <button
             onClick={() => reset()}

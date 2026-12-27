@@ -4,11 +4,16 @@ import { stripe } from "../api/shared/stripe-utils";
 import { getProduct, getDownloadableAssets, hasDigitalAssets } from "../api/shared/products";
 import { getPurchaseBySessionId } from "../../lib/supabase-admin";
 import { DownloadClient } from "./DownloadClient";
+import { shareImage } from "../lib/share-image";
+
+const image = shareImage("listen", "Peyt Spencer Music");
 
 export const metadata: Metadata = {
   title: "Download",
   description: "Download your music files.",
   robots: { index: false, follow: false },
+  openGraph: { images: [image] },
+  twitter: { card: "summary_large_image", images: [image] },
 };
 
 type Props = {

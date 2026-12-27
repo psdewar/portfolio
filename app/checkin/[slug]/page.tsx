@@ -7,8 +7,15 @@ import { getFeaturedGalleryItemsForShow } from "../../api/shared/moments";
 import CheckInClient from "../CheckInClient";
 import { getLeg, toFundView } from "../../fund/legs";
 import { tripExpensesOf } from "../../fund/TripExpenses";
+import { shareImage } from "../../lib/share-image";
 
-export const metadata = { robots: { index: false, follow: false } };
+const image = shareImage("rsvp", "From The Ground Up");
+
+export const metadata = {
+  robots: { index: false, follow: false },
+  openGraph: { images: [image] },
+  twitter: { card: "summary_large_image", images: [image] },
+};
 
 interface Props {
   params: Promise<{ slug: string }>;

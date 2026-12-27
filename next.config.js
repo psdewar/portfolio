@@ -18,10 +18,6 @@ const nextConfig = {
   allowedDevOrigins: ["dev.peytspencer.com"],
   serverExternalPackages: ["@sparticuz/chromium", "playwright-core"],
   outputFileTracingIncludes: {
-    "/api/og/listen": chromiumBin,
-    "/api/og/live": chromiumBin,
-    "/api/og/support": chromiumBin,
-    "/api/og/shop": chromiumBin,
     "/api/og/rsvp": posterBundle,
     "/api/og/rsvp/*": posterBundle,
     "/api/poster": posterBundle,
@@ -84,6 +80,13 @@ const nextConfig = {
       { source: "/fund/carolinas", destination: "/fund/south-carolina", permanent: true },
       { source: "/fund/sc", destination: "/fund/south-carolina", permanent: true },
       { source: "/api/og/fund/carolinas", destination: "/api/og/fund/south-carolina", permanent: true },
+      // Screenshot routes that links shared earlier still point at.
+      { source: "/api/og/fund", destination: "/og/support.jpg", permanent: true },
+      ...["book", "listen", "live", "shop", "sign", "support"].map((name) => ({
+        source: `/api/og/${name}`,
+        destination: `/og/${name}.jpg`,
+        permanent: true,
+      })),
       {
         source: "/2025/singles-and-16s",
         destination: "/api/download/pack?file=singles-16s-2025",

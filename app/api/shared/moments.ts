@@ -595,12 +595,15 @@ const OG_VIDEO_EXT = /\.(mp4|mov|m4v|webm|ogg)$/i;
 // Renders the chosen OG moment (or the first slideshow photo) as one resized
 // JPEG Response. Backs /api/og/moments, which the fund page shows in place of
 // the gallery during OG capture.
+export async function getOgMomentKey(): Promise<string | undefined> {
+  const [ogKey, featured] = await Promise.all([getOgKey(), getFeatured()]);
+  return ogKey && !OG_VIDEO_EXT.test(ogKey) ? ogKey : featured.find((k) => !OG_VIDEO_EXT.test(k));
+}
+
 export async function renderOgMoment(): Promise<Response> {
   if (!s3 || !s3Bucket) return Response.redirect(OG_FALLBACK);
 
-  const [ogKey, featured] = await Promise.all([getOgKey(), getFeatured()]);
-  const key =
-    ogKey && !OG_VIDEO_EXT.test(ogKey) ? ogKey : featured.find((k) => !OG_VIDEO_EXT.test(k));
+  const key = await getOgMomentKey();
   if (!key) return Response.redirect(OG_FALLBACK);
 
   for (const source of sourceKeysFor(key)) {
@@ -618,7 +621,8 @@ export async function renderOgMoment(): Promise<Response> {
       return new Response(new Uint8Array(jpeg), {
         headers: {
           "Content-Type": "image/jpeg",
-          "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+          // Read by the trip capture, which stores what it sees: never a stale copy.
+          "Cache-Control": "no-store",
         },
       });
     } catch (error) {

@@ -6,12 +6,13 @@ import { getFeaturedGalleryItems } from "../api/shared/moments";
 import { getShows, isShowListed } from "../lib/shows";
 import { CHECKIN_COOKIE, CHECKIN_START, isRunnable, pickCheckinSlug } from "../lib/checkin-show";
 import { todayIn } from "../lib/dates";
+import { shareImage } from "../lib/share-image";
 
-const title = "Moments from the concert";
+const title = "Upload photos from the concert";
 const description =
   "Send your photos and videos from From The Ground Up. Private link, passcode required.";
 const url = "https://peytspencer.com/moments";
-const ogImage = "https://peytspencer.com/og/home.jpeg";
+const image = shareImage("moments", "From The Ground Up");
 
 export const metadata: Metadata = {
   title,
@@ -24,13 +25,13 @@ export const metadata: Metadata = {
     url,
     siteName: "Peyt Spencer",
     type: "website",
-    images: [{ url: ogImage, width: 1200, height: 630, alt: "From The Ground Up" }],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: [ogImage],
+    images: [image],
     creator: "@peytspencer",
   },
 };

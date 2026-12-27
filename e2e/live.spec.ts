@@ -28,7 +28,7 @@ test.describe("Live page", () => {
 
     streaming = false;
     await expect(page.getByText("LIVE", { exact: true })).toHaveCount(0, { timeout: 12000 });
-    await expect(page.getByRole("button", { name: "Fund My Tour" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Support my tour" }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("stream ending over the live connection takes the page offline", async ({ page }) => {
@@ -53,7 +53,7 @@ test.describe("Live page", () => {
     streaming = false;
     sockets.forEach((ws) => ws.send(statusMessage()));
     await expect(page.getByText("LIVE", { exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Fund My Tour" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Support my tour" }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("support modal shows sign-in only after Find out more", async ({ page }) => {
@@ -61,7 +61,7 @@ test.describe("Live page", () => {
     await gotoWithMock(page, "/live");
     const findOutMore = page.getByRole("button", { name: /Find out more/ });
     await expect(async () => {
-      await page.getByRole("button", { name: "Fund My Tour" }).first().click();
+      await page.getByRole("button", { name: "Support my tour" }).filter({ visible: true }).first().click();
       await expect(findOutMore).toBeVisible({ timeout: 1000 });
     }).toPass({ timeout: 15000 });
     const signIn = page.getByRole("button", { name: /Already a supporter/ });

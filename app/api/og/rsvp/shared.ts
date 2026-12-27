@@ -1,11 +1,11 @@
 import { getShows, needsHostLocation, type Show } from "../../../lib/shows";
 import { isShowListable } from "../../../lib/shows-shared";
-import { takeScreenshot } from "../../../lib/screenshot";
+import { OG_CACHE_CONTROL, storedScreenshot } from "../stored";
 import { inlineVenueImg, cleanPosterPhoto } from "../../poster/html";
 import { OG_WIDE, ogWideHtml, ogWideCustomHtml } from "../../../lib/og-wide";
 import { posterLineForShow } from "../../../fund/legs";
 
-const FALLBACK_IMAGE = new URL("/Jan23OpenMicNight-08_Original.jpg", "https://peytspencer.com");
+const FALLBACK_IMAGE = new URL("/og/rsvp.jpg", "https://peytspencer.com");
 
 export function fallbackResponse(): Response {
   return Response.redirect(FALLBACK_IMAGE);
@@ -55,19 +55,17 @@ export async function screenshotPoster(show: Show): Promise<Response> {
       });
     }
 
-    const screenshot = await takeScreenshot({
-      path: "about:blank",
+    const picture = await storedScreenshot({
       viewport: { width: OG_WIDE.W, height: OG_WIDE.H },
-      deviceScaleFactor: 2,
       quality: 80,
       waitForTimeout: 800,
       htmlContent: html,
     });
 
-    return new Response(screenshot, {
+    return new Response(picture, {
       headers: {
         "Content-Type": "image/jpeg",
-        "Cache-Control": "public, max-age=3600, s-maxage=3600",
+        "Cache-Control": OG_CACHE_CONTROL,
       },
     });
   } catch (error) {

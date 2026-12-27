@@ -1,5 +1,6 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
+import { after } from "next/server";
 import { getFixtureMode } from "./dev-data/mode";
 import { fixtureFor } from "./dev-data/fixtures";
 
@@ -8,6 +9,31 @@ const CHORUS_API = process.env.SCHEDULE_API_URL || "https://live.peytspencer.com
 export const CHORUS_TOKEN = process.env.SCHEDULE_API_TOKEN;
 
 export const chorusTag = (resource: string) => `chorus:${resource}`;
+
+// Draws a saved show's link preview ahead of the first share. It calls the
+// picture route so no other function has to bundle a browser; the throwaway
+// query skips the CDN's copy of the old picture.
+function warmShowPicture(init: RequestInit, saved: Response) {
+  const site = process.env.OG_BASE_URL || "https://peytspencer.com";
+  try {
+    after(async () => {
+      try {
+        const sent = JSON.parse(String(init.body));
+        const created = init.method === "POST" ? await saved.json() : null;
+        const slug = created?.slug ?? sent.newSlug ?? sent.slug;
+        if (!slug) return;
+        await fetch(new URL(`/api/og/rsvp/${encodeURIComponent(slug)}?warm=${Date.now()}`, site), {
+          redirect: "manual",
+          signal: AbortSignal.timeout(20000),
+        });
+      } catch (error) {
+        console.error("Show picture warm failed:", error);
+      }
+    });
+  } catch {
+    // after() throws outside a request; the first share draws the picture instead.
+  }
+}
 
 export async function chorusFetch(resource: string, init: RequestInit = {}) {
   const verb = (init.method ?? "GET").toUpperCase();
@@ -26,6 +52,9 @@ export async function chorusFetch(resource: string, init: RequestInit = {}) {
   const method = (init.method ?? "GET").toUpperCase();
   if (method !== "GET" && method !== "HEAD" && res.ok) {
     revalidateTag(chorusTag(resource), { expire: 0 });
+    if (resource === "shows" && (method === "POST" || method === "PATCH")) {
+      warmShowPicture(init, res.clone());
+    }
   }
   return res;
 }

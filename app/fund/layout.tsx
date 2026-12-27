@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Outfit } from "next/font/google";
 import { FUND_COPY } from "../data/supporter-config";
+import { shareImage } from "../lib/share-image";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -15,6 +16,8 @@ const outfit = Outfit({
   variable: "--font-outfit",
 });
 
+const image = shareImage("support", "Fund Peyt Spencer");
+
 export const metadata: Metadata = {
   alternates: { canonical: "/fund" },
   title: "Fund",
@@ -22,20 +25,13 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Fund Peyt Spencer | Music",
     description: FUND_COPY.metaDescription,
-    images: [
-      {
-        url: "https://peytspencer.com/api/og/fund",
-        width: 1080,
-        height: 1920,
-        alt: "Fund Peyt Spencer",
-      },
-    ],
+    images: [image],
   },
   twitter: {
     card: "summary_large_image",
     title: "Fund Peyt Spencer | Music",
     description: FUND_COPY.metaDescription,
-    images: ["https://peytspencer.com/api/og/fund"],
+    images: [image],
   },
 };
 

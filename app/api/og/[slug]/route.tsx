@@ -8,13 +8,13 @@ export async function GET(
   const { slug } = await params;
   const track = TRACK_DATA.find((t) => t.id === slug);
   if (!track?.thumbnail) {
-    return Response.redirect(new URL("/api/og/listen", "https://peytspencer.com"));
+    return Response.redirect(new URL("/og/listen.jpg", "https://peytspencer.com"));
   }
 
   try {
     const upstream = await fetch(new URL(track.thumbnail, request.url));
     if (!upstream.ok) {
-      return Response.redirect(new URL("/api/og/listen", "https://peytspencer.com"));
+      return Response.redirect(new URL("/og/listen.jpg", "https://peytspencer.com"));
     }
     return new Response(upstream.body, {
       headers: {
@@ -24,6 +24,6 @@ export async function GET(
     });
   } catch (error) {
     console.error("OG cover proxy failed for", slug, error);
-    return Response.redirect(new URL("/api/og/listen", "https://peytspencer.com"));
+    return Response.redirect(new URL("/og/listen.jpg", "https://peytspencer.com"));
   }
 }
