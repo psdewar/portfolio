@@ -13,6 +13,7 @@ import { useAudio, useAudioTime } from "app/contexts/AudioContext";
 import {
   TRACK_DATA,
   STREAMING_PLATFORM_LABELS,
+  toPlayerTrack,
   type StreamingPlatform,
 } from "app/data/tracks";
 import { isSupporterTrack } from "app/data/supporter-config";
@@ -395,17 +396,7 @@ export default function SingleOverlay({
       return;
     }
     if (!trackData) return;
-    loadTrack(
-      {
-        id: trackData.id,
-        title: trackData.title,
-        artist: trackData.artist,
-        src: trackData.audioUrl,
-        thumbnail: trackData.thumbnail,
-        duration: trackData.duration,
-      },
-      true,
-    );
+    loadTrack(toPlayerTrack(trackData), true);
   };
 
   const onCoverPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {

@@ -45,6 +45,15 @@ export interface TrackData {
 
 export type TrackSource = "hosted" | "stream-only";
 
+export const toPlayerTrack = ({ id, title, artist, audioUrl, thumbnail, duration }: TrackData) => ({
+  id,
+  title,
+  artist,
+  src: audioUrl,
+  thumbnail,
+  duration,
+});
+
 // Your track data with audio URLs
 // Note: You'll need to add actual MP3 files to /public/audio/ or use external URLs
 export const TRACK_DATA: TrackData[] = [

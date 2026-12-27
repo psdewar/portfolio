@@ -12,7 +12,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Footer } from "./components/Footer";
 import { useAudio } from "./contexts/AudioContext";
-import { TRACK_DATA } from "./data/tracks";
+import { TRACK_DATA, toPlayerTrack } from "./data/tracks";
 import { LISTEN_ORDER } from "./data/listen-order";
 import { isSupporterTrack } from "./data/supporter-config";
 import { useSupporterStatus } from "./hooks/useSupporterStatus";
@@ -122,14 +122,7 @@ function OverlayManager() {
   useEffect(() => {
     const playable = LISTEN_ORDER.flatMap((id) => TRACK_DATA.find((t) => t.id === id) ?? [])
       .filter((t) => (t.source ?? "hosted") === "hosted" && (!isSupporterTrack(t.id) || isSupporter))
-      .map((t) => ({
-        id: t.id,
-        title: t.title,
-        artist: t.artist,
-        src: t.audioUrl,
-        thumbnail: t.thumbnail,
-        duration: t.duration,
-      }));
+      .map(toPlayerTrack);
     if (playable.length) setPlaylist(playable);
   }, [isSupporter, setPlaylist]);
 
@@ -143,18 +136,7 @@ function OverlayManager() {
     }
     const arrival = overlayTrackData.id === arrivalId.current;
     arrivalId.current = null;
-    loadTrack(
-      {
-        id: overlayTrackData.id,
-        title: overlayTrackData.title,
-        artist: overlayTrackData.artist,
-        src: overlayTrackData.audioUrl,
-        thumbnail: overlayTrackData.thumbnail,
-        duration: overlayTrackData.duration,
-      },
-      true,
-      arrival,
-    );
+    loadTrack(toPlayerTrack(overlayTrackData), true, arrival);
   }, [overlayTrackId, isSupporter, loadTrack, pause]);
 
   if (!overlayTrackData || isOgMode || isAdminPage) return null;
