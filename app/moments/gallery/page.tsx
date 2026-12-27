@@ -35,6 +35,7 @@ export default async function GalleryPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-4">
       <SunScheme />
+      <h1 className="sr-only">{title}</h1>
       <GalleryPlayer items={items} />
     </div>
   );

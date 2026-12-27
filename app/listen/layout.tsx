@@ -117,6 +117,7 @@ export default function ListenLayout({ children }: { children: React.ReactNode }
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(musicRecordingSchema) }}
       />
+      <h1 className="sr-only">Songs by Peyt Spencer</h1>
       {children}
     </>
   );
