@@ -13,6 +13,7 @@ import {
 import { useSearchParams, useRouter } from "next/navigation";
 import { getVideoMetadata } from "app/lib/videos.config";
 import { useScrollLock } from "app/hooks/useScrollLock";
+import { canPlayInline } from "app/lib/inlineVideo";
 
 interface VideoContextType {
   videoState: {
@@ -115,9 +116,11 @@ export function VideoProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const el = videoRef.current;
     if (!el || !videoState.isOpen || !modalData) return;
-    el.muted = !!modalData.fromUrl;
+    // A link must not open the native player by itself; the poster waits for a tap, with sound.
+    const byItself = !!modalData.fromUrl;
+    el.muted = byItself && canPlayInline();
     if (videoState.startTime > 0) el.currentTime = videoState.startTime;
-    el.play().catch(() => {});
+    if (!byItself || canPlayInline()) el.play().catch(() => {});
   }, [videoState.isOpen, modalData, videoState.startTime]);
 
   const openVideo = (videoId: string, videoSrc: string, instagramUrl?: string) => {

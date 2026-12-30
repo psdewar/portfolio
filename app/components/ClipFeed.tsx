@@ -19,6 +19,8 @@ import { useAudio } from "../contexts/AudioContext";
 import Image from "next/image";
 import posthog from "posthog-js";
 import { viewportClass } from "../lib/player-analytics";
+import { canPlayInline, type NativePlayerVideo } from "../lib/inlineVideo";
+import { PlayGlyph } from "./MediaGlyphs";
 import { originalOnError, posterSrc, retryBroken } from "../lib/posterSrc";
 import Link from "next/link";
 import BlurredBackdrop from "./BlurredBackdrop";
@@ -224,6 +226,13 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
   const commentShown = useRef(-1);
   const covers = useRef<(HTMLImageElement | null)[]>([]);
   const { pause: pauseSong } = useAudio();
+  // Without inline playback: the one video in the native player, and the slide of the clip it shows.
+  // From the second clip on, that element belongs to an earlier slide.
+  const native = useRef<NativePlayerVideo | null>(null);
+  const watched = useRef(firstSlide);
+  const unhook = useRef(() => {});
+  const closing = useRef(false);
+  const [tapOnly, setTapOnly] = useState(false);
 
   const setLoud = (on: boolean) => {
     if (loudRef.current === on) return;
@@ -282,7 +291,70 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
     }
   };
 
+  // After webkitExitFullscreen() the player is still closing: a new src or load() now leaves it on screen,
+  // black, for good. So leave the element as it is; playNative gives it its own clip back.
+  const closeNative = (e?: Event) => {
+    const video = native.current;
+    if (!video) return;
+    native.current = null;
+    unhook.current();
+    video.pause();
+    if (e?.type !== "webkitendfullscreen" && video.webkitDisplayingFullscreen) {
+      closing.current = true;
+      let timer = 0;
+      const closed = () => {
+        window.clearTimeout(timer);
+        video.removeEventListener("webkitendfullscreen", closed);
+        closing.current = false;
+      };
+      timer = window.setTimeout(closed, 3000); // in case the event never comes
+      video.addEventListener("webkitendfullscreen", closed);
+      video.webkitExitFullscreen?.();
+    }
+    setLoud(false);
+    goTo(watched.current, false);
+  };
+
+  const playInPlayer = (video: NativePlayerVideo) =>
+    video.play().catch((e) => {
+      // AbortError: our own pause or a new src got there first.
+      if (e?.name !== "AbortError" && native.current === video) closeNative();
+    });
+
+  const playNative = (i: number) => {
+    const video = videos.current[i];
+    const clip = clipAt(i);
+    if (!video || !clip || native.current || closing.current) return;
+    // It may hold the clip it went on to, or one that failed to load.
+    if (video.error || video.getAttribute("src") !== clip.src) video.src = clip.src;
+    video.preload = "auto";
+    pauseSong();
+    native.current = video;
+    watched.current = i;
+    video.addEventListener("webkitendfullscreen", closeNative);
+    video.addEventListener("error", closeNative);
+    unhook.current = () => {
+      video.removeEventListener("webkitendfullscreen", closeNative);
+      video.removeEventListener("error", closeNative);
+    };
+    video.muted = false;
+    playInPlayer(video);
+    if (i !== curRef.current) goTo(i, false);
+  };
+
+  // At a clip's end the next one goes into the same element, which stays in the player without a tap.
+  const nextInPlayer = (video: NativePlayerVideo) => {
+    const next = watched.current + 1;
+    const clip = clipAt(next);
+    watched.current = Math.min(next, count - 1);
+    if (!clip || !video.webkitDisplayingFullscreen) return closeNative();
+    video.src = clip.src;
+    playInPlayer(video);
+    goTo(next, false);
+  };
+
   useIsoLayoutEffect(() => {
+    setTapOnly(!canPlayInline());
     const feed = feedRef.current;
     if (feed && firstSlide > 0) feed.scrollTop = firstSlide * feed.clientHeight;
     if (startIndex != null && startTime) {
@@ -315,8 +387,11 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
     if (initialSound) {
       pauseSong();
       setLoud(true);
+      // A dialog was opened by a tap, so its clip may start at once.
+      if (!canPlayInline()) playNative(firstSlide);
     }
     return () => {
+      closeNative();
       if (loudRef.current) {
         loudRef.current = false;
         cbs.current.onLoudEnd?.();
@@ -362,6 +437,8 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
   useEffect(() => {
     const arrived = prevCur.current !== null && prevCur.current !== cur;
     prevCur.current = cur;
+    // The player has the one video; no slide loads or plays under it.
+    if (native.current) return;
     if (withPhoto && cur === 0) {
       videos.current.forEach((v) => v?.pause());
       setLoud(false);
@@ -387,13 +464,13 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
       if (!v) return;
       if (i === cur) {
         if (arrived) v.currentTime = 0;
-        playCurrent(v);
+        if (canPlayInline()) playCurrent(v);
       } else {
         v.pause();
       }
     });
     const video = videos.current[cur];
-    if (!video) return;
+    if (!video || !canPlayInline()) return;
     let skip = 0;
     const onError = () => {
       skip = window.setTimeout(() => onEnded(cur), HERO.holdMs);
@@ -440,7 +517,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
     let resume = false;
     const onVisibility = () => {
       const video = videos.current[curRef.current];
-      if (!video) return;
+      if (!video || !canPlayInline()) return;
       if (document.hidden) {
         resume = !video.paused;
         video.pause();
@@ -457,15 +534,16 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
     let raf = 0;
     const last: number[] = [];
     const tick = () => {
-      const c = curRef.current;
-      const video = videos.current[c];
+      const c = native.current ? watched.current : curRef.current;
+      const videoAt = (i: number) => (native.current && i === c ? native.current : videos.current[i]);
+      const video = videoAt(c);
       const progress =
         withPhoto && c === 0
           ? Math.min((performance.now() - photoStart.current) / HERO.holdMs, 1)
           : video && video.duration > 0
             ? Math.min(video.currentTime / video.duration, 1)
             : 0;
-      const cv = videos.current[c];
+      const cv = videoAt(c);
       if (cv && c >= off && !cv.paused) {
         const va = viewAcc.current;
         if (va.c !== c) {
@@ -501,7 +579,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
       const bubbleText = commentText.current;
       if (bubble && bubbleText) {
         const comment = COMMENTS[clipAt(c)?.id ?? ""];
-        const v = videos.current[c];
+        const v = videoAt(c);
         const show =
           !!comment &&
           !!v &&
@@ -661,6 +739,8 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
   };
 
   const onEnded = (i: number) => {
+    const video = native.current;
+    if (video && videos.current[i] === video) return nextInPlayer(video);
     if (i !== curRef.current) return;
     if (i + 1 < count) goTo(i + 1);
   };
@@ -683,6 +763,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
     down.current = null;
     if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
     if (curRef.current >= clipEnd) return;
+    if (!canPlayInline()) return playNative(Math.max(curRef.current, off));
     toggleSound();
   };
 
@@ -806,13 +887,14 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                     aria-hidden
                     onEnded={() => onEnded(i)}
                     onPlaying={(e) => {
-                      revealVideo(e.currentTarget, i);
+                      // The native player shows its own picture; the slide keeps its poster.
+                      if (canPlayInline()) revealVideo(e.currentTarget, i);
                       if (i === curRef.current) offerHint();
-                      if (i === curRef.current && soundRef.current)
+                      if (native.current === e.currentTarget || (i === curRef.current && soundRef.current))
                         setLoud(true);
                     }}
-                    onPause={() => {
-                      if (i === curRef.current) setLoud(false);
+                    onPause={(e) => {
+                      if (i === curRef.current || native.current === e.currentTarget) setLoud(false);
                     }}
                   />
                   {clip.thumbnail && (
@@ -835,6 +917,16 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                       aria-hidden
                       className={`pointer-events-none ${clipFit(clip)} transition-opacity duration-500 ease-out motion-reduce:transition-none`}
                     />
+                  )}
+                  {tapOnly && i === cur && (
+                    // The click reaches the feed, which opens the native player.
+                    <button
+                      type="button"
+                      aria-label={`Play ${clip.title ?? "clip"}`}
+                      className="absolute left-1/2 top-1/2 grid h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center [filter:drop-shadow(0_1px_2px_rgba(0,0,0,0.45))]"
+                    >
+                      <PlayGlyph width={32} height={36} />
+                    </button>
                   )}
                 </>
               ) : (
@@ -944,7 +1036,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
           </button>
         )}
 
-        <button
+        {!tapOnly && <button
           type="button"
           onClick={toggleSound}
           aria-label={soundOn ? "Turn sound off" : "Turn sound on"}
@@ -971,7 +1063,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
               <SpeakerSlashIcon size={24} weight="fill" />
             )}
           </span>
-        </button>
+        </button>}
 
         <div
           className={`absolute inset-x-0 top-0 z-20 flex flex-col items-center pointer-events-none px-6 ${

@@ -8,6 +8,7 @@ import { feedClipFor, type ClipFeedHandle, type FeedClip } from "./ClipFeed";
 import ClipFeedDialog from "./ClipFeedDialog";
 import type { FeedEndSpec } from "./feedEnds";
 import { useBleed } from "../lib/useBleed";
+import { canPlayInline } from "../lib/inlineVideo";
 
 export interface EnergyVideosHandle {
   silence: () => void;
@@ -166,7 +167,7 @@ const EnergyVideos = forwardRef<EnergyVideosHandle, {
 
   const playSilently = (id: string) => {
     const el = players.current.get(id);
-    if (!el) return;
+    if (!el || !canPlayInline()) return;
     el.muted = true;
     playIgnoringAbort(el);
   };

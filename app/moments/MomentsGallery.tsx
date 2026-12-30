@@ -7,6 +7,7 @@ import type { GalleryItem } from "../api/shared/moments";
 import { formatShortDate } from "../lib/dates";
 import { useSunLights } from "../hooks/useSunLights";
 import { useScrollLock } from "../hooks/useScrollLock";
+import { canPlayInline } from "../lib/inlineVideo";
 import RoadCar, { ROAD_BAND_GRADIENT, ROAD_FILL, roadDashImage, treadTransform } from "../components/RoadCar";
 
 // Full-res URLs are signed on demand and remembered for the session; the
@@ -511,7 +512,7 @@ function Tile({
 
   function playHover() {
     const el = videoRef.current;
-    if (!el) return;
+    if (!el || !canPlayInline()) return; // a touch also fires mouseenter
     if (el.src) {
       el.play().catch(() => {});
       return;
@@ -716,7 +717,7 @@ export function Lightbox({
             key={item.key}
             src={full}
             controls
-            autoPlay
+            autoPlay={canPlayInline()}
             playsInline
             onClick={(e) => e.stopPropagation()}
             className={`max-h-[90vh] max-w-[92vw] shadow-2xl ${square ? "" : "rounded-lg"}`}

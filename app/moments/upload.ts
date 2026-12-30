@@ -16,6 +16,7 @@
 
 import exifr from "exifr";
 import { NetworkError, networkFetch } from "../lib/network-error";
+import { canPlayInline } from "../lib/inlineVideo";
 
 export type UploadMeta = {
   passcode?: string;
@@ -254,7 +255,8 @@ async function videoPoster(file: File): Promise<PreviewResult | null> {
         };
         video.onloadeddata = () => setTimeout(() => done(video.readyState >= 2), 250);
       }
-      video.play().catch(() => {
+      const playing = canPlayInline() ? video.play() : Promise.reject();
+      playing.catch(() => {
         video.onloadeddata = () => done(video.readyState >= 2);
         video.load();
       });

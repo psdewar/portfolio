@@ -6,6 +6,7 @@ import { PlayIcon, SpeakerSlashIcon, XIcon } from "@phosphor-icons/react";
 import posthog from "posthog-js";
 import { RSVP_INTRO } from "../lib/videos.config";
 import { captureUtm } from "../lib/utm";
+import { canPlayInline } from "../lib/inlineVideo";
 import { useScrollLock } from "../hooks/useScrollLock";
 import { useEscape } from "../hooks/useEscape";
 
@@ -57,7 +58,10 @@ function IntroVideoEl({
         setHintShown(true);
         el.play().catch(() => setBlocked(true));
       };
-      if (withSound) {
+      if (!withSound && !canPlayInline()) {
+        setHintShown(false);
+        setBlocked(true);
+      } else if (withSound) {
         el.muted = false;
         // AbortError = interrupted by a pause/reload (StrictMode remount), not a policy refusal.
         el.play().catch((e) => {
@@ -91,6 +95,9 @@ function IntroVideoEl({
         onPlay={() => {
           setBlocked(false);
           fireOnce(0, "rsvp_intro_play", {});
+        }}
+        onPause={() => {
+          if (!canPlayInline()) setBlocked(true); // Done in the native player: offer play again
         }}
         onTimeUpdate={() => {
           const el = videoRef.current;
