@@ -6,7 +6,7 @@ import { originalOnError, posterSrc, retryBroken } from "../lib/posterSrc";
 import ClipVideo from "./ClipVideo";
 import ClipFeedDialog from "./ClipFeedDialog";
 import type { FeedEndSpec } from "./feedEnds";
-import { feedClipsFrom, type FeedClip } from "./ClipFeed";
+import { feedAt, type FeedClip } from "./ClipFeed";
 import { PlayGlyph } from "./MediaGlyphs";
 
 export interface RowClip {
@@ -23,10 +23,10 @@ export interface RowClip {
 // `fill`: full-width 16:9 at every breakpoint (no /book row-height math), captions in the host page's ink vars.
 // `strip`: vertical tile sized from its VerticalStrip (about 2.5 tiles across), not from --row-h.
 export function Tile({ clip, fill = false, bleed = false, strip = false, expand = false, end, className = "" }: { clip: RowClip; fill?: boolean; bleed?: boolean; strip?: boolean; expand?: boolean; end?: FeedEndSpec; className?: string }) {
-  const [open, setOpen] = useState<{ trigger: HTMLElement; clips: FeedClip[] } | null>(null);
+  const [open, setOpen] = useState<{ trigger: HTMLElement; clips: FeedClip[]; startIndex: number } | null>(null);
   const openFeed = (trigger: HTMLElement) => {
-    const clips = feedClipsFrom(clip.id);
-    if (clips.length) setOpen({ trigger, clips });
+    const feed = feedAt(clip.id);
+    if (feed) setOpen({ trigger, ...feed });
   };
   const poster = posterSrc(clip.poster, clip.landscape ? 1080 : 640);
   return (
@@ -48,7 +48,7 @@ export function Tile({ clip, fill = false, bleed = false, strip = false, expand 
       )}
     </div>
     {clip.caption && <figcaption className={`w-0 min-w-full text-sm lg:leading-5 [@media(min-width:1024px)_and_(max-width:1279px)]:text-[12px] ${clip.landscape && !fill ? "px-5 sm:px-0" : ""} ${clip.landscape && fill && bleed ? "px-4 sm:px-0" : ""} ${fill ? "text-[var(--ink-dim)]" : "text-neutral-500 dark:text-neutral-400"}`}>{clip.captionTitle && <span className={`block font-medium ${fill ? "text-[var(--paper)]" : "text-gray-900 dark:text-white"}`}>{clip.captionTitle}</span>}{clip.caption}</figcaption>}
-    {open && <ClipFeedDialog clips={open.clips} startIndex={0} startTime={0} trigger={open.trigger} end={end} onClose={() => setOpen(null)} />}
+    {open && <ClipFeedDialog clips={open.clips} startIndex={open.startIndex} startTime={0} trigger={open.trigger} end={end} onClose={() => setOpen(null)} />}
     </figure>
   );
 }

@@ -214,7 +214,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
   const isOgMode = useOgMode();
   const isAdminPage = pathname?.startsWith("/admin") || isVersePath(pathname ?? "");
   // Vercel re-renders the cached homepage with the pathname "/index".
-  const isHomePage = pathname === "/" || pathname === "/index" || pathname === "/2026";
+  const isFeedPage = pathname === "/" || pathname === "/index" || pathname === "/2026" || pathname === "/watch";
 
   if (isOgMode || isAdminPage) {
     return (
@@ -224,7 +224,7 @@ function ClientLayoutInner({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (isHomePage) {
+  if (isFeedPage) {
     return (
       <>
         <div className="h-[100dvh] overflow-hidden">

@@ -1,5 +1,8 @@
 import type { RowClip } from "../components/VideoRow";
 
+// The plain blue behind a whole-frame clip, and behind the feed's choice and final slides.
+export const BLUE_FILL = "linear-gradient(#16305c, #070d1c)";
+
 export interface VideoMetadata {
   src: string;
   instagramUrl?: string;
@@ -9,6 +12,8 @@ export interface VideoMetadata {
   title?: string;
   byline?: string;
   description?: string;
+  // CSS background behind a whole-frame clip, in place of the blurred poster.
+  backdropFill?: string;
 }
 
 export const VIDEO_REGISTRY = {
@@ -37,6 +42,12 @@ export const VIDEO_REGISTRY = {
     description: "The Camp Oneness Choir performing True Happiness in Virginia",
   },
 
+  "studio-true-happiness": {
+    src: "https://assets.peytspencer.com/videos/studio-true-happiness-vertical-20261229-v3.mp4",
+    thumbnail: "https://assets.peytspencer.com/videos/studio-true-happiness-vertical-20261229-v2-poster.jpg",
+    backdropFill: BLUE_FILL, // shown whole: burned-in captions must not be cropped
+    title: "True Happiness",
+  },
   "concert-where-i-wanna-be": {
     src: "https://assets.peytspencer.com/videos/concert-where-i-wanna-be.mp4",
     thumbnail: "https://assets.peytspencer.com/videos/concert-where-i-wanna-be-poster.jpg",
@@ -82,9 +93,10 @@ export const LEG_INTRO_VIDEOS: Record<string, VideoId> = {
 
 export const ENERGY_VIDEO_IDS: VideoId[] = [
   "concert-where-i-wanna-be",
+  "concert-so-gone-mexico",
+  "studio-true-happiness",
   "concert-fulton-md",
   "concert-wife-calls",
-  "concert-so-gone-mexico",
   "concert-ftgu-intro",
 ];
 
@@ -96,6 +108,8 @@ export const VIDEO_CAPTIONS: Record<string, string> = {
   "concert-wife-calls": "Woodinville, WA · Backyard",
   "concert-so-gone-mexico": "Tulum, Mexico · Wedding",
   "concert-ftgu-intro": "Lyle, WA · Youth retreat",
+  "studio-true-happiness": "Stratford, Canada · Hip Hop Sessions",
+  "studio-true-happiness-title": "True Happiness",
   "camp-oneness-true-happiness": "feat. Camp Oneness Choir",
   "camp-oneness-true-happiness-title": "True Happiness",
 };

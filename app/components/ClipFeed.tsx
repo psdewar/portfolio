@@ -21,9 +21,10 @@ import posthog from "posthog-js";
 import { viewportClass } from "../lib/player-analytics";
 import { originalOnError, posterSrc, retryBroken } from "../lib/posterSrc";
 import Link from "next/link";
-import { ACCENT_BG, CONTROL_RADIUS } from "../book/book-tokens";
+import BlurredBackdrop from "./BlurredBackdrop";
+import { ACCENT_BG, BOOK_CTA, CONTROL_RADIUS } from "../book/book-tokens";
 import { HERO_TYPE } from "./SupportPill";
-import { ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
+import { BLUE_FILL, ENERGY_VIDEO_IDS, getVideoMetadata } from "../lib/videos.config";
 
 export type FeedClip = {
   id: string;
@@ -32,6 +33,7 @@ export type FeedClip = {
   title?: string;
   contain?: boolean;
   backdrop?: string;
+  backdropFill?: string;
 };
 
 export function feedClipFor(id: string): FeedClip | null {
@@ -42,17 +44,27 @@ export function feedClipFor(id: string): FeedClip | null {
     src: m.src,
     thumbnail: m.thumbnail,
     title: m.title,
-    contain: !!m.srcLandscape && m.src === m.srcLandscape,
+    contain: !!m.backdropFill || (!!m.srcLandscape && m.src === m.srcLandscape),
     backdrop: m.thumbnailLandscape ?? m.thumbnail,
+    backdropFill: m.backdropFill,
   };
 }
 
 export const ENERGY_FEED_CLIPS = ENERGY_VIDEO_IDS.map((id) => feedClipFor(id)!);
 
-export function feedClipsFrom(id: string): FeedClip[] {
-  const first = feedClipFor(id);
-  return first ? [first, ...ENERGY_FEED_CLIPS.filter((c) => c.id !== id)] : [];
+// The feed keeps its order and opens at the tapped clip. A clip from outside the feed goes first.
+export function feedAt(id: string): { clips: FeedClip[]; startIndex: number } | null {
+  const startIndex = ENERGY_FEED_CLIPS.findIndex((c) => c.id === id);
+  if (startIndex >= 0) return { clips: ENERGY_FEED_CLIPS, startIndex };
+  const clip = feedClipFor(id);
+  return clip && { clips: [clip, ...ENERGY_FEED_CLIPS], startIndex: 0 };
 }
+
+// A 9:16 clip with a plain fill always spans the full width: no side gaps on short screens, no side crop on tall ones.
+const clipFit = (clip: FeedClip) =>
+  clip.backdropFill
+    ? "absolute inset-x-0 top-1/2 aspect-[9/16] w-full -translate-y-1/2 object-cover"
+    : `absolute inset-0 h-full w-full ${clip.contain ? "object-contain" : "object-cover"}`;
 
 const HERO = {
   photo: "/images/home/new-era-1.jpg",
@@ -62,33 +74,45 @@ const HERO = {
 
 const GLIDE_MS = 450;
 
-type ClipComment = { avatar: string; text: string; at: number; offsetVh: number };
+const SOUND_HINT_MS = 4000;
+const SOUND_HEARD_KEY = "clip-sound-heard";
+
+// `top` is where the bubble's top edge sits, in percent of the video's height, clear of the burned-in captions.
+type ClipComment = { avatar: string; text: string; at: number; top: number };
 
 const COMMENTS: Record<string, ClipComment> = {
   "concert-where-i-wanna-be": {
     avatar: "mkgeezy",
     text: "What a vibe!! Energy on\u00A0\u{1F525}",
     at: 16,
-    offsetVh: 18,
+    top: 30,
   },
   "concert-fulton-md": {
     avatar: "jaspy",
     text: "Seeing you in your element gives me true happiness",
     at: 70,
-    offsetVh: 0,
+    top: 12,
   },
   "concert-so-gone-mexico": {
     avatar: "gigikmd",
     text: "Another excellent performance\u2026 the momentum is building",
     at: 13,
-    offsetVh: 15.5,
+    top: 64,
   },
 };
 
 const COMMENT_HOLD_S = 5;
 
+// The feed of / and /watch: these many clips, a choice slide, the rest, then a final slide laid out like it.
+const CHOICE_AFTER = 3;
+const CHOICE_HOLD_MS = 4000;
+const BOOK_HREF = "/book";
+
 const END_CTA = `inline-flex min-h-11 items-center justify-center whitespace-nowrap ${CONTROL_RADIUS} ${ACCENT_BG} px-5`;
 const END_FONT = { fontFamily: "var(--font-parkinsans), system-ui, sans-serif" };
+const BOOK_CLASS = `inline-flex min-h-11 items-center justify-center whitespace-nowrap ${CONTROL_RADIUS} bg-blue-600 px-5 text-lg font-semibold text-white hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`;
+const SUPPORT_CLASS = `inline-flex h-11 items-stretch overflow-hidden whitespace-nowrap ${CONTROL_RADIUS} bg-white/15 text-lg font-semibold text-white hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`;
+const QUIET_CLASS = "inline-flex min-h-11 min-w-11 items-center justify-center px-4 text-lg font-semibold text-white/80 [-webkit-tap-highlight-color:transparent] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 
 const QUOTE_SHADOW = "0 1px 2px rgba(0,0,0,.6), 0 0 18px rgba(0,0,0,.45)";
@@ -116,6 +140,7 @@ export type ClipFeedProps = {
   initialSound?: boolean;
   clips?: FeedClip[];
   end?: FeedEnd;
+  choices?: boolean;
 };
 
 const useIsoLayoutEffect =
@@ -133,22 +158,37 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
     initialSound = false,
     clips: CLIPS = ENERGY_FEED_CLIPS,
     end,
+    choices = false,
   },
   ref,
 ) {
-  const items: (FeedClip | null)[] = withPhoto ? [null, ...CLIPS] : CLIPS;
   const off = withPhoto ? 1 : 0;
-  const clipEnd = CLIPS.length + off;
-  const count = clipEnd + (end ? 1 : 0);
+  const items: (FeedClip | "photo" | "choice")[] = withPhoto ? ["photo", ...CLIPS] : [...CLIPS];
+  const choiceAt = choices && CLIPS.length > CHOICE_AFTER ? off + CHOICE_AFTER : -1;
+  if (choiceAt >= 0) items.splice(choiceAt, 0, "choice");
+  // The clip on a slide; null on the photo, the choice slide and the end card.
+  const clipAt = (i: number) => {
+    const item = items[i];
+    return typeof item === "object" ? item : null;
+  };
+  // Slide index as analytics counts it: the choice slide is not a clip.
+  const statIndex = (i: number) => (choiceAt >= 0 && i > choiceAt ? i - 1 : i);
+  const clipEnd = items.length;
+  const hasEnd = !!end || choices;
+  const count = clipEnd + (hasEnd ? 1 : 0);
   const endBackdrop = CLIPS[CLIPS.length - 1]?.backdrop ?? CLIPS[CLIPS.length - 1]?.thumbnail;
   const firstSlide =
     Math.min(Math.max(startIndex ?? 0, 0), CLIPS.length - 1) +
     (startIndex == null ? 0 : off);
   const [soundOn, setSoundOn] = useState(initialSound);
+  // "Tap for sound" beside the speaker: once per feed, never in a dialog or after sound has been on.
+  const [hint, setHint] = useState(false);
+  const hinted = useRef(false);
   const [cur, setCur] = useState(firstSlide);
   const [onCard, setOnCard] = useState(false);
   const [atTop, setAtTop] = useState(firstSlide === 0);
-  const pillOn = !withPhoto || cur <= 1 || onCard;
+  // On the photo only.
+  const pillOn = withPhoto && cur === 0;
   const viewed = useRef(new Set<string>());
   const viewAcc = useRef({ c: -1, t: 0, acc: 0 });
   const maxIdx = useRef(firstSlide);
@@ -177,6 +217,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
   const down = useRef<{ x: number; y: number } | null>(null);
   const photoStart = useRef(0);
   const glide = useRef(0);
+  const countdown = useRef<HTMLSpanElement>(null);
   const commentEl = useRef<HTMLDivElement>(null);
   const commentText = useRef<HTMLSpanElement>(null);
   const commentAvatar = useRef<HTMLImageElement>(null);
@@ -202,6 +243,24 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
 
   useImperativeHandle(ref, () => ({ silence }));
 
+  const offerHint = () => {
+    if (hinted.current || onClose || initialSound || soundRef.current) return;
+    hinted.current = true;
+    if (!sessionStorage.getItem(SOUND_HEARD_KEY)) setHint(true);
+  };
+
+  useEffect(() => {
+    if (!hint) return;
+    const t = window.setTimeout(() => setHint(false), SOUND_HINT_MS);
+    return () => window.clearTimeout(t);
+  }, [hint]);
+
+  useEffect(() => {
+    if (!soundOn) return;
+    sessionStorage.setItem(SOUND_HEARD_KEY, "1");
+    setHint(false);
+  }, [soundOn]);
+
   const playCurrent = (v: HTMLVideoElement) => {
     v.muted = !soundRef.current;
     v.play().catch(() => {
@@ -213,10 +272,11 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
 
   const loadClip = (i: number, preload: "auto" | "metadata") => {
     const video = videos.current[i];
-    if (!video || i >= clipEnd) return;
+    const clip = clipAt(i);
+    if (!video || !clip) return;
     if (!video.src) {
       video.preload = preload;
-      video.src = CLIPS[i - off].src;
+      video.src = clip.src;
     } else if (preload === "auto") {
       video.preload = "auto";
     }
@@ -247,7 +307,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
       openedTracked.current = true;
       track("clip_feed_opened", {
         source: feedSource(window.location.pathname),
-        clip_id: items[firstSlide]?.id ?? "photo",
+        clip_id: clipAt(firstSlide)?.id ?? "photo",
         index: firstSlide,
       });
     }
@@ -283,7 +343,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
             const i = Number((e.target as HTMLElement).dataset.slide);
             curRef.current = i;
             setCur(i);
-            setOnCard(i >= clipEnd);
+            setOnCard(i >= clipEnd || i === choiceAt);
           }
         }
       },
@@ -295,7 +355,8 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
 
   useEffect(() => {
     maxIdx.current = Math.max(maxIdx.current, Math.min(cur, clipEnd - 1));
-    if (end && cur >= clipEnd) track("clip_end_card_shown", { clips_seen: viewed.current.size });
+    if (hasEnd && cur >= clipEnd) track("clip_end_card_shown", { clips_seen: viewed.current.size });
+    if (cur === choiceAt) track("clip_choice_shown", { clips_seen: viewed.current.size });
   }, [cur]);
 
   useEffect(() => {
@@ -314,13 +375,14 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
         window.clearTimeout(advance);
       };
     }
-    if (cur >= clipEnd) {
+    if (!clipAt(cur)) {
       videos.current.forEach((v) => v?.pause());
       setLoud(false);
+      if (cur === choiceAt) loadClip(cur + 1, "auto");
       return;
     }
     loadClip(cur, "auto");
-    if (cur + 1 < clipEnd) loadClip(cur + 1, "metadata");
+    loadClip(cur + 1 === choiceAt ? cur + 2 : cur + 1, "metadata");
     videos.current.forEach((v, i) => {
       if (!v) return;
       if (i === cur) {
@@ -341,6 +403,36 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
     return () => {
       video.removeEventListener("error", onError);
       window.clearTimeout(skip);
+    };
+  }, [cur]);
+
+  // The choice slide moves on by itself; the line under "Continue watching" shows it, and any interaction cancels.
+  useEffect(() => {
+    const fill = countdown.current;
+    const slide = slides.current[choiceAt];
+    if (cur !== choiceAt || !fill || !slide || reducedMotion()) return;
+    const run = fill.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: CHOICE_HOLD_MS });
+    run.onfinish = () => goTo(choiceAt + 1);
+    const stop = () => run.cancel();
+    // Only a pointer that moves counts: a resting mouse gets events when a slide scrolls under it.
+    let at = "";
+    const onMove = (e: PointerEvent) => {
+      const next = `${e.clientX},${e.clientY}`;
+      if (at && at !== next) stop();
+      at = next;
+    };
+    slide.addEventListener("pointerdown", stop);
+    slide.addEventListener("pointermove", onMove);
+    slide.addEventListener("focusin", stop);
+    window.addEventListener("keydown", stop);
+    document.addEventListener("visibilitychange", stop);
+    return () => {
+      stop();
+      slide.removeEventListener("pointerdown", stop);
+      slide.removeEventListener("pointermove", onMove);
+      slide.removeEventListener("focusin", stop);
+      window.removeEventListener("keydown", stop);
+      document.removeEventListener("visibilitychange", stop);
     };
   }, [cur]);
 
@@ -385,10 +477,10 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
           if (d > 0 && d < 0.5) va.acc += d;
           va.t = cv.currentTime;
         }
-        const id = CLIPS[c - off]?.id;
+        const id = clipAt(c)?.id;
         if (id && va.acc >= 2 && !viewed.current.has(id)) {
           viewed.current.add(id);
-          track("clip_viewed", { clip_id: id, index: c });
+          track("clip_viewed", { clip_id: id, index: statIndex(c) });
         }
       }
       bars.current.forEach((bar, i) => {
@@ -408,7 +500,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
       const bubble = commentEl.current;
       const bubbleText = commentText.current;
       if (bubble && bubbleText) {
-        const comment = COMMENTS[CLIPS[c - off]?.id ?? ""];
+        const comment = COMMENTS[clipAt(c)?.id ?? ""];
         const v = videos.current[c];
         const show =
           !!comment &&
@@ -428,7 +520,9 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
               avatar.style.display = "none";
               avatar.src = avatarSrc;
             }
-            bubble.style.marginTop = `calc(12px + ${comment.offsetVh}vh)`;
+            // Videos are 9:16 and centred in the frame, so a cover crop moves and scales the point with them.
+            // The limits keep it on screen, below the Close button.
+            bubble.style.top = `min(100% - 120px, max(env(safe-area-inset-top, 0px) + 76px, 50% + ${(comment.top - 50) / 100} * max(100%, 100cqw * 16 / 9)))`;
           }
           bubble.style.transition = show
             ? still
@@ -611,6 +705,66 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
     if (i !== curRef.current) goTo(i);
   };
 
+  // Mid-feed (`index` < clipEnd) and as the last slide: two buttons in the same place; the last swaps "Continue watching" for support.
+  const choiceSlide = (index: number) => {
+    const last = index === clipEnd;
+    const tapped = (action: string, label: string, target: string) =>
+      track(last ? "clip_end_card_tapped" : "clip_choice_tapped", { action, label, target });
+    return (
+      <div
+        key={last ? "end" : "choice"}
+        data-slide={index}
+        ref={(el) => {
+          slides.current[index] = el;
+        }}
+        onClick={(e) => e.stopPropagation()}
+        inert={cur !== index}
+        className="relative h-full w-full snap-start snap-always overflow-hidden bg-black cursor-default"
+      >
+        <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: BLUE_FILL }} />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6">
+          <Link href={BOOK_HREF} className={`w-72 ${BOOK_CLASS}`} style={END_FONT} onClick={() => tapped("cta", BOOK_CTA, BOOK_HREF)}>
+            {BOOK_CTA}
+          </Link>
+          {last ? (
+            <Link
+              href="/support"
+              onClick={() => tapped("support", "Support my tour", "/support")}
+              className={`w-72 ${SUPPORT_CLASS}`}
+              style={END_FONT}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/flag-ca.svg" alt="" className="h-full w-9 object-cover" />
+              <span className="flex flex-1 items-center justify-center">Support my tour</span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/flag-us.svg" alt="" className="h-full w-9 object-cover object-left" />
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                tapped("continue", "Continue watching", "feed");
+                feedRef.current?.focus({ preventScroll: true });
+                goTo(index + 1);
+              }}
+              className={`w-72 ${QUIET_CLASS}`}
+              style={END_FONT}
+            >
+              <span className="relative">
+                Continue watching
+                <span
+                  ref={countdown}
+                  aria-hidden
+                  className="absolute inset-x-0 -bottom-1 h-0.5 origin-left scale-x-0 bg-white/70"
+                />
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <section ref={sectionRef} className="home-grid relative h-full w-full overflow-hidden">
       <div className="absolute inset-0 overflow-hidden md:overflow-visible md:inset-auto md:left-1/2 md:top-0 md:h-full md:aspect-[9/16] md:-translate-x-1/2 [container-type:inline-size] [--edge:max(0.5rem,env(safe-area-inset-bottom))]">
@@ -626,7 +780,10 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
           onScroll={(e) => setAtTop(e.currentTarget.scrollTop < 8)}
           className="absolute inset-0 overflow-y-auto snap-y snap-mandatory overscroll-contain cursor-pointer outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [-webkit-tap-highlight-color:transparent]"
         >
-          {items.map((clip, i) => (
+          {items.map((item, i) => {
+            const clip = clipAt(i);
+            if (item === "choice") return choiceSlide(i);
+            return (
             <div
               key={clip?.id ?? "photo"}
               ref={(el) => {
@@ -637,23 +794,12 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
             >
               {clip ? (
                 <>
-                  {clip.contain && clip.backdrop && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      ref={retryBroken}
-                      onError={originalOnError(clip.backdrop)}
-                      src={posterSrc(clip.backdrop, 1080)}
-                      loading={Math.abs(i - cur) <= 1 ? "eager" : "lazy"}
-                      alt=""
-                      aria-hidden
-                      className="pointer-events-none absolute inset-0 h-full w-full scale-[1.15] object-cover [filter:blur(28px)_brightness(0.55)]"
-                    />
-                  )}
+                  {clip.contain && clip.backdrop && <BlurredBackdrop src={clip.backdrop} fill={clip.backdropFill} eager={Math.abs(i - cur) <= 1} />}
                   <video
                     ref={(el) => {
                       videos.current[i] = el;
                     }}
-                    className={`absolute inset-0 h-full w-full ${clip.contain ? "object-contain" : "object-cover"}`}
+                    className={clipFit(clip)}
                     preload="none"
                     muted
                     playsInline
@@ -661,6 +807,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                     onEnded={() => onEnded(i)}
                     onPlaying={(e) => {
                       revealVideo(e.currentTarget, i);
+                      if (i === curRef.current) offerHint();
                       if (i === curRef.current && soundRef.current)
                         setLoud(true);
                     }}
@@ -686,7 +833,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                       loading={Math.abs(i - cur) <= 1 ? "eager" : "lazy"}
                       alt=""
                       aria-hidden
-                      className={`pointer-events-none absolute inset-0 h-full w-full ${clip.contain ? "object-contain" : "object-cover"} transition-opacity duration-500 ease-out motion-reduce:transition-none`}
+                      className={`pointer-events-none ${clipFit(clip)} transition-opacity duration-500 ease-out motion-reduce:transition-none`}
                     />
                   )}
                 </>
@@ -704,8 +851,9 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                 />
               )}
             </div>
-          ))}
-          {end && (
+            );
+          })}
+          {hasEnd && (choices ? choiceSlide(clipEnd) : end && (
             <div
               data-slide={clipEnd}
               ref={(el) => {
@@ -714,18 +862,7 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
               onClick={(e) => e.stopPropagation()}
               className="relative h-full w-full snap-start snap-always overflow-hidden bg-black"
             >
-              {endBackdrop && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  ref={retryBroken}
-                  onError={originalOnError(endBackdrop)}
-                  src={posterSrc(endBackdrop, 1080)}
-                  loading="lazy"
-                  alt=""
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-[1.15] object-cover [filter:blur(28px)_brightness(0.55)]"
-                />
-              )}
+              {endBackdrop && <BlurredBackdrop src={endBackdrop} fill={CLIPS[CLIPS.length - 1]?.backdropFill} />}
               <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
                 {end.href ? (
                   <Link href={end.href} className={END_CTA} style={END_FONT} onClick={() => tapEnd(end)}>
@@ -742,14 +879,14 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                     track("clip_end_card_tapped", { action: "watch_again", label: "Watch again", target: "feed" });
                     goTo(0, false);
                   }}
-                  className="mt-3 inline-flex min-h-11 min-w-11 items-center justify-center px-4 text-lg font-semibold text-white/80 [-webkit-tap-highlight-color:transparent] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className={`mt-3 ${QUIET_CLASS}`}
                   style={END_FONT}
                 >
                   Watch again
                 </button>
               </div>
             </div>
-          )}
+          ))}
         </div>
 
         <div
@@ -757,9 +894,9 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
           className="pointer-events-none absolute right-0 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center"
           style={{ opacity: onCard ? 0 : 1 }}
         >
-          {items.map((clip, i) => (
+          {items.map((item, i) => item === "choice" ? null : (
             <span
-              key={clip?.id ?? "photo"}
+              key={clipAt(i)?.id ?? "photo"}
               className="flex h-9 w-8 items-center justify-center"
             >
               <span
@@ -814,13 +951,26 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
           aria-pressed={soundOn}
           tabIndex={onCard ? -1 : 0}
           style={{ opacity: onCard ? 0 : 1, pointerEvents: onCard ? "none" : undefined }}
-          className="absolute right-3 bottom-[var(--edge)] z-20 grid h-11 w-11 place-items-center rounded-full text-white [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className={`absolute right-3 bottom-[var(--edge)] z-20 flex h-11 items-center justify-end rounded-full text-white transition-colors duration-300 motion-reduce:transition-none [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+            hint ? "bg-neutral-900/80 backdrop-blur-sm" : "bg-transparent"
+          }`}
         >
-          {soundOn ? (
-            <SpeakerHighIcon size={24} weight="fill" />
-          ) : (
-            <SpeakerSlashIcon size={24} weight="fill" />
-          )}
+          <span
+            aria-hidden
+            className={`overflow-hidden whitespace-nowrap text-base font-semibold transition-[max-width,opacity] duration-300 motion-reduce:transition-none ${
+              hint ? "max-w-[10rem] opacity-100" : "max-w-0 opacity-0"
+            }`}
+            style={END_FONT}
+          >
+            <span className="block pl-4 pr-0.5">Tap for sound</span>
+          </span>
+          <span className="grid h-11 w-11 place-items-center">
+            {soundOn ? (
+              <SpeakerHighIcon size={24} weight="fill" />
+            ) : (
+              <SpeakerSlashIcon size={24} weight="fill" />
+            )}
+          </span>
         </button>
 
         <div
@@ -846,72 +996,70 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
           >
             {top}
           </div>
-          <div className="flex w-[calc(100%+3rem)] justify-center">
-            <div
-              ref={commentEl}
-              aria-hidden
-              className="relative text-white"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                width: "fit-content",
-                maxWidth: "min(calc(100vw - 52px), 320px)",
-                marginTop: 12,
-                opacity: 0,
-                transform: "translateY(8px)",
-                textAlign: "left",
-                fontFamily: "var(--font-parkinsans), system-ui, sans-serif",
-                fontSize: 15,
-                fontWeight: 400,
-                lineHeight: 1.35,
-                textShadow: QUOTE_SHADOW,
+        </div>
+
+        <div
+          ref={commentEl}
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 z-20 mx-auto text-white"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            width: "fit-content",
+            maxWidth: "min(calc(100vw - 52px), 320px)",
+            opacity: 0,
+            transform: "translateY(8px)",
+            textAlign: "left",
+            fontFamily: "var(--font-parkinsans), system-ui, sans-serif",
+            fontSize: 15,
+            fontWeight: 400,
+            lineHeight: 1.35,
+            textShadow: QUOTE_SHADOW,
+          }}
+        >
+          <span
+            style={{
+              display: "flex",
+              flex: "none",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 32,
+              height: 32,
+              boxSizing: "border-box",
+              borderRadius: "50%",
+              border: "1px solid rgba(255,255,255,.2)",
+              background: "linear-gradient(135deg, #c3cad3, #5f6a78)",
+              color: "rgba(255,255,255,.6)",
+              marginRight: 10,
+              position: "relative",
+              overflow: "hidden",
+            }}
+          >
+            <UserIcon size={20} weight="fill" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              ref={commentAvatar}
+              alt=""
+              onLoad={(e) => {
+                e.currentTarget.style.display = "block";
               }}
-            >
-              <span
-                style={{
-                  display: "flex",
-                  flex: "none",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: 32,
-                  height: 32,
-                  boxSizing: "border-box",
-                  borderRadius: "50%",
-                  border: "1px solid rgba(255,255,255,.2)",
-                  background: "linear-gradient(135deg, #c3cad3, #5f6a78)",
-                  color: "rgba(255,255,255,.6)",
-                  marginRight: 10,
-                  position: "relative",
-                  overflow: "hidden",
-                }}
-              >
-                <UserIcon size={20} weight="fill" />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  ref={commentAvatar}
-                  alt=""
-                  onLoad={(e) => {
-                    e.currentTarget.style.display = "block";
-                  }}
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
-                  }}
-                  style={{
-                    display: "none",
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    borderRadius: "50%",
-                    objectFit: "cover",
-                  }}
-                />
-              </span>
-              <span style={{ flex: "0 1 auto", minWidth: 0, fontWeight: 400 }}>
-                <span ref={commentText} />
-              </span>
-            </div>
-          </div>
+              onError={(e) => {
+                e.currentTarget.style.display = "none";
+              }}
+              style={{
+                display: "none",
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                borderRadius: "50%",
+                objectFit: "cover",
+              }}
+            />
+          </span>
+          <span style={{ flex: "0 1 auto", minWidth: 0, fontWeight: 400 }}>
+            <span ref={commentText} />
+          </span>
         </div>
 
         {withPhoto && (

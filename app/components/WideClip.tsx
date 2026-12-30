@@ -4,15 +4,15 @@ import { useState } from "react";
 import ClipVideo from "./ClipVideo";
 import ClipFeedDialog from "./ClipFeedDialog";
 import type { FeedEndSpec } from "./feedEnds";
-import { feedClipsFrom, type FeedClip } from "./ClipFeed";
+import { feedAt, type FeedClip } from "./ClipFeed";
 import { PlayGlyph } from "./MediaGlyphs";
 import { originalOnError, posterSrc, retryBroken } from "../lib/posterSrc";
 
 export default function WideClip({ id, src, poster, title, expand = false, end }: { id?: string; src: string; poster: string; title?: string; expand?: boolean; end?: FeedEndSpec }) {
-  const [open, setOpen] = useState<{ trigger: HTMLElement; clips: FeedClip[] } | null>(null);
+  const [open, setOpen] = useState<{ trigger: HTMLElement; clips: FeedClip[]; startIndex: number } | null>(null);
   const openFeed = (trigger: HTMLElement) => {
-    const clips = id ? feedClipsFrom(id) : [];
-    if (clips.length) setOpen({ trigger, clips });
+    const feed = id ? feedAt(id) : null;
+    if (feed) setOpen({ trigger, ...feed });
   };
   const cover = posterSrc(poster, 1920);
   return (
@@ -28,7 +28,7 @@ export default function WideClip({ id, src, poster, title, expand = false, end }
       ) : (
         <ClipVideo src={src} poster={poster} title={title} />
       )}
-      {open && <ClipFeedDialog clips={open.clips} startIndex={0} startTime={0} trigger={open.trigger} end={end} onClose={() => setOpen(null)} />}
+      {open && <ClipFeedDialog clips={open.clips} startIndex={open.startIndex} startTime={0} trigger={open.trigger} end={end} onClose={() => setOpen(null)} />}
     </div>
   );
 }
