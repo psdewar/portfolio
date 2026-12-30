@@ -2,7 +2,7 @@ import { getImageProps } from "next/image";
 import type { SyntheticEvent } from "react";
 
 // One optimizer URL at `width` px (a next/image size), shared by <img> and <video poster> so a cover is fetched once.
-export function posterSrc(src: string, width: 640 | 1080 | 1920): string {
+export function posterSrc(src: string, width: 1080 | 1920): string {
   if (!src) return src;
   return getImageProps({ src, alt: "", width: width / 2, height: width / 2 }).props.src;
 }

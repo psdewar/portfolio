@@ -28,7 +28,7 @@ export function Tile({ clip, fill = false, bleed = false, strip = false, expand 
     const feed = feedAt(clip.id);
     if (feed) setOpen({ trigger, ...feed });
   };
-  const poster = posterSrc(clip.poster, clip.landscape ? 1080 : 640);
+  const poster = posterSrc(clip.poster, 1080);
   return (
     <figure className={`${className} m-0 flex shrink-0 snap-start flex-col gap-2 ${clip.landscape && !fill ? "-mx-5 sm:mx-0" : ""} ${clip.landscape && fill && bleed ? "-mx-4 sm:mx-0" : ""}`}>
     <div

@@ -906,12 +906,6 @@ const ClipFeed = forwardRef<ClipFeedHandle, ClipFeedProps>(function ClipFeed(
                       }}
                       onError={originalOnError(clip.thumbnail)}
                       src={posterSrc(clip.thumbnail, 1080)}
-                      // Opened from a tile: its cached 640 cover shows while 1080 loads.
-                      style={
-                        startIndex != null && i === firstSlide
-                          ? { background: `center / ${clip.contain ? "contain no-repeat" : "cover"} url(${posterSrc(clip.thumbnail, 640)})` }
-                          : undefined
-                      }
                       loading={Math.abs(i - cur) <= 1 ? "eager" : "lazy"}
                       alt=""
                       aria-hidden
