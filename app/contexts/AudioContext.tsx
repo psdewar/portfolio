@@ -14,6 +14,7 @@ import posthog from "posthog-js";
 import { getDevToolsState } from "./DevToolsContext";
 import { isSignPath } from "../lib/route-checks";
 import { capturePlayer, viewportClass, type PlayerSource, type PlayerSurface } from "../lib/player-analytics";
+import { inLiveApp } from "../lib/live-app";
 
 export interface Track {
   id: string;
@@ -66,7 +67,8 @@ export const useAudio = () => {
 let globalAudio: HTMLAudioElement | null = null;
 
 const getGlobalAudio = () => {
-  if (!globalAudio && typeof window !== "undefined") {
+  // Over the phone app's camera, nothing may touch the sound.
+  if (!globalAudio && typeof window !== "undefined" && !inLiveApp()) {
     globalAudio = new Audio();
     globalAudio.preload = "metadata";
   }

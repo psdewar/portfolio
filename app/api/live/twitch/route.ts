@@ -1,5 +1,5 @@
 import { after, NextRequest, NextResponse } from "next/server";
-import { deliverComment, logRelayError } from "../../../lib/livestream";
+import { deliverComments, logRelayError } from "../../../lib/livestream";
 import type { ChatMessage } from "../../../lib/live-chat";
 import { checkTwitchLogin, isConnectedChannel, isTwitchConfigured, isTwitchMessage } from "../../../lib/twitch";
 
@@ -11,17 +11,41 @@ const MAX_BODY = 64 * 1024;
 const RETRY_AFTER_MS = 2000;
 
 // The public stream comes first: a rehearsal gets the channel's chat only while nothing is live.
-const deliver = (message: ChatMessage) => deliverComment("twitch", message, ["live", "rehearsal"]);
+const deliver = (messages: ChatMessage[]) => deliverComments("twitch", messages, ["live", "rehearsal"], true);
 
-/** Twitch has its answer and will not send this again, so a failed delivery is tried once more here. */
+// Comments the chat server could not take, sent with the next one that gets through. Per server instance.
+const unsent: ChatMessage[] = [];
+// No more than the chat server takes in one call.
+const MAX_UNSENT = 200;
+
+/** All in one call. They leave the list only once it returns, so a failure keeps them in order. */
+async function sendUnsent() {
+  const batch = [...unsent];
+  if (batch.length === 0) return;
+  await deliver(batch);
+  // By value, not position: another resend may have taken some already, and the chat server drops a double.
+  for (const message of batch) {
+    const at = unsent.indexOf(message);
+    if (at >= 0) unsent.splice(at, 1);
+  }
+}
+
+/** Twitch has its answer and may not send this again, so a failed delivery is tried once more here. */
 async function relayMessage(broadcasterId: string, message: ChatMessage) {
   // Unreadable login: the signature already proves Twitch sent it.
   if (!(await isConnectedChannel(broadcasterId).catch(() => true))) return;
-  // Null too: a chat server that cannot be reached reads as off air.
-  if (await deliver(message).catch(() => null)) return;
-  await new Promise((done) => setTimeout(done, RETRY_AFTER_MS));
-  // The chat server drops a double.
-  await deliver(message);
+  try {
+    await deliver([message]).catch(async () => {
+      await new Promise((done) => setTimeout(done, RETRY_AFTER_MS));
+      await deliver([message]);
+    });
+  } catch (e) {
+    logRelayError("twitch chat", e);
+    unsent.push(message);
+    unsent.splice(0, unsent.length - MAX_UNSENT);
+    return;
+  }
+  await sendUnsent();
 }
 
 /** Twitch EventSub webhook. The signature is the only authorisation. */

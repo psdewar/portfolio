@@ -16,7 +16,7 @@ type Account = {
 };
 
 export class InstagramError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: number) {
+  constructor(message: string, readonly status: number, readonly code?: number, readonly subcode?: number) {
     super(message);
   }
 }
@@ -123,7 +123,7 @@ export async function listLiveSetups(token: string, signal: AbortSignal): Promis
   return body.data ?? [];
 }
 
-type LiveComment = {
+export type LiveComment = {
   id: string;
   text?: string;
   timestamp: string;
@@ -142,7 +142,12 @@ export async function listLiveMediaComments(
     token,
     signal,
   );
-  return (body.data ?? [])
+  return commentMessages(body.data ?? []);
+}
+
+/** The same from either login, so the chat server knows a comment seen twice. Oldest first. */
+export function commentMessages(comments: LiveComment[]): ChatMessage[] {
+  return comments
     .map((comment) => {
       const username = comment.from?.username || comment.username;
       return {

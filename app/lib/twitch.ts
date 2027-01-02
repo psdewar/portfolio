@@ -156,6 +156,16 @@ export async function checkTwitchLogin() {
   await getSession();
 }
 
+/** Asks Twitch now whether the login is accepted. False without one; throws when refused or unreachable. */
+export async function probeTwitch(): Promise<boolean> {
+  if (!isTwitchConfigured()) return false;
+  const account = await getAccount();
+  if (!account) return false;
+  if (account.refresh_token === ENDED) throw Object.assign(new Error("Twitch login ended"), { auth: true });
+  await helix(account, "/users");
+  return true;
+}
+
 async function helix(account: Account, path: string, init?: RequestInit) {
   let res = await send(account.access_token, path, init);
   if (res.status === 401) {
@@ -166,7 +176,8 @@ async function helix(account: Account, path: string, init?: RequestInit) {
     res = await send(account.access_token, path, init);
   }
   if (!res.ok) {
-    throw new Error(`Twitch ${init?.method || "GET"} ${path.split("?")[0]} ${res.status}: ${await res.text()}`);
+    const message = `Twitch ${init?.method || "GET"} ${path.split("?")[0]} ${res.status}: ${await res.text()}`;
+    throw Object.assign(new Error(message), { status: res.status });
   }
   return res.status === 204 ? null : res.json();
 }

@@ -13,7 +13,18 @@ const CONNECT_MS = 8000;
 const LOST_MS = 5000;
 
 /** One connection per mount, so closing is unmounting. */
-function Watch({ kind, context, onRetry }: { kind: SocialKind; context: AudioContext | null; onRetry: () => void }) {
+/** `look`: the picture alone, muted for good, with nothing that touches the sound. */
+export function Watch({
+  kind,
+  context,
+  onRetry,
+  look = false,
+}: {
+  kind: SocialKind;
+  context: AudioContext | null;
+  onRetry: () => void;
+  look?: boolean;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [phase, setPhase] = useState<"connecting" | "on" | "failed">("connecting");
   const [verdict, setVerdict] = useState<Verdict | null>(null);
@@ -82,7 +93,7 @@ function Watch({ kind, context, onRetry }: { kind: SocialKind; context: AudioCon
         if (!stream) return fail();
         setPhase("on");
         video.play().catch(() => undefined);
-        listen(stream);
+        if (!look) listen(stream);
       })
       .catch(() => {
         if (!disposed) fail();
@@ -92,7 +103,7 @@ function Watch({ kind, context, onRetry }: { kind: SocialKind; context: AudioCon
       disposed = true;
       stop();
     };
-  }, [kind, context]);
+  }, [kind, context, look]);
 
   const toggleListening = () => {
     const video = videoRef.current!;
@@ -121,27 +132,31 @@ function Watch({ kind, context, onRetry }: { kind: SocialKind; context: AudioCon
           </div>
         )}
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800" aria-hidden>
-        <div
-          className={`h-full ${verdict === "good" || !verdict ? "bg-blue-600" : "bg-red-600"}`}
-          style={{ width: `${phase === "on" ? level * 100 : 0}%` }}
-        />
-      </div>
-      <p aria-live="polite" data-testid="sound-verdict" className={`min-h-7 font-semibold text-neutral-900 dark:text-white ${textBody}`}>
-        {phase !== "on"
-          ? ""
-          : verdict
-            ? VERDICT_TEXT[verdict]
-            : context
-              ? "Checking sound…"
-              : "This browser can't check sound. Press Listen."}
-      </p>
-      <div>
-        <button type="button" onClick={toggleListening} disabled={phase !== "on"} className={secondaryButtonClass}>
-          {listening ? "Stop listening" : "Listen"}
-        </button>
-        <p className={`mt-2 ${helperClass}`}>Use headphones when you listen, or it echoes.</p>
-      </div>
+      {!look && (
+        <>
+          <div className="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800" aria-hidden>
+            <div
+              className={`h-full ${verdict === "good" || !verdict ? "bg-blue-600" : "bg-red-600"}`}
+              style={{ width: `${phase === "on" ? level * 100 : 0}%` }}
+            />
+          </div>
+          <p aria-live="polite" data-testid="sound-verdict" className={`min-h-7 font-semibold text-neutral-900 dark:text-white ${textBody}`}>
+            {phase !== "on"
+              ? ""
+              : verdict
+                ? VERDICT_TEXT[verdict]
+                : context
+                  ? "Checking sound…"
+                  : "This browser can't check sound. Press Listen."}
+          </p>
+          <div>
+            <button type="button" onClick={toggleListening} disabled={phase !== "on"} className={secondaryButtonClass}>
+              {listening ? "Stop listening" : "Listen"}
+            </button>
+            <p className={`mt-2 ${helperClass}`}>Use headphones when you listen, or it echoes.</p>
+          </div>
+        </>
+      )}
     </div>
   );
 }

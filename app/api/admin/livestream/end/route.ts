@@ -6,7 +6,9 @@ import {
   closedChannels,
   forgetEnd,
   logRelayError,
+  noteSenderStopped,
   rememberEnd,
+  sentOnlyChannels,
   within,
 } from "../../../../lib/livestream";
 import { getStreamStatus } from "../../../../lib/live";
@@ -29,7 +31,7 @@ async function keepEnd(path: "live" | "rehearsal"): Promise<boolean> {
   return false;
 }
 
-/** After an End that failed somewhere: which channels are known to be closed now. */
+/** After End: which channels their platform says are closed, and which have no platform to ask. */
 export async function GET(request: NextRequest) {
   if ((await getAdminRole()) !== "owner") {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -41,8 +43,12 @@ export async function GET(request: NextRequest) {
   const path = kind === "public" ? "live" : "rehearsal";
   // The page asks because something was left open. While End still holds, it is tried again.
   const room = await getStreamStatus(path);
-  const closed = room.held || room.unreachable ? await closeLeftovers(path, room) : await closedChannels(path);
-  return NextResponse.json({ closed });
+  const [closed, sentOnly] = await Promise.all([
+    room.held || room.unreachable ? closeLeftovers(path, room) : closedChannels(path),
+    sentOnlyChannels(path),
+  ]);
+  // `of` says which live this answers for.
+  return NextResponse.json({ closed, sentOnly, of: room.endedAt });
 }
 
 /** "Allow a new live": lifts what End holds, once the camera has stopped. */
@@ -55,15 +61,23 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Invalid stream" }, { status: 400 });
   }
   const path = kind === "public" ? "live" : "rehearsal";
+  let lifted: boolean | null = null;
   try {
-    if (!(await liftHold(path))) {
-      return NextResponse.json({ error: "Stop OBS or the phone app first." }, { status: 409 });
-    }
-    // Left behind, it runs out by itself in 5 minutes.
-    await within(forgetEnd(path), Date.now() + 3000).catch((e) => logRelayError(`forget end ${path}`, e));
+    lifted = await liftHold(path);
   } catch (e) {
     logRelayError(`lift ${path}`, e);
-    return NextResponse.json({ error: "Could not reach the server. Try again." }, { status: 502 });
+  }
+  if (lifted === false) {
+    return NextResponse.json({ error: "Stop OBS or the phone app first." }, { status: 409 });
+  }
+  try {
+    await within(forgetEnd(path), Date.now() + 3000);
+  } catch (e) {
+    logRelayError(`forget end ${path}`, e);
+    // With the chat server away, the saved End is all that holds, so this did nothing.
+    if (lifted === null) {
+      return NextResponse.json({ error: "Could not reach the server. Try again." }, { status: 502 });
+    }
   }
   return NextResponse.json({ ok: true });
 }
@@ -78,6 +92,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid stream" }, { status: 400 });
   }
   const path = kind === "public" ? "live" : "rehearsal";
+  // What the relay said after an earlier End does not speak for this one.
+  await within(noteSenderStopped(path, false), Date.now() + 1500).catch((e) => logRelayError(`forget sender ${path}`, e));
   try {
     // First: without the hold, the relay's next poll would start a fresh broadcast.
     await holdRoom(path, true);
@@ -89,7 +105,7 @@ export async function POST(request: NextRequest) {
     );
   }
   // Marks from an earlier End do not speak for this one.
-  await noteChannels(path, { youtube: null, facebook: null }).catch((e) => logRelayError(`clear marks ${path}`, e));
+  await noteChannels(path, { youtube: null, facebook: null, instagram: null }).catch((e) => logRelayError(`clear marks ${path}`, e));
   const [saved, problems] = await Promise.all([keepEnd(path), closePlatforms(path)]);
   return NextResponse.json({ problems, unsaved: !saved });
 }

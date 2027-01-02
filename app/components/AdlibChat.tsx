@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Image from "next/image";
 import { EyeSlashIcon, PaperPlaneRightIcon, SpeakerSlashIcon } from "@phosphor-icons/react";
 import {
@@ -18,6 +18,29 @@ interface Props {
   textClassName?: string;
   rowClassName?: string;
   reactionsBar?: ReactNode;
+  /**
+   * For a screen watched for hours with a trimmed list: rows stay put while someone reads back,
+   * and turning the screen keeps the newest in view.
+   */
+  steady?: boolean;
+}
+
+// Fades a row cut by the top edge. Only once something is above, so a first comment is never faded.
+const FADE_TOP =
+  "data-[more]:[-webkit-mask-image:linear-gradient(transparent,black_3rem)] data-[more]:[mask-image:linear-gradient(transparent,black_3rem)]";
+
+const markMore = (list: HTMLDivElement) => list.toggleAttribute("data-more", list.scrollTop > 4);
+const pin = (list: HTMLDivElement, lastTop: { current: number }) => {
+  list.scrollTop = list.scrollHeight;
+  lastTop.current = list.scrollTop;
+  markMore(list);
+};
+
+/** The rows someone is reading: trimmed ones stay until they return to the newest, hidden ones go. */
+function stillShown(held: AdlibMessage[], messages: AdlibMessage[]) {
+  const ids = new Set(messages.map((m) => m.id));
+  const first = messages[0]?.id ?? Infinity;
+  return held.filter((m) => m.id < first || ids.has(m.id));
 }
 
 const HOST_AVATAR_SRC = "/images/home/bio.jpeg";
@@ -64,6 +87,7 @@ export function AdlibChat({
   textClassName = "text-sm",
   rowClassName = "py-0.5 leading-snug",
   reactionsBar,
+  steady = false,
 }: Props) {
   const {
     authState,
@@ -87,14 +111,23 @@ export function AdlibChat({
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingRef = useRef<string | null>(null);
+  const [held, setHeld] = useState<AdlibMessage[] | null>(null);
+  // By id and time: hidden rows leave, and a cleared chat starts its ids over.
+  const seen = useRef(new Set<string>());
+  const lastSize = useRef("");
 
-  const nameColor = nameColorsFor(messages.map((m) => m.sub));
+  const rows = held ? stillShown(held, messages) : messages;
+  const nameColor = nameColorsFor(rows.map((m) => m.sub));
   const isHost = identity?.role === "host";
   const signedIn = authState === "signed-in" && !!identity;
 
   useEffect(() => {
-    const added = messages.length - prevCount.current;
+    // A trimmed list keeps its length, so what is new is what was not there before.
+    const added = steady
+      ? messages.filter((m) => !seen.current.has(`${m.id}:${m.ts}`)).length
+      : messages.length - prevCount.current;
     prevCount.current = messages.length;
+    if (steady) seen.current = new Set(messages.map((m) => `${m.id}:${m.ts}`));
     if (added <= 0) return;
     const list = listRef.current;
     if (!list) return;
@@ -103,7 +136,24 @@ export function AdlibChat({
     } else {
       setNewCount((n) => n + added);
     }
-  }, [messages, autoScroll]);
+  }, [messages, autoScroll, steady]);
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (steady && autoScroll && list) pin(list, lastTop);
+  });
+
+  // Turning the screen or opening the keyboard resizes the list. That is not someone scrolling.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!steady || !list) return;
+    const observer = new ResizeObserver(() => {
+      lastSize.current = `${list.clientWidth}x${list.clientHeight}`;
+      if (autoScroll) pin(list, lastTop);
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [steady, autoScroll]);
 
   useEffect(() => {
     return () => {
@@ -132,6 +182,15 @@ export function AdlibChat({
   const handleScroll = () => {
     const list = listRef.current;
     if (!list) return;
+    if (steady) {
+      const size = `${list.clientWidth}x${list.clientHeight}`;
+      if (size !== lastSize.current) {
+        lastSize.current = size;
+        if (autoScroll) pin(list, lastTop);
+        return;
+      }
+      markMore(list);
+    }
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < NEAR_BOTTOM_PX;
     // Only moving up stops following: a message landing mid-scroll also leaves the list short of the end.
     const movedUp = list.scrollTop < lastTop.current;
@@ -139,8 +198,10 @@ export function AdlibChat({
     if (atBottom) {
       setAutoScroll(true);
       setNewCount(0);
+      setHeld(null);
     } else if (movedUp) {
       setAutoScroll(false);
+      if (steady) setHeld((rows) => rows ?? messages);
     }
   };
 
@@ -150,6 +211,7 @@ export function AdlibChat({
     list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
     setAutoScroll(true);
     setNewCount(0);
+    setHeld(null);
   };
 
   const submit = (e: FormEvent) => {
@@ -187,7 +249,7 @@ export function AdlibChat({
       <div
         ref={listRef}
         onScroll={handleScroll}
-        className={`min-h-0 flex-1 overflow-y-auto pl-1 pr-3 py-2 ${messages.length === 0 && historyLoaded ? "flex flex-col" : ""} ${textClassName}`}
+        className={`min-h-0 flex-1 overflow-y-auto pl-1 pr-3 py-2 ${rows.length === 0 && historyLoaded ? "flex flex-col" : ""} ${steady ? FADE_TOP : ""} ${textClassName}`}
       >
         {!historyLoaded ? (
           <div className="space-y-2" aria-hidden>
@@ -199,13 +261,13 @@ export function AdlibChat({
               />
             ))}
           </div>
-        ) : messages.length === 0 ? (
+        ) : rows.length === 0 ? (
           <p className="flex-1 flex items-center justify-center text-center text-sm text-neutral-400 dark:text-neutral-400">
             No messages yet.
           </p>
         ) : (
           <ul className="space-y-1">
-            {messages.map((m) => (
+            {rows.map((m) => (
               <ChatRow
                 key={m.id}
                 message={m}

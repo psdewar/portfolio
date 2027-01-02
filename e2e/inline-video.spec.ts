@@ -160,6 +160,8 @@ async function standsOn(page: Page, slide: number | Locator) {
 async function open(page: Page, path: string, inline: boolean) {
   await page.addInitScript(fakeVideo, inline);
   await page.goto(path, { waitUntil: "domcontentloaded" });
+  // React streams the page in a hidden copy; wait until the visible feed is the only one.
+  await expect(page.locator("[hidden] [data-slide]")).toHaveCount(0);
 }
 
 test.use({ actionTimeout: 15000, navigationTimeout: 60000 });

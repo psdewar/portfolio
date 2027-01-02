@@ -1,8 +1,14 @@
 import type { SocialKind } from "../../lib/social-destinations";
 
-export const INSTAGRAM_STEPS: Record<SocialKind, string> = {
-  public: "Use your persistent key. Within 30 minutes of streaming, on Instagram, choose Public, type the title, then press Go live.",
-  practice: "Use the same persistent key. Within 30 minutes of streaming, on Instagram, choose Practice, then press Go live.",
+export const INSTAGRAM_STEPS: Record<SocialKind, { auto: string; manual: string }> = {
+  public: {
+    auto: "Starts by itself. Everyone can see it.",
+    manual: "Use your persistent key. Within 30 minutes of streaming, on Instagram, choose Public, type the title, then press Go live.",
+  },
+  practice: {
+    auto: "Starts by itself. Only you can see it.",
+    manual: "Use the same persistent key. Within 30 minutes of streaming, on Instagram, choose Practice, then press Go live.",
+  },
 };
 
 export const FACEBOOK_STEPS: Record<SocialKind, { auto: string; manual: string }> = {

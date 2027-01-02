@@ -8,9 +8,10 @@ import type { SocialKind } from "../../lib/social-destinations";
 import FacebookConnect from "./FacebookConnect";
 import InstagramConnect from "./InstagramConnect";
 import SocialBlock from "./SocialBlock";
+import type { Check } from "../../lib/preflight";
 import TwitchConnect, { TwitchLabels } from "./TwitchConnect";
 import YouTubeBlock, { usePlaylists } from "./YouTubeBlock";
-import { channelStatus, shapesLabel } from "./status";
+import { channelStatus, shapesLabel, type Status, type Verdict, type Verdicts } from "./status";
 import { FACEBOOK_STEPS, INSTAGRAM_STEPS, TWITCH_STEPS } from "./steps";
 import type { PageState } from "./types";
 import { useSaved } from "./useSaved";
@@ -43,6 +44,12 @@ function facebookWarning(facebook: PageState["facebook"], now: number) {
   if (left > WARN_MS) return null;
   const days = Math.ceil(left / 86_400_000);
   return `Login expires in ${days} ${days === 1 ? "day" : "days"}`;
+}
+
+/** What the run says is wrong. A live that Instagram ended is not a settings problem. */
+function instagramProblem(channels: ChannelState[]) {
+  const instagram = channels.find((c) => c.channel === "instagram");
+  return instagram?.over ? undefined : instagram?.note;
 }
 
 function CopyButton({ label, text }: { label: string; text: string }) {
@@ -115,17 +122,18 @@ function ChannelSetup({
       </div>
     );
   }
+  const auto = state.instagramAuto;
+  // Its stream key sits with the tokens, under Connection settings.
   return (
     <>
-      <p className={helperClass}>{INSTAGRAM_STEPS[kind]}</p>
+      <p className={helperClass}>{INSTAGRAM_STEPS[kind][auto ? "auto" : "manual"]}</p>
       <div className="flex flex-wrap gap-2">
-        <CopyButton label="Copy title" text={state.settings.title || "Live"} />
+        {!auto && <CopyButton label="Copy title" text={state.settings.title || "Live"} />}
         {state.settings.greeting && <CopyButton label="Copy greeting" text={state.settings.greeting} />}
       </div>
       {state.settings.greeting && (
         <p className={helperClass}>Once live, paste the greeting as a comment, tap it and choose Pin comment.</p>
       )}
-      {keys}
     </>
   );
 }
@@ -136,6 +144,7 @@ function ChannelRow({
   receiving,
   ended,
   unended,
+  verdict,
   silent,
   unknown,
   state,
@@ -143,7 +152,10 @@ function ChannelRow({
   reload,
   open,
   onToggle,
+  check,
 }: {
+  check?: Check;
+  verdict?: Verdict;
   channel: ChannelState;
   kind: SocialKind;
   receiving: boolean;
@@ -165,7 +177,19 @@ function ChannelRow({
   );
   const Mark = CHANNEL_MARKS[channel.channel];
   const name = CHANNEL_LABELS[channel.channel];
-  const status = channelStatus({ ...channel, enabled }, kind, receiving, state.settings.privacy, ended, unended, silent, unknown);
+  const read = channelStatus({ ...channel, enabled }, kind, receiving, state.settings.privacy, ended, unended, silent, unknown, verdict);
+  // After the camera drops, a privacy label in the on air colour would read as on air.
+  const { dropped } = state.status[kind === "public" ? "live" : "rehearsal"];
+  const usual: Status = dropped && !receiving && !ended && read.tone === "ok" ? { label: "No picture", tone: "alert" } : read;
+  // Before a stream, a fresh check says more than where it would go.
+  const asked = check && enabled && !receiving && !ended && !unknown ? check : undefined;
+  const status: Status = asked
+    ? asked.go
+      ? { label: `Go. ${asked.text}`, tone: "ok" }
+      : asked.unchecked
+        ? { label: asked.untested ? "Not tested yet" : "Not checked", detail: asked.text, tone: "quiet" }
+        : { label: "No go", detail: asked.text, tone: "alert" }
+    : usual;
   const warning = channel.channel === "facebook" ? facebookWarning(state.facebook, now) : null;
   const noteId = `${kind}-${channel.channel}-note`;
 
@@ -188,7 +212,7 @@ function ChannelRow({
           </span>
           {chevron}
         </button>
-        <label className="relative flex h-12 w-11 shrink-0 cursor-pointer items-center [@media(max-height:600px)]:h-11 [@media(min-width:1600px)_and_(min-height:900px)]:h-14">
+        <label className="relative flex h-12 w-11 shrink-0 cursor-pointer items-center [@media(max-height:700px)]:h-11 [@media(min-width:1600px)_and_(min-height:900px)]:h-14">
           <input
             type="checkbox"
             role="switch"
@@ -281,7 +305,19 @@ export function ChannelSetups({
         />
       </div>
       {/* Outside the key: one login for both, fetched while the setup is still closed. */}
-      {channel === "instagram" && <InstagramConnect />}
+      {channel === "instagram" && (
+        <InstagramConnect problem={instagramProblem(state.network[kind])} reload={reload}>
+          {state.instagramAuto && <p className={helperClass}>Backup key, used only if making it fails.</p>}
+          <SocialBlock
+            key={kind}
+            platform="instagram"
+            kind={kind}
+            saved={state.destinations.instagram[kind]}
+            now={now}
+            reload={reload}
+          />
+        </InstagramConnect>
+      )}
     </section>
   ));
 }
@@ -298,7 +334,11 @@ export default function Channels({
   reload,
   open,
   onToggle,
+  checks,
+  verdicts,
 }: {
+  verdicts?: Verdicts;
+  checks?: Partial<Record<Channel, Check>>;
   kind: SocialKind;
   receiving: boolean;
   ended: boolean;
@@ -317,12 +357,14 @@ export default function Channels({
         {/* One fixed order: a row must not move from under a thumb. */}
         {state.network[kind].map((channel) => (
           <ChannelRow
+          check={checks?.[channel.channel]}
             key={channel.channel}
             channel={channel}
             kind={kind}
             receiving={receiving}
             ended={ended}
             unended={unended.includes(channel.channel)}
+            verdict={verdicts?.[channel.channel]}
             silent={silent}
             unknown={unknown}
             state={state}
@@ -333,7 +375,7 @@ export default function Channels({
           />
         ))}
       </ul>
-      <p className={`mt-1 [@media(max-height:600px)]:hidden ${helperClass}`}>Switches apply to Live and Rehearsal.</p>
+      <p className={`mt-1 [@media(max-height:700px)]:hidden ${helperClass}`}>Switches apply to Live and Rehearsal.</p>
     </section>
   );
 }

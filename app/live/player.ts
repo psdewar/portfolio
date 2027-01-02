@@ -6,6 +6,7 @@ import Hls from "hls.js";
 import { connectWhep, WhepNotLiveError, type WhepSession } from "../lib/whep";
 import type { StreamPath } from "../lib/live";
 import { claimPlaybackAudioSession } from "../lib/useMediaPlaying";
+import { canPlayInline } from "../lib/inlineVideo";
 
 const HLS_PART_DURATION_S = 0.2;
 const HLS_LIVE_SYNC_DURATION_S = HLS_PART_DURATION_S * 3;
@@ -86,7 +87,8 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
     if (!muted) {
       claimPlaybackAudioSession();
       video.volume = 1;
-      if (video.paused) {
+      // Not asked by a tap on the video: without inline playback a play() would open the player.
+      if (video.paused && canPlayInline()) {
         video.play().catch(() => setNeedsResume(true));
       }
     }
@@ -180,6 +182,11 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
     const tryAutoplay = () => {
       const v = getVideo();
       if (!v) return;
+      // Without inline playback any play() opens iOS's player, so each new source waits for a tap.
+      if (!canPlayInline()) {
+        if (v.paused) setNeedsPlayButton(true);
+        return;
+      }
       v.muted = false;
       v.play()
         .then(() => {
@@ -337,14 +344,16 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
     const startBackgroundWhepRetry = () => {
       stopBackgroundRetry();
       backgroundRetryInterval = setInterval(() => {
-        if (disposed || probeInFlight || mode !== "hls" || holdingPlace()) return;
+        // A new source would stop what is in iOS's player, and only a tap could start it again.
+        const busy = () => holdingPlace() || (!canPlayInline() && !video.paused);
+        if (disposed || probeInFlight || mode !== "hls" || busy()) return;
         const probe = createHiddenVideo();
         if (!probe) return;
         probeInFlight = true;
         connectWhep(whepUrl, probe, 4000)
           .then((probeSession) => {
             probeInFlight = false;
-            if (disposed || mode !== "hls" || holdingPlace()) {
+            if (disposed || mode !== "hls" || busy()) {
               probeSession.close();
               return;
             }
@@ -361,6 +370,7 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
             logPath("whep");
             logFreeze("recovered");
             startWhepStats();
+            if (!canPlayInline()) tryAutoplay();
           })
           .catch(() => {
             probeInFlight = false;
@@ -451,7 +461,16 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
     };
     const handlePlay = () => {
       setNeedsResume(false);
+      // Started from the player's own controls.
+      if (!canPlayInline()) setNeedsPlayButton(false);
     };
+    // Done in iOS's player: no sound may go on behind the page, and the button offers it again.
+    const handlePlayerClosed = () => {
+      if (canPlayInline()) return;
+      video.pause();
+      setNeedsResume(true);
+    };
+    video.addEventListener("webkitendfullscreen", handlePlayerClosed);
     video.addEventListener("pause", handlePause);
     video.addEventListener("play", handlePlay);
     video.addEventListener("seeked", updateBehind);
@@ -481,6 +500,7 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
       disposed = true;
       video.removeEventListener("pause", handlePause);
       video.removeEventListener("play", handlePlay);
+      video.removeEventListener("webkitendfullscreen", handlePlayerClosed);
       video.removeEventListener("seeked", updateBehind);
       clearInterval(behindInterval);
       liveEdgeRef.current = () => null;
@@ -528,6 +548,11 @@ export function usePlayer({ isLive, isDemo, path, whepUrl, hlsUrl, posthog }: Us
   const handleResume = () => {
     const video = videoRef.current;
     if (!video) return;
+    // One tap plays with sound, after Done as before it.
+    if (!canPlayInline()) {
+      video.muted = false;
+      setIsMutedState(false);
+    }
     if (!video.muted) claimPlaybackAudioSession();
     video
       .play()

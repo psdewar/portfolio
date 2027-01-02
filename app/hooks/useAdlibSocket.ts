@@ -77,6 +77,8 @@ function mergeHistory(shown: AdlibMessage[], history: AdlibMessage[]): AdlibMess
   return [...kept, ...fresh.values()];
 }
 
+const newest = (list: AdlibMessage[], keep: number) => (list.length > keep ? list.slice(-keep) : list);
+
 export interface UseAdlibSocketResult {
   authState: AdlibAuthState;
   identity: AdlibIdentity | null;
@@ -96,6 +98,8 @@ export interface UseAdlibSocketResult {
 export function useAdlibSocket(
   onRequestSignIn: () => void,
   room: StreamPath = "live",
+  /** The most comments held, for a screen left open for hours. */
+  keep = Infinity,
 ): UseAdlibSocketResult {
   const [authState, setAuthState] = useState<AdlibAuthState>("loading");
   const [token, setToken] = useState<string | null>(null);
@@ -178,11 +182,11 @@ export function useAdlibSocket(
       if (!isWireEvent(data)) return;
       switch (data.type) {
         case "history":
-          setMessages((prev) => mergeHistory(prev, data.messages ?? []));
+          setMessages((prev) => newest(mergeHistory(prev, data.messages ?? []), keep));
           setHistoryLoaded(true);
           break;
         case "message":
-          setMessages((prev) => [...prev, data.message]);
+          setMessages((prev) => newest([...prev, data.message], keep));
           break;
         case "hide":
           setMessages((prev) => prev.filter((m) => m.id !== data.id));
@@ -202,7 +206,7 @@ export function useAdlibSocket(
           break;
       }
     });
-  }, [room, showError]);
+  }, [room, keep, showError]);
 
   useEffect(() => {
     return () => {

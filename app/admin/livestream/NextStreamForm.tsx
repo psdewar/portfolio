@@ -48,11 +48,13 @@ function readDataUrl(file: File): Promise<string> {
 
 export default function NextStreamForm({
   settings,
+  instagramAuto,
   schedule,
   reload,
   children,
 }: {
   settings: PageState["settings"];
+  instagramAuto: boolean;
   schedule: string | null;
   reload: () => Promise<void>;
   /** Places the parts: what every channel shares, and the rest. One form, one Save. */
@@ -80,7 +82,22 @@ export default function NextStreamForm({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
 
-  const preview = thumbnail ?? settings.thumbnailUrl;
+  // Each load signs a new address for the same picture, which would download it again every few seconds.
+  // After a save it holds the picture just sent, until a load brings an address other than `old`.
+  const [kept, setKept] = useState<{ url: string | null; at: number; old?: string | null }>({
+    url: settings.thumbnailUrl,
+    at: Date.now(),
+  });
+  const file = (url: string | null) => url?.split("?")[0];
+  // The address lasts an hour.
+  const outdated =
+    kept.old === undefined
+      ? file(kept.url) !== file(settings.thumbnailUrl) || Date.now() - kept.at > 50 * 60_000
+      : kept.old !== settings.thumbnailUrl;
+  if (outdated) {
+    setKept({ url: settings.thumbnailUrl, at: Date.now() });
+  }
+  const preview = thumbnail ?? kept.url;
 
   const fields = {
     title,
@@ -133,6 +150,8 @@ export default function NextStreamForm({
         thumbnail,
       });
       baseline.current = { fields, nextStream };
+      // A new picture keeps the old one's name, so only a save says it changed.
+      if (thumbnail) setKept({ url: thumbnail, at: 0, old: settings.thumbnailUrl });
       setThumbnail(null);
       setFileName("");
       await reload().catch(() => undefined);
@@ -158,14 +177,14 @@ export default function NextStreamForm({
     <form id={FORM_ID} onSubmit={handleSubmit} aria-label="Details" className="space-y-2">
       <div className="space-y-2">
         <div>
-          <FieldLabel htmlFor="streamTitle" channels={["youtube", "facebook", "twitch", "instagram"]} note="Type it on Instagram.">
+          <FieldLabel htmlFor="streamTitle" channels={["youtube", "facebook", "twitch", "instagram"]} note={instagramAuto ? undefined : "Type it on Instagram."}>
             Title
           </FieldLabel>
           <input
             id="streamTitle"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            aria-describedby="streamTitle-to streamTitle-note"
+            aria-describedby={instagramAuto ? "streamTitle-to" : "streamTitle-to streamTitle-note"}
             placeholder="Live"
             maxLength={100}
             className={inputClass}
@@ -183,7 +202,7 @@ export default function NextStreamForm({
               onChange={(e) => setDescription(e.target.value)}
               aria-describedby="streamDescription-to"
               rows={2}
-              className={`block min-w-0 flex-1 [@media(max-height:600px)]:h-11 [@media(max-height:600px)]:!py-px [@media(max-height:600px)]:!leading-tight ${inputClass}`}
+              className={`block min-w-0 flex-1 [@media(max-height:700px)]:h-11 [@media(max-height:700px)]:!py-px [@media(max-height:700px)]:!leading-tight ${inputClass}`}
             />
             <button type="submit" disabled={saving} className={`shrink-0 ${primaryButtonClass}`}>
               {saving ? "Saving..." : "Save"}

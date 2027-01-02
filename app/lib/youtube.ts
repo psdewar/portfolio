@@ -59,7 +59,7 @@ async function tokenRequest(body: Record<string, string>): Promise<Record<string
   const data = await res.json();
   if (!res.ok) {
     const message = `Google token ${res.status}: ${data.error_description || data.error}`;
-    throw Object.assign(new Error(message), { auth: data.error === "invalid_grant" });
+    throw Object.assign(new Error(message), { auth: data.error === "invalid_grant", status: res.status });
   }
   return data;
 }
@@ -103,7 +103,7 @@ async function yt(token: string, path: string, init: RequestInit = {}) {
   });
   if (!res.ok) {
     const message = `YouTube ${init.method || "GET"} ${path.split("?")[0]} ${res.status}: ${await res.text()}`;
-    throw Object.assign(new Error(message), { auth: res.status === 401 });
+    throw Object.assign(new Error(message), { auth: res.status === 401, status: res.status });
   }
   return res.status === 204 ? null : res.json();
 }
@@ -126,6 +126,21 @@ function toLiveStream(item: {
     ingestUrl: item.cdn.ingestionInfo.rtmpsIngestionAddress,
     streamName: item.cdn.ingestionInfo.streamName,
   };
+}
+
+/**
+ * False when the saved streams are gone from the channel. A longer list than one page proves nothing,
+ * and neither does an empty one: null.
+ */
+export async function streamsExist(token: string, id: string, tallName: string | null): Promise<boolean | null> {
+  const list = await yt(token, "/liveStreams?part=id,cdn&mine=true&maxResults=50");
+  const items: { id: string; cdn?: { ingestionInfo?: { streamName?: string } } }[] = list.items ?? [];
+  if (list.nextPageToken) return true;
+  if (!items.length) return null;
+  return (
+    items.some((s) => s.id === id) &&
+    (!tallName || items.some((s) => s.cdn?.ingestionInfo?.streamName === tallName))
+  );
 }
 
 export async function ensureLiveStream(token: string, title: string): Promise<LiveStream> {
@@ -165,7 +180,9 @@ export type Broadcast = {
 
 export async function getBroadcast(token: string, id: string): Promise<Broadcast | undefined> {
   const data = await yt(token, `/liveBroadcasts?part=id,snippet,status,contentDetails&id=${id}`);
-  return data.items?.[0];
+  // An answer without the list says nothing: it must not read as a broadcast that is gone.
+  if (!data.items) throw Object.assign(new Error("YouTube did not say whether the broadcast exists"), { status: 502 });
+  return data.items[0];
 }
 
 type ChatSnippet = {
@@ -184,14 +201,15 @@ function viewerWords(snippet: ChatSnippet): string | undefined {
   return paid?.userComment ? `${paid.amountDisplayString}: ${paid.userComment}` : undefined;
 }
 
-/** `waitMs` is how long YouTube asks to be left alone before the next read. */
+/** From `page` on, or the newest without one. `waitMs` is how long YouTube asks to be left alone. */
 export async function listChatMessages(
   token: string,
   liveChatId: string,
-): Promise<{ messages: ChatMessage[]; waitMs: number }> {
+  page?: string,
+): Promise<{ messages: ChatMessage[]; waitMs: number; next?: string }> {
   const data = await yt(
     token,
-    `/liveChat/messages?liveChatId=${encodeURIComponent(liveChatId)}&part=snippet,authorDetails&maxResults=200`,
+    `/liveChat/messages?liveChatId=${encodeURIComponent(liveChatId)}&part=snippet,authorDetails&maxResults=200${page ? `&pageToken=${encodeURIComponent(page)}` : ""}`,
     { signal: AbortSignal.timeout(CHAT_TIMEOUT_MS) },
   );
   const messages: ChatMessage[] = (data.items ?? []).flatMap(
@@ -211,7 +229,7 @@ export async function listChatMessages(
       };
     },
   );
-  return { messages, waitMs: data.pollingIntervalMillis ?? 0 };
+  return { messages, waitMs: data.pollingIntervalMillis ?? 0, next: data.nextPageToken };
 }
 
 export function isBroadcastOpen(broadcast: Broadcast | undefined): broadcast is Broadcast {

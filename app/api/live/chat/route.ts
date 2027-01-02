@@ -1,5 +1,6 @@
 import { after, NextRequest, NextResponse } from "next/server";
 import { isStreamPath } from "../../../lib/live";
+import { noteReader } from "../../../lib/live-chat";
 import {
   getDisabledChannels,
   logRelayError,
@@ -37,8 +38,13 @@ export async function GET(request: NextRequest) {
   const all = Promise.all(
     active.map(async ([channel, sync]) => {
       try {
-        platforms[channel] = await sync(path);
+        const read = await sync(path);
+        // A turn not yet due says nothing about the reader, so any mark stays.
+        if (read === null) return;
+        if (read !== "down") platforms[channel] = read;
+        await noteReader(path, channel, read === "down");
       } catch (e) {
+        await noteReader(path, channel, true);
         failed++;
         logRelayError(`${channel} chat ${path}`, e);
       }

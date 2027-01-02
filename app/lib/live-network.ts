@@ -15,6 +15,8 @@ export type Shape = "wide" | "tall";
 /** What the relay last reported. Older than STATUS_FRESH_MS means the server stopped reporting. */
 export type RelayState = "sending" | "retrying";
 export const STATUS_FRESH_MS = 45_000;
+// On air, this long without the streaming server asking is said out loud. It asks every 15 s.
+export const SILENT_MS = 25_000;
 
 export type ChannelState = {
   channel: Channel;
@@ -24,8 +26,25 @@ export type ChannelState = {
   shapes: Shape[];
   /** Null when nothing fresh has been reported. A shape is absent until the relay reports it. */
   relay: Partial<Record<Shape, RelayState>> | null;
+  /** When the relay last reported. */
+  reported?: number;
+  /** The platform did not answer: whether it is on air is not known. */
+  unchecked?: boolean;
   /** Why it is failing while live. */
   note?: string;
+  /** The note is not one that may clear by itself. */
+  urgent?: boolean;
+  /** Instagram: the site makes the live, and whether it has started it. */
+  auto?: boolean;
+  started?: boolean;
+  /** Instagram: asked for a live, and no answer yet. */
+  making?: boolean;
+  /** Instagram: no answer and no key, so the site has stopped trying. */
+  retry?: boolean;
+  /** Instagram ended its live while the camera still sends. */
+  over?: boolean;
+  /** Whether the platform says it is on air. Absent where the site has no way to ask. */
+  confirm?: "yes" | "waiting" | "late";
 };
 
 export type ChannelStates = Record<SocialKind, ChannelState[]>;
@@ -60,6 +79,43 @@ export function parseRelayState(csv: string): RelayReport[] | null {
     reports.set(`${platform}.${shape}`, { platform, shape, state });
   }
   return [...reports.values()];
+}
+
+/** What the relay's checker heard and saw: whole seconds each has lasted, 0 is fine. */
+export type Signal = {
+  quiet: number;
+  faint: number;
+  one: number;
+  black: number;
+  still: number;
+  /** The picture arriving well below its normal rate. Not sent by every relay. */
+  slow?: number;
+};
+
+/** The newest stop in the arriving picture: how long it was, and how long ago it came back. */
+export type Gap = { gap: number; ago: number };
+
+const whole = (params: URLSearchParams, name: string) => {
+  const value = params.get(name) ?? "";
+  return /^\d+$/.test(value) ? Number(value) : null;
+};
+
+/** Read on its own: the relay sends it with `chk=0` too, and it is not a reading of sound or picture. */
+export function parseGap(params: URLSearchParams): Gap | null {
+  const [gap, ago] = [whole(params, "gap"), whole(params, "gap_ago")];
+  return !gap || ago === null ? null : { gap, ago };
+}
+
+/** `chk=1` with all five. Anything else is not checked (null), never fine. */
+export function parseSignal(params: URLSearchParams): Signal | null {
+  if (params.get("chk") !== "1") return null;
+  const read = (name: string) => whole(params, name);
+  const [quiet, faint, black, still] = ["quiet", "faint", "black", "still"].map(read);
+  // Mono sound has no sides to lose.
+  const one = params.get("one") === "na" ? 0 : read("one");
+  if (quiet === null || faint === null || one === null || black === null || still === null) return null;
+  const slow = read("slow");
+  return { quiet, faint, one, black, still, ...(slow === null ? {} : { slow }) };
 }
 
 const YOUTUBE_TAGS_MAX = 500;

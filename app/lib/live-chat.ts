@@ -1,5 +1,6 @@
 import { ADLIB_URL, type StreamPath } from "./live";
 import type { Channel } from "./live-network";
+import { supabaseAdmin } from "../../lib/supabase-admin";
 
 export type ChatMessage = { id: string; ts: number; author: string; name: string; text: string };
 
@@ -37,8 +38,46 @@ export async function liftHold(path: StreamPath): Promise<boolean> {
 /** Why a channel is failing, or null once it works again. The admin page reads these back. */
 export type ChannelNotes = Partial<Record<Channel, string | null>>;
 
+/** Notes that are a platform's answer: on air, and (with null) not on air. */
+export const ON_MARK = "on:";
+// The platform ended a live that was on air and another was made: said until that one is on air.
+export const AGAIN_MARK = "again:";
+
+/** Kept in the database too: an answer the chat server missed is not lost. Before 026, nothing is. */
+async function keepAnswers(path: StreamPath, notes: ChannelNotes) {
+  const entries = Object.entries(notes);
+  const on = entries.flatMap(([channel, note]) =>
+    note?.startsWith(ON_MARK) ? [{ path, channel, on_at: Number(note.slice(ON_MARK.length)) }] : [],
+  );
+  const off = entries.flatMap(([channel, note]) =>
+    note === null || note?.startsWith(AGAIN_MARK) ? [{ path, channel, off_at: Date.now() }] : [],
+  );
+  await Promise.all(
+    [on, off].map((rows) => rows.length && supabaseAdmin.from("live_channel_marks").upsert(rows, { onConflict: "path,channel" })),
+  );
+}
+
 export async function noteChannels(path: StreamPath, notes: ChannelNotes) {
-  await postHold(path, { notes }, 2000);
+  const [, told] = await Promise.allSettled([keepAnswers(path, notes), postHold(path, { notes }, 2000)]);
+  if (told.status === "rejected") throw told.reason;
+}
+
+const reading = new Map<string, { failing: boolean; told: number }>();
+const TELL_AGAIN_MS = 30_000;
+
+/**
+ * Saves whether a platform's comments were just read, for the admin page. Saved in the database:
+ * the chat server takes notes under channel names only. Costs no platform call.
+ */
+export async function noteReader(path: StreamPath, channel: Channel, failing: boolean) {
+  const key = `${path}:${channel}`;
+  const last = reading.get(key);
+  if (last?.failing === failing && Date.now() - last.told < TELL_AGAIN_MS) return;
+  reading.set(key, { failing, told: Date.now() });
+  const { error } = await supabaseAdmin
+    .from("live_comment_reads")
+    .upsert({ path, channel, failing, read_at: new Date().toISOString() }, { onConflict: "path,channel" });
+  if (error) reading.delete(key);
 }
 
 /** The chat server dedupes by source and id, so sending a message again is safe. */

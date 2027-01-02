@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   Notice,
   helperClass,
@@ -9,25 +9,77 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
   sendJson,
+  focusRingClass,
   textBody,
+  textHelper,
 } from "./ui";
 
 const API = "/api/admin/instagram";
 
-type Account = { username: string; expiresAt: string } | null;
+type Account = { username: string; expiresAt?: string; commentsOnBackup?: boolean } | null;
+type Accounts = { account: Account; live: Account };
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
-function statusLine(account: Account) {
+function commentLine(account: Account) {
   if (!account) return "Not connected.";
+  if (!account.expiresAt) return `@${account.username}, connected.`;
   if (Date.parse(account.expiresAt) <= Date.now()) return `@${account.username}: token expired.`;
   return `@${account.username}, renews itself. Good until ${formatDate(account.expiresAt)}.`;
 }
 
-// The token only reads live comments. Streaming needs the stream key alone.
-export default function InstagramConnect() {
-  const [account, setAccount] = useState<Account | undefined>(undefined);
+/** The one line outside Connection settings, and whether they need opening. */
+function summary({ account, live }: Accounts, problem?: string) {
+  const comment = account && !(Date.parse(account.expiresAt ?? "") <= Date.now());
+  if (!live) {
+    const comments = comment ? "Comments are read with the comment token." : "Comments are not being read.";
+    const text = [problem, "Lives are started by hand.", comments].filter(Boolean).join(" ");
+    // Opened either way: by hand, the key and the tokens are what there is to set.
+    return { text, attention: true, wrong: !!problem || !comment };
+  }
+  if (!live.commentsOnBackup && !problem) {
+    return { text: `Connected as @${live.username}. Lives and comments are working.`, attention: false, wrong: false };
+  }
+  const comments = !live.commentsOnBackup ? "" : comment ? "Comments are on the backup token." : "Comments are not being read.";
+  return { text: [`Connected as @${live.username}.`, problem, comments].filter(Boolean).join(" "), attention: true, wrong: true };
+}
+
+const liveLine = (account: Account) => (account ? `@${account.username}, connected.` : "Not connected.");
+
+const TOKENS = {
+  comments: {
+    title: "Instagram comments",
+    field: "Comment token",
+    hint: "Meta app dashboard: Instagram, API setup with Instagram business login, Generate token.",
+    line: commentLine,
+    remove: "Disconnect",
+    query: "",
+  },
+  live: {
+    title: "Instagram live",
+    field: "Live token",
+    hint: "Meta Business settings: System users, Generate token, with Instagram publishing.",
+    line: liveLine,
+    remove: "Remove",
+    query: "?use=live",
+  },
+};
+
+function TokenForm({
+  use,
+  account,
+  failed,
+  load,
+  save,
+}: {
+  use: keyof typeof TOKENS;
+  account: Account | undefined;
+  failed: string;
+  load: () => void;
+  save: (account: Account) => void;
+}) {
+  const { title, field, hint, line, remove, query } = TOKENS[use];
   const [token, setToken] = useState("");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -37,7 +89,7 @@ export default function InstagramConnect() {
     setBusy(true);
     setError("");
     try {
-      setAccount(await action());
+      save(await action());
       setToken("");
       setEditing(false);
     } catch (e) {
@@ -46,19 +98,6 @@ export default function InstagramConnect() {
       setBusy(false);
     }
   };
-
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      setAccount((await sendJson<{ account: Account }>(API, "GET")).account);
-    } catch (e) {
-      setError(`Not checked: ${e instanceof Error ? e.message : "unknown error"}`);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const cancel = () => {
     setEditing(false);
@@ -70,23 +109,21 @@ export default function InstagramConnect() {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        run(() => sendJson<Account>(API, "POST", { token }), "Not connected");
+        run(() => sendJson<Account>(API, "POST", { token, use }), "Not connected");
       }}
-      aria-label="Instagram comments"
-      className="mt-6 space-y-2"
+      aria-label={title}
+      className="mt-2 space-y-1"
     >
-      <h3 className={`font-semibold text-neutral-900 dark:text-white ${textBody}`}>Instagram comments</h3>
-      {/* Two lines on phones whatever it says, so the answer arriving moves nothing. */}
+      <h3 className={`font-semibold text-neutral-900 dark:text-white ${textBody}`}>{title}</h3>
+      {/* Two lines are kept on phones whatever it says, so the answer arriving moves nothing. */}
       <p className={`min-h-10 break-words sm:min-h-0 ${helperClass}`}>
-        {account === undefined ? (error ? "Login unknown." : "Checking...") : statusLine(account)}
+        {account === undefined ? (failed ? "Login unknown." : "Checking...") : line(account)}
       </p>
       {editing && (
         <>
-          <p className={helperClass}>
-            Meta app dashboard: Instagram, API setup with Instagram business login, Generate token.
-          </p>
+          <p className={helperClass}>{hint}</p>
           <label className="block">
-            <span className={labelClass}>Comment token</span>
+            <span className={labelClass}>{field}</span>
             <input
               type="password"
               value={token}
@@ -99,7 +136,7 @@ export default function InstagramConnect() {
           </label>
         </>
       )}
-      {error && <Notice message={{ type: "error", text: error }} />}
+      {(error || failed) && <Notice message={{ type: "error", text: error || failed }} />}
       <div className="flex min-h-11 flex-wrap gap-2">
         {editing ? (
           <>
@@ -111,7 +148,7 @@ export default function InstagramConnect() {
             </button>
           </>
         ) : account === undefined ? (
-          error && (
+          failed && (
             <button type="button" onClick={load} className={secondaryButtonClass}>
               Try again
             </button>
@@ -119,26 +156,91 @@ export default function InstagramConnect() {
         ) : (
           <>
             <button key="edit" type="button" onClick={() => setEditing(true)} disabled={busy} className={secondaryButtonClass}>
-              {account ? "Replace token" : "Add token"}
+              {`${account ? "Replace" : "Add"} ${field.toLowerCase()}`}
             </button>
             {account && (
               <button
                 type="button"
                 onClick={() =>
                   run(async () => {
-                    await sendJson(API, "DELETE");
+                    await sendJson(`${API}${query}`, "DELETE");
                     return null;
                   }, "Not disconnected")
                 }
                 disabled={busy}
                 className={secondaryButtonClass}
               >
-                Disconnect
+                {remove}
               </button>
             )}
           </>
         )}
       </div>
     </form>
+  );
+}
+
+// Two tokens: one reads live comments, one makes and ends the live. The pasted key needs neither.
+export default function InstagramConnect({
+  problem,
+  reload,
+  children,
+}: {
+  problem?: string;
+  reload: () => Promise<void>;
+  /** The stream key. */
+  children: ReactNode;
+}) {
+  const [accounts, setAccounts] = useState<Accounts | undefined>(undefined);
+  const [failed, setFailed] = useState("");
+
+  const load = useCallback(
+    () =>
+      sendJson<Accounts>(API, "GET").then(
+        (now) => {
+          setAccounts(now);
+          setFailed("");
+        },
+        (e) => setFailed(`Not checked: ${e instanceof Error ? e.message : "unknown error"}`),
+      ),
+    [],
+  );
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const status = accounts && summary(accounts, problem);
+
+  return (
+    <>
+      {/* Kept tall on phones, so the answer arriving moves nothing. */}
+      <p className={`min-h-10 break-words sm:min-h-5 ${status?.wrong ? "text-red-700 dark:text-red-400" : "text-neutral-600 dark:text-neutral-400"} ${textHelper}`}>
+        {status ? status.text : failed ? "Login unknown." : "Checking..."}
+      </p>
+      <details open={!!failed || !!status?.attention}>
+        <summary className={`flex min-h-11 cursor-pointer items-center rounded font-semibold text-neutral-900 dark:text-white ${textBody} ${focusRingClass}`}>
+          Connection settings
+        </summary>
+        <div className="space-y-3">{children}</div>
+        <TokenForm
+          use="comments"
+          account={accounts?.account}
+          failed={failed}
+          load={load}
+          save={(account) => setAccounts((old) => old && { ...old, account })}
+        />
+        <TokenForm
+          use="live"
+          account={accounts?.live}
+          failed=""
+          load={load}
+          save={(live) => {
+            setAccounts((old) => old && { ...old, live });
+            reload().catch(() => undefined);
+          }}
+        />
+      </details>
+    </>
   );
 }

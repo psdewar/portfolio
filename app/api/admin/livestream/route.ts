@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { adminJson } from "../../shared/admin-route";
 import { supabaseAdmin } from "../../../../lib/supabase-admin";
 import { TWITCH_LABELS, cleanYouTubeTags } from "../../../lib/live-network";
@@ -10,6 +11,7 @@ import {
   syncFacebookVideos,
   syncTwitchDetails,
   logRelayError,
+  recheckTwitch,
   THUMBNAIL_MAX_BYTES,
   THUMBNAIL_PATH,
 } from "../../../lib/livestream";
@@ -67,7 +69,13 @@ function parseExtras(body: Record<string, unknown>) {
 }
 
 export function GET(request: Request) {
-  return adminJson(request, getAdminState);
+  return adminJson(request, async () => {
+    const state = await getAdminState();
+    if (state.network.public.some((c) => c.channel === "twitch" && c.confirm === "late")) {
+      after(() => recheckTwitch().catch((e) => logRelayError("twitch on air", e)));
+    }
+    return state;
+  });
 }
 
 export function POST(request: Request) {

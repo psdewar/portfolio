@@ -6,13 +6,17 @@ import { CHANNEL_MARKS } from "../../components/ChannelMarks";
 import { useVisibleInterval } from "../../hooks/useVisibleInterval";
 import type { EndProblem } from "../../lib/livestream";
 import type { SocialKind } from "../../lib/social-destinations";
+import { inLiveApp, tellApp } from "../../lib/live-app";
 import { CHANNEL_LABELS, type Channel } from "../../lib/live-network";
 import Channels, { ChannelSetups, MoreRow } from "./Channels";
+import Alarm, { AlarmBanner, AlarmTop, useAlarm } from "./Alarm";
+import OnAir from "./OnAir";
 import EndLive from "./EndLive";
+import Preflight, { isFresh, type Checked } from "./Preflight";
 import Preview from "./Preview";
 import NextStreamForm from "./NextStreamForm";
 import Segmented from "./Segmented";
-import { endedHeadline, headline } from "./status";
+import { endedHeadline, headline, endVerdicts, type EndAnswer, screenStream } from "./status";
 import type { PageState } from "./types";
 import {
   Notice,
@@ -59,10 +63,44 @@ function Loading() {
 
 // A refresh with no answer by now counts as failed.
 const REFRESH_LIMIT_MS = 20_000;
+// Faster while on air, so a channel that drops shows soon.
+const REFRESH_MS = 15_000;
+const ON_AIR_REFRESH_MS = 5_000;
 
 type Ended = Partial<Record<SocialKind, EndProblem[]>>;
+/** How each channel is set up: anything that differs makes an earlier check of it old. */
+function setupMarks(state: PageState, kind: SocialKind): Record<string, string> {
+  const shared = {
+    youtube: [state.channels, state.youtubeTall],
+    facebook: [state.facebook],
+    twitch: [state.twitch],
+    instagram: [state.instagramTokens],
+  };
+  return Object.fromEntries(
+    state.network[kind].map((c) => [
+      c.channel,
+      JSON.stringify([
+        c.enabled,
+        c.ready,
+        c.channel === "youtube" ? null : state.destinations[c.channel][kind],
+        ...shared[c.channel],
+      ]),
+    ]),
+  );
+}
+
 const PROBLEMS_KEY = "live-end-problems";
 const UNSAVED_KEY = "live-end-unsaved";
+const PICKED_KEY = "live-stream";
+
+/** This tab's stream from before a reload. */
+function savedPicked(): SocialKind | null {
+  try {
+    return sessionStorage.getItem(PICKED_KEY) as SocialKind | null;
+  } catch {
+    return null;
+  }
+}
 
 function savedUnsaved(): SocialKind[] {
   try {
@@ -95,7 +133,8 @@ export default function LivestreamPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<Message | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [picked, setPicked] = useState<SocialKind | null>(null);
+  // The stream the page stays on with nothing on air: the one last on air, or picked since.
+  const [picked, setPicked] = useState<SocialKind | null>(savedPicked);
   // The one thing open: a channel's settings, or on a phone the rest of the details.
   const [pane, setPane] = useState<Channel | "more" | null>(null);
   const paneHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -103,11 +142,34 @@ export default function LivestreamPage() {
   const closing = useRef(false);
   const [ending, setEnding] = useState<SocialKind | null>(null);
   const [ended, setEnded] = useState<Ended>({});
-  const [endError, setEndError] = useState<{ kind: SocialKind; text: string } | null>(null);
+  // What the platforms have said since this End. A reply from before the last reset is dropped.
+  const [answers, setAnswers] = useState<Partial<Record<SocialKind, EndAnswer>>>({});
+  const epoch = useRef({ public: 0, practice: 0 });
+  const forgetAnswer = useCallback((target: SocialKind) => {
+    epoch.current[target]++;
+    setAnswers((old) => (old[target] ? { ...old, [target]: undefined } : old));
+  }, []);
+  // `open`: an End that failed with nothing held yet, so a hold that shows up later answers it.
+  const [endError, setEndError] = useState<{ kind: SocialKind; text: string; open?: boolean } | null>(null);
   const [unsaved, setUnsaved] = useState<SocialKind[]>([]);
   const [lifting, setLifting] = useState(false);
+  const [restarting, setRestarting] = useState(false);
+  const [restartError, setRestartError] = useState("");
+  const [checks, setChecks] = useState<Partial<Record<SocialKind, Checked>>>({});
   const [focusResult, setFocusResult] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // While on air, the setup page is behind the on air screen until asked for.
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // The stream Settings is looking at, when not the one on the on air screen.
+  const [looked, setLooked] = useState<SocialKind | null>(null);
+  // The stream last seen on air, so a failed status check does not put the setup page back.
+  const [aired, setAired] = useState<SocialKind | null>(null);
+
+  useEffect(() => {
+    try {
+      if (picked) sessionStorage.setItem(PICKED_KEY, picked);
+    } catch {}
+  }, [picked]);
 
   // An open pane is one step in history, so the phone's back gesture closes it.
   useEffect(() => {
@@ -183,6 +245,8 @@ export default function LivestreamPage() {
     appliedId.current = id;
     setMisses(0);
     setState(data);
+    if (data.status.live.receiving) forgetAnswer("public");
+    if (data.status.rehearsal.receiving) forgetAnswer("practice");
     // A new stream makes the last ending old news.
     const saved = savedProblems();
     keepEnded((old) => ({
@@ -199,7 +263,7 @@ export default function LivestreamPage() {
     );
     setLoadError("");
     setNow(Date.now());
-  }, [keepEnded, keepUnsaved]);
+  }, [keepEnded, keepUnsaved, forgetAnswer]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -217,9 +281,27 @@ export default function LivestreamPage() {
       .finally(() => setLoading(false));
   }, [reload]);
 
+  // Not while End holds: each load then asks the platforms what closed.
+  const cameraOn = !!(state?.status.live.receiving || state?.status.rehearsal.receiving);
+  const refreshMs = cameraOn ? ON_AIR_REFRESH_MS : REFRESH_MS;
+  // About 20 to 30 s of failures at either pace.
+  const tooOld = misses >= (cameraOn ? 4 : 2);
+
   useVisibleInterval(() => {
     reload().catch(() => undefined);
-  }, 15000);
+  }, refreshMs);
+
+  const alarm = useAlarm(state, tooOld);
+
+  // With the alarm on, a hidden page reads too: a covered window must still ring, and stop. So does the
+  // phone app's web view, which may call itself hidden behind the camera.
+  useEffect(() => {
+    if (!alarm.on && !inLiveApp()) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") reload().catch(() => undefined);
+    }, refreshMs);
+    return () => clearInterval(timer);
+  }, [reload, refreshMs, alarm.on]);
 
   // After End, the keyboard goes to what happened: the button that was pressed is gone.
   useEffect(() => {
@@ -228,15 +310,29 @@ export default function LivestreamPage() {
     setFocusResult(false);
   }, [focusResult, ending]);
 
-  // Each fresh load asks again about what is still marked, and unmarks what has closed since.
+  // While End holds, or something is marked, each fresh load asks the platforms again.
   useEffect(() => {
+    if (!state) return;
     for (const target of ["public", "practice"] as const) {
-      if (!ended[target]?.length) continue;
-      sendJson<{ closed: Channel[] }>(`/api/admin/livestream/end?kind=${target}`, "GET")
-        .then(({ closed }) =>
-          keepEnded((old) => ({ ...old, [target]: old[target]?.filter((p) => !closed.includes(p.channel)) })),
-        )
-        .catch(() => undefined);
+      const { held, endedAt: of = null } = state.status[target === "public" ? "live" : "rehearsal"];
+      if (!held && !ended[target]?.length) continue;
+      const asked = epoch.current[target];
+      sendJson<EndAnswer>(`/api/admin/livestream/end?kind=${target}`, "GET")
+        .then(({ closed = [], sentOnly = [], of: answered = null }) => {
+          // An answer for another live says nothing of this one.
+          if (asked !== epoch.current[target] || answered !== of) return;
+          // What a platform once said is over does not open again.
+          setAnswers((old) => {
+            const before = old[target]?.of === of ? old[target].closed : [];
+            return { ...old, [target]: { closed: [...new Set([...before, ...closed])], sentOnly, of } };
+          });
+          keepEnded((old) => ({ ...old, [target]: old[target]?.filter((p) => !closed.includes(p.channel)) }));
+        })
+        // No answer confirms nothing: what was not confirmed stays that way.
+        .catch(() => {
+          if (asked !== epoch.current[target]) return;
+          setAnswers((old) => ({ ...old, [target]: old[target]?.of === of ? old[target] : { closed: [], sentOnly: [], of } }));
+        });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
@@ -245,12 +341,16 @@ export default function LivestreamPage() {
     setPicked(target);
     setEnding(target);
     setEndError(null);
+    // So the app can stop its camera first.
+    tellApp("ending");
     try {
       const reply = await sendJson<{ problems: EndProblem[]; unsaved?: boolean }>("/api/admin/livestream/end", "POST", {
         kind: target,
       });
       const { problems } = reply;
+      tellApp("ended");
       keepUnsaved((old) => (reply.unsaved ? [...old, target] : old.filter((k) => k !== target)));
+      forgetAnswer(target);
       // The End is held from here, whether or not the page can be read again. Older answers are ignored.
       appliedId.current = ++requestId.current;
       const path = target === "public" ? "live" : "rehearsal";
@@ -277,7 +377,15 @@ export default function LivestreamPage() {
       await reload().catch(() => undefined);
       keepEnded((old) => ({ ...old, [target]: problems }));
     } catch (e) {
-      setEndError({ kind: target, text: e instanceof Error ? e.message : "Could not end it" });
+      tellApp("endFailed");
+      const open = !state?.status[target === "public" ? "live" : "rehearsal"].held;
+      // Why it failed matters less than that the live may still be going.
+      console.error("[livestream] end", e);
+      const text =
+        target === "public"
+          ? "End did not go through. You may still be live. Press End live again, or stop OBS or the phone app."
+          : "End did not go through. The rehearsal may still be running. Press End rehearsal again, or stop OBS or the phone app.";
+      setEndError({ kind: target, text, open });
       await reload().catch(() => undefined);
     }
     setEnding(null);
@@ -296,6 +404,18 @@ export default function LivestreamPage() {
     setLifting(false);
   };
 
+  const restartInstagram = async (target: SocialKind) => {
+    setRestarting(true);
+    setRestartError("");
+    try {
+      await sendJson("/api/admin/livestream/restart", "POST", { kind: target });
+      await reload().catch(() => undefined);
+    } catch (e) {
+      setRestartError(e instanceof Error ? e.message : "Could not start it");
+    }
+    setRestarting(false);
+  };
+
   if (loading) return <Loading />;
   if (!state) {
     return (
@@ -312,36 +432,79 @@ export default function LivestreamPage() {
 
   const live = state.status.live.receiving;
   const rehearsal = state.status.rehearsal.receiving;
+  // A camera the alarm still rings for stays just gone, after the server has stopped saying so.
+  const ringing = (path: "live" | "rehearsal") => {
+    const status = state.status[path];
+    const rings = !status.held && alarm.problems.some((p) => p.key === `${path}:camera`);
+    return rings ? { ...status, dropped: true } : status;
+  };
+  const streams = { live: ringing("live"), rehearsal: ringing("rehearsal") };
   const rehearsalOnly =
-    (rehearsal || state.status.rehearsal.held || state.status.rehearsal.dropped || !!ended.practice?.length) &&
-    !(live || state.status.live.held || (state.status.live.dropped && !rehearsal) || !!ended.public?.length);
-  const kind = picked ?? (rehearsalOnly ? "practice" : "public");
-  const status = kind === "public" ? state.status.live : state.status.rehearsal;
+    (state.status.rehearsal.held || !!ended.practice?.length) && !(state.status.live.held || !!ended.public?.length);
+  const chosen =
+    screenStream(streams, ending, picked) ?? aired ?? picked ?? (rehearsalOnly ? "practice" : "public");
+  const kind = (settingsOpen && looked) || chosen;
+  const status = kind === "public" ? streams.live : streams.rehearsal;
   const { receiving } = status;
   const busy = ending === kind;
   const problems = ended[kind];
-  const unreachable = status.unreachable || misses >= 2;
+  const unreachable = status.unreachable || tooOld;
   const over = !busy && !unreachable && (status.held || !!problems?.length);
+  // Our senders are down once the camera has gone, and stay down when it comes back under a held End.
+  // Held over from a live this page slept through, it counts for nothing.
+  const answer = answers[kind]?.of === (status.endedAt ?? null) ? answers[kind] : undefined;
+  const verdicts = over
+    ? endVerdicts(state.network[kind], problems, answer, !status.source || status.returned, status.stopped)
+    : undefined;
   // The camera left lately: End stays, so it cannot come back on its own.
   const dropped = !busy && !over && status.dropped;
-  const { title, line } = busy
+  const { title, line, alert }: { title: string; line: string; alert?: boolean } = busy
     ? { title: "Ending", line: "Closing every channel. This takes a few seconds." }
     : unreachable
       ? { title: "Can't check right now", line: "To end, stop OBS or the phone app." }
       : over
-      ? endedHeadline(problems, status.held, status.source, status.returned, status.unheard, unsaved.includes(kind))
+      ? endedHeadline(problems, verdicts ?? {}, status.held, status.source, status.returned, status.unheard, unsaved.includes(kind))
       : dropped
         ? { title: "Camera stopped", line: "If it comes back, it goes live again. End it to stop that." }
         : headline(state.network[kind], kind, receiving, state.settings.privacy, status.silent);
-  const onInstagram = state.network[kind].some((c) => c.channel === "instagram" && c.enabled && c.ready);
+  const instagramOff =
+    !busy && !over && !unreachable && !status.silent &&
+    state.network[kind].some((c) => c.channel === "instagram" && c.enabled && c.over);
+  const instagramRetry =
+    !busy && !over && !unreachable && !status.silent &&
+    state.network[kind].some((c) => c.channel === "instagram" && c.enabled && c.retry);
+  // By hand only: the site ends a live it made.
+  const onInstagram = state.network[kind].some((c) => c.channel === "instagram" && c.enabled && c.ready && !c.auto);
+  // The on air screen keeps to its own stream while Settings looks at the other.
+  const main = streams[chosen === "public" ? "live" : "rehearsal"];
+  const lost = main.unreachable || tooOld;
+  const gone = ending !== chosen && main.dropped && (lost || !(main.held || !!ended[chosen]?.length));
+  const onAir = ending === chosen || main.receiving || gone || (lost && aired === chosen);
+  const seen = main.receiving || gone ? chosen : lost ? aired : null;
+  if (seen !== aired) setAired(seen);
+  if (seen && seen !== picked) setPicked(seen);
+  // Ended after all, by another try here or from the phone app, which calls the site itself.
+  if (endError?.open && state.status[endError.kind === "public" ? "live" : "rehearsal"].held) setEndError(null);
+  if (!onAir && settingsOpen) setSettingsOpen(false);
+  const covered = onAir && !settingsOpen;
   // With a stream to watch or stop, End has to be on screen, so this part goes first.
   const statusFirst = receiving || busy || over || dropped || unreachable;
+  // A check is of a channel as it was set up then, and of the time before a stream.
+  const stored = checks[kind];
+  const marks = stored ? setupMarks(state, kind) : {};
+  const changed = stored ? Object.keys(stored.channels).filter((c) => stored.marks[c] !== marks[c]) : [];
+  if (stored && (receiving || changed.length)) {
+    const left = Object.entries(stored.channels).filter(([c]) => !changed.includes(c));
+    setChecks((old) => ({ ...old, [kind]: receiving ? undefined : { ...stored, channels: Object.fromEntries(left) } }));
+  }
+  const checked = stored;
 
   const openPane = (next: Channel | "more") => {
     if (!pane && !window.history.state?.adminPane) window.history.pushState({ adminPane: true }, "");
     paneReturn.current = { row: `pane-row-${next}`, scroll: pane ? (paneReturn.current?.scroll ?? 0) : window.scrollY };
     // The tab stays put under an open pane, whatever the stream does.
     setPicked(kind);
+    if (settingsOpen) setLooked(kind);
     setPane(next);
   };
   const channelPane = pane === "more" ? null : pane;
@@ -353,12 +516,16 @@ export default function LivestreamPage() {
   const statusBlock = (
     <div key="status" className={`${stackClass} ${statusPlace} ${awayOnPhones}`}>
               <header aria-live="polite">
-                <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-neutral-900 outline-none lg:text-2xl dark:text-white [@media(max-height:600px)]:text-lg [@media(max-height:600px)]:leading-tight">{title}</h1>
+                <h1 ref={headingRef} tabIndex={-1} className={`text-xl font-bold outline-none lg:text-2xl [@media(max-height:700px)]:text-lg [@media(max-height:700px)]:leading-tight ${alert ? "text-red-700 dark:text-red-400" : "text-neutral-900 dark:text-white"}`}>{title}</h1>
                 <p className={lineClass}>{line}</p>
                 {over && onInstagram && (
                   <p className={lineClass}>
                     If Instagram was live, press End live video there too.
                   </p>
+                )}
+                {/* A pasted key, and End pressed somewhere else: nothing above says it. */}
+                {verdicts?.facebook === "stopped" && !problems?.some((p) => p.channel === "facebook") && (
+                  <p className={lineClass}>If Facebook was live, press End live video there too.</p>
                 )}
               </header>
               {!receiving &&
@@ -368,9 +535,13 @@ export default function LivestreamPage() {
               {unsaved.includes(kind) && (
                 <Notice message={{ type: "error", text: "End could not be saved, so also stop OBS or the phone app." }} />
               )}
-              {over && status.held && !status.source && (
+              {((over && status.held && !status.source) || (!busy && status.unreachable && status.savedEnd)) && (
                 <div className="space-y-3">
                   {endError?.kind === kind && <Notice message={{ type: "error", text: endError.text }} />}
+                  {/* A camera already told of the End stays off until it starts again, which the site cannot see now. */}
+                  {status.unreachable && (
+                    <p className={lineClass}>If the camera is on, stop it, and start it again after you press this.</p>
+                  )}
                   <button type="button" disabled={lifting} onClick={() => goLiveAgain(kind)} className={secondaryButtonClass}>
                     Allow a new live
                   </button>
@@ -386,30 +557,95 @@ export default function LivestreamPage() {
                   )}
                   {/* Keyed: a question asked on one tab never carries to the other. */}
                   <EndLive key={`end-${kind}`} kind={kind} ending={busy} onEnd={() => end(kind)} />
-                  {receiving && !busy && <Preview key={`preview-${kind}`} kind={kind} />}
+                  {/* Gone while the on air screen is up, so nothing it plays can reach the mic. */}
+                  {receiving && !busy && !covered && !inLiveApp() && <Preview key={`preview-${kind}`} kind={kind} />}
+                </div>
+              )}
+              {/* Under End, so the alert arriving never moves it. */}
+              {(instagramOff || instagramRetry) && (
+                <div className="space-y-1">
+                  {restartError && <Notice message={{ type: "error", text: restartError }} />}
+                  <button type="button" disabled={restarting} onClick={() => restartInstagram(kind)} className={primaryButtonClass}>
+                    {instagramRetry ? "Try Instagram again" : "Start Instagram again"}
+                  </button>
+                  <p className={helperClass}>
+                    {kind === "practice"
+                      ? "This makes a new practice live."
+                      : `This makes a new live. Followers may be notified${instagramRetry ? "" : " again"}.`}
+                  </p>
                 </div>
               )}
       <Channels
         kind={kind}
         receiving={receiving}
         ended={over}
+        verdicts={verdicts}
         unended={receiving ? [] : (problems?.map((p) => p.channel) ?? [])}
         silent={status.silent || status.unheard}
         unknown={unreachable}
-        state={state}
+        state={{ ...state, status: streams }}
         now={now}
         reload={reload}
         open={channelPane}
         onToggle={(channel) => (pane === channel ? closePane() : openPane(channel))}
+        checks={isFresh(checked, now) ? checked.channels : undefined}
       />
+      {/* Under the channels, so neither moves what is above. One row of buttons, what they say under it. */}
+      <div className="grid grid-cols-2 gap-x-2 gap-y-1">
+        {!statusFirst && (
+          <Preflight
+            key={`check-${kind}`}
+            kind={kind}
+            checked={checked}
+            now={now}
+            onChecked={(result) => {
+              setChecks((old) => ({ ...old, [kind]: { ...result, at: Date.now(), marks: setupMarks(state, kind) } }));
+              setNow(Date.now());
+            }}
+          />
+        )}
+        {alarm.on && <Alarm alarm={alarm} wide={statusFirst} />}
+      </div>
     </div>
   );
 
   return (
-    <div className={shellClass}>
+    <>
+    {onAir && (
+      <OnAir
+        state={state}
+        kind={chosen}
+        unreachable={lost}
+        hidden={settingsOpen}
+        alarm={alarm}
+        ending={ending === chosen}
+        endError={endError?.kind === chosen ? endError.text : ""}
+        onEnd={() => end(chosen)}
+        instagramOff={instagramOff || instagramRetry}
+        instagramRetry={instagramRetry}
+        restarting={restarting}
+        restartError={restartError}
+        onRestart={() => restartInstagram(kind)}
+        onSettings={() => {
+          setLooked(null);
+          setSettingsOpen(true);
+        }}
+      />
+    )}
+    {/* The on air screen shows the problems itself. */}
+    {!covered && <AlarmBanner alarm={alarm} />}
+    <div className={shellClass} inert={covered}>
       <div className={stackClass}>
+        {onAir && (
+          <button type="button" onClick={() => setSettingsOpen(false)} className={secondaryButtonClass}>
+            Back to on air
+          </button>
+        )}
+        <div className={awayOnPhones}>
+          <AlarmTop alarm={alarm} />
+        </div>
         {message && <Notice message={message} />}
-        <NextStreamForm settings={state.settings} schedule={schedule} reload={reload}>
+        <NextStreamForm settings={state.settings} instagramAuto={state.instagramAuto} schedule={schedule} reload={reload}>
           {({ shared, notice, rest, saving, set }) => {
             const header = pane && (
               <div
@@ -457,6 +693,7 @@ export default function LivestreamPage() {
                   ]}
                   onChange={(next) => {
                     setPicked(next);
+                    if (settingsOpen) setLooked(next);
                     // Rehearsal has no details of its own to leave open.
                     if (pane === "more") closePane();
                   }}
@@ -491,5 +728,6 @@ export default function LivestreamPage() {
         </NextStreamForm>
       </div>
     </div>
+    </>
   );
 }
